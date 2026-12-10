@@ -336,3 +336,259 @@ static func climax_boss_name(dlc: Dictionary, boss_id: String) -> String:
 		if e is Dictionary:
 			return String((e as Dictionary).get("name_zh", boss_id))
 	return boss_id
+
+
+# ══════════════════════════════════════════════════════════════
+# 加冕决战结果 + 内战前夜态势总结（§4.1 Final / §5.4 终幕）
+# ══════════════════════════════════════════════════════════════
+
+## 存档键：加冕决战是否已获胜（§6「终局：第 4 层第 1 + 加冕决战胜利」的第二个条件）。
+const CLIMAX_WON_KEY := "climax_won"
+
+## 加冕决战是否已获胜（存档缺键 → false；DLC 关闭时调用方不读即可）。
+static func climax_won(save: Dictionary) -> bool:
+	return bool(save.get(CLIMAX_WON_KEY, false))
+
+## 加冕决战入口是否可用（`league.gd` 渲染用；纯判定，不写盘）：
+##   DLC 开启 + 赛季已结算 + 第 1 名 + 最终层（king / 七选帝侯角逐）+ 尚未获胜。
+static func climax_available(dlc: Dictionary, save: Dictionary, finished: bool,
+		last_rank: int, is_final_league: bool) -> bool:
+	if not enabled(dlc):
+		return false
+	if not finished or int(last_rank) != 1 or not is_final_league:
+		return false
+	return not climax_won(save)
+
+
+## 记录加冕决战结果（§5.4 终幕第 1 步：美因茨大主教授大选帝侯金玺）。
+##   won = true  → save[climax_won] = true，并把结局写进 save[climax]（won / won_tension）
+##   won = false → 不置居 climax_won（保留 false，可重打），只把失败写进 save[climax].last_result
+## DLC 关闭 / boss 为空 → ok = false 且存档不被修改（原版不产生这两个键）。
+static func record_climax_result(save: Dictionary, dlc: Dictionary, won: bool,
+		boss_id: String = "") -> Dictionary:
+	var tension := tension_of(save, dlc)
+	var out := {
+		"ok": false, "won": won, "boss": boss_id, "name": "", "tension": tension,
+		"side": tension_side(tension), "climax_won": climax_won(save), "reason": "",
+	}
+	if not enabled(dlc):
+		out["reason"] = "dlc_disabled"
+		return out
+	var boss := boss_id
+	if boss.is_empty():
+		boss = climax_boss(dlc, tension)
+	if boss.is_empty():
+		out["reason"] = "no_boss"
+		return out
+	var saved = save.get(CLIMAX_KEY, {})
+	var rec: Dictionary = (saved as Dictionary).duplicate(true) if saved is Dictionary else {}
+	rec["boss"] = boss
+	rec["name"] = String(rec.get("name", climax_boss_name(dlc, boss)))
+	if rec["name"] == "":
+		rec["name"] = climax_boss_name(dlc, boss)
+	rec["tension"] = int(rec.get("tension", tension))
+	rec["side"] = String(rec.get("side", tension_side(int(rec["tension"]))))
+	rec["resolved"] = true
+	rec["won"] = won
+	rec["last_result"] = "win" if won else "loss"
+	if won:
+		rec["won_tension"] = tension
+		save[CLIMAX_WON_KEY] = true
+	elif not save.has(CLIMAX_WON_KEY):
+		save[CLIMAX_WON_KEY] = false
+	save[CLIMAX_KEY] = rec
+	out["ok"] = true
+	out["boss"] = boss
+	out["name"] = String(rec["name"])
+	out["climax_won"] = climax_won(save)
+	out["reason"] = ""
+	return out
+
+
+# ── 帝国分裂态势总结（§5.4 终局面板新增展示项）──────────────
+## 南方最后通牒（巴伐利亚白蓝火漆）。
+const NOTICE_SOUTH_ZH := "致大选帝侯：你以教廷傀儡之名窃据金玺。奥格斯堡和约已死——巴伐利亚、美因茨、科隆、特里尔与医院骑士团即日封锁法兰克福；白蓝战旗已举，多瑙河对岸列阵待命。"
+## 北方最后通牒（勃兰登堡红鹰火漆）。
+const NOTICE_NORTH_ZH := "致大选帝侯：你以圣言之名亵渎金玺。奥格斯堡和约已死——勃兰登堡、普法尔茨、萨克森与条顿黑十字即日点燃红鹰烽火；易北河畔列阵待命。"
+const NOTICE_VERDICT_ZH := "和约已死，帝国一分为二。"
+## 定格插画（§5.4 用户拍板：白山原野对峙 / 第一发火炮引信燃至尽头未炸响的瞬间）。
+const FREEZE_SCENE_ZH := "白山原野，南北两军遥遥对峙。第一发火炮的引信燃至尽头，尚未炸响——画面定格于此。"
+const FREEZE_TODO_ZH := "TODO（美术）：§5.4 定格插画素材未产出；当前为「暗化背景 + 两封最后通牒文本」占位。"
+
+
+## 按 electors[*].bloc 数票（南 / 北），跨 DLC 数据驱动，不硬编码 4:3。
+static func elector_votes(dlc: Dictionary) -> Dictionary:
+	var out := {"south": 0, "north": 0, "other": 0, "total": 0}
+	var el = dlc.get("electors", {})
+	if not (el is Dictionary):
+		return out
+	for key in (el as Dictionary).keys():
+		if String(key).begins_with("_"):
+			continue
+		var e = (el as Dictionary)[key]
+		if not (e is Dictionary):
+			continue
+		var bloc := String((e as Dictionary).get("bloc", ""))
+		out["total"] = int(out["total"]) + 1
+		if bloc == SIDE_SOUTH:
+			out["south"] = int(out["south"]) + 1
+		elif bloc == SIDE_NORTH:
+			out["north"] = int(out["north"]) + 1
+		else:
+			out["other"] = int(out["other"]) + 1
+	return out
+
+
+## 「帝国分裂态势总结」（终局面板展示；纯数据，不写盘）。
+## DLC 关闭 → {ok:false, reason:"dlc_disabled", ...}，场景据此整块隐藏。
+## 结构：
+##   tension / side / side_zh / range
+##   votes {south, north, total, south_pct, north_pct}
+##   south {leader, name_zh, title_zh, electors[], orders[], muster_zh, notice_zh, seal_zh}
+##   north {同上，free_cities_ally}
+##   climax {boss, name_zh, resolved, won, tension}
+##   event {id, name_zh} / verdict_zh / freeze {scene_zh, notices[], todo_zh}
+##   lock {locked, chapter, chapter_zh, next_chapter_zh}
+##   todo []（设计稿未给口径的项，逐条标注）
+static func climax_summary(save: Dictionary, dlc: Dictionary) -> Dictionary:
+	var out := {
+		"ok": false, "reason": "dlc_disabled", "tension": 0,
+		"side": SIDE_NEUTRAL, "side_zh": "", "range": {"min": 0, "max": 0},
+		"votes": {}, "south": {}, "north": {}, "climax": {},
+		"event": {}, "verdict_zh": "", "freeze": {}, "lock": {}, "todo": [],
+	}
+	if not enabled(dlc):
+		return out
+	var tension := tension_of(save, dlc)
+	var rng := tension_range(dlc)
+	var ws := world_state(dlc)
+	var ec = dlc.get("endgame_climax", {})
+	var ec_d: Dictionary = ec if ec is Dictionary else {}
+	var split = ws.get("elector_vote_split", {})
+	var split_d: Dictionary = split if split is Dictionary else {}
+	var free_ally := String(split_d.get("free_cities_ally", "north"))
+	var votes := elector_votes(dlc)
+	var total := maxi(1, int(votes["total"]))
+	var south_boss := String(ec_d.get("south_boss", "bavaria"))
+	var north_boss := String(ec_d.get("north_boss", "brandenburg"))
+
+	# 加冕决战记录：优先读已判定（save.climax），否则按当前张力现算（不写盘）
+	var saved = save.get(CLIMAX_KEY, {})
+	var rec: Dictionary = saved if saved is Dictionary else {}
+	var boss := String(rec.get("boss", ""))
+	var boss_tension := int(rec.get("tension", tension))
+	if boss.is_empty():
+		boss = climax_boss(dlc, tension)
+		boss_tension = tension
+	var resolved := not rec.is_empty()
+	var won := climax_won(save)
+
+	out["ok"] = true
+	out["reason"] = ""
+	out["tension"] = tension
+	out["side"] = tension_side(tension)
+	out["side_zh"] = _side_zh(tension)
+	out["range"] = {"min": rng.x, "max": rng.y}
+	out["votes"] = {
+		"south": int(votes["south"]),
+		"north": int(votes["north"]),
+		"total": int(votes["total"]),
+		"south_pct": int(float(votes["south"]) / float(total) * 100.0),
+		"north_pct": int(float(votes["north"]) / float(total) * 100.0),
+		"free_cities_ally": free_ally,
+	}
+	out["south"] = {
+		"leader": south_boss,
+		"name_zh": climax_boss_name(dlc, south_boss),
+		"title_zh": _elector_title(dlc, south_boss),
+		"electors": _electors_of_bloc(dlc, SIDE_SOUTH),
+		"orders": ["医院骑士团"],
+		"muster_zh": "白蓝战旗 · 美因茨 / 科隆 / 特里尔钟声齐鸣 · 医院骑士团越过多瑙河",
+		"notice_zh": NOTICE_SOUTH_ZH,
+		"seal_zh": "白蓝火漆",
+	}
+	out["north"] = {
+		"leader": north_boss,
+		"name_zh": climax_boss_name(dlc, north_boss),
+		"title_zh": _elector_title(dlc, north_boss),
+		"electors": _electors_of_bloc(dlc, SIDE_NORTH),
+		"orders": ["条顿骑士团"],
+		"muster_zh": "红鹰烽火 · 普法尔茨狮鹫骑兵 · 萨克森佣仆 · 条顿黑十字列阵易北河",
+		"notice_zh": NOTICE_NORTH_ZH,
+		"seal_zh": "红鹰火漆",
+		"free_cities_ally": free_ally,
+	}
+	out["climax"] = {
+		"boss": boss,
+		"name_zh": climax_boss_name(dlc, boss),
+		"resolved": resolved,
+		"won": won,
+		"tension": boss_tension,
+		"title_zh": String(ec_d.get("title_zh", ec_d.get("title", ""))),
+	}
+	out["event"] = {
+		"id": String(ec_d.get("event", "")),
+		"name_zh": String(ec_d.get("event_name_zh", "")),
+		"final_dungeon_id": String(ec_d.get("final_dungeon_id", "")),
+		"final_dungeon_name_zh": String(ec_d.get("final_dungeon_name_zh", "")),
+	}
+	out["verdict_zh"] = NOTICE_VERDICT_ZH
+	out["freeze"] = {
+		"scene_zh": FREEZE_SCENE_ZH,
+		"notices": [NOTICE_SOUTH_ZH, NOTICE_NORTH_ZH],
+		"todo_zh": FREEZE_TODO_ZH,
+		"image": "",
+	}
+	out["lock"] = {
+		"locked": true,
+		"chapter": String(ws.get("climax", "eve_of_civil_war")),
+		"chapter_zh": String(ws.get("climax_zh", "内战前夜")),
+		"next_chapter_zh": "三十年魔幻战争",
+	}
+	out["todo"] = [
+		"南北战备度：设计稿只给选举票数（南 4 : 北 3），没有兵力 / 战备度数值 → 此处按票数折算百分比",
+		"定格插画（§5.4 白山原野 / 火炮引信定格）美术素材未产出 → image 为空，界面走占位",
+		"终局面板 7 个按钮中的「玩第一代 / 更多 / 付费 / submitScore」无对应服务（原版是 IAP + GameCenter）→ 标不可用",
+	]
+	return out
+
+
+static func _side_zh(tension: int) -> String:
+	if tension < 0:
+		return "极南 · 帝国国教 / 巴伐利亚"
+	if tension > 0:
+		return "极北 · 新教 / 勃兰登堡"
+	return "中立 · 南北 4:3 僵局"
+
+
+static func _elector_title(dlc: Dictionary, elector_id: String) -> String:
+	var el = dlc.get("electors", {})
+	if el is Dictionary and (el as Dictionary).has(elector_id):
+		var e = (el as Dictionary)[elector_id]
+		if e is Dictionary:
+			return String((e as Dictionary).get("title", ""))
+	return ""
+
+
+## 某阵营的选帝侯 id 列表（按 seat 升序），供态势总结列出票源。
+static func _electors_of_bloc(dlc: Dictionary, bloc: String) -> Array:
+	var el = dlc.get("electors", {})
+	var out: Array = []
+	if not (el is Dictionary):
+		return out
+	for key in (el as Dictionary).keys():
+		if String(key).begins_with("_"):
+			continue
+		var e = (el as Dictionary)[key]
+		if not (e is Dictionary):
+			continue
+		if String((e as Dictionary).get("bloc", "")) != bloc:
+			continue
+		out.append({
+			"id": String(key),
+			"seat": int((e as Dictionary).get("seat", 0)),
+			"name_zh": String((e as Dictionary).get("name_zh", "")),
+			"title": String((e as Dictionary).get("title", "")),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["seat"]) < int(b["seat"]))
+	return out

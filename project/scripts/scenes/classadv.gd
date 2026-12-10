@@ -59,6 +59,8 @@ const C_DIM := Color(0.62, 0.58, 0.70, 0.85)
 
 var _unit: Dictionary = {}
 var _demo_unit := false
+## DLC-1 §5.7 生效视图：非空时右栏追加「专属觉醒」行，进阶走 50/80 圣晶 + 觉醒礼赠
+var _dlc: Dictionary = {}
 var _line := "knight"
 var _progress: Array = []
 var _selected_node := "knight"
@@ -81,6 +83,7 @@ var _row_b := 0.0
 func _ready() -> void:
 	if SaveSystem.data.is_empty():
 		SaveSystem.load_game()
+	_dlc = _dlc_overlay()
 	_load_state()
 	_build_background()
 	_build_window()
@@ -95,6 +98,15 @@ func _ready() -> void:
 
 
 # ────────────────────────────── 状态 ──────────────────────────────
+
+## DLC-1 生效视图（ContentDB.get_dlc()；关闭时为 {}）
+func _dlc_overlay() -> Dictionary:
+	var cdb := get_node_or_null("/root/ContentDB")
+	if cdb == null or not cdb.has_method("get_dlc"):
+		return {}
+	var d = cdb.get_dlc()
+	return d if d is Dictionary else {}
+
 
 func _load_state() -> void:
 	var saved = SaveSystem.data.get("player_unit", {})
@@ -469,12 +481,7 @@ func _refresh_chain() -> void:
 			(_labels[key] as Node).queue_free()
 			_labels.erase(key)
 	var chain := ClassAdvSystem.display_chain(_line)
-	var opts := ClassAdvSystem.advance_options({
-		"unit_id": String(_unit.get("unit_id", "")),
-		"tier": int(_unit.get("tier", 1)),
-		"level": int(_unit.get("level", 1)),
-		"kurestal": _kurestal(),
-	})
+	var opts := ClassAdvSystem.advance_options(_advance_unit_dict(), _dlc)
 	_adv_targets = opts
 	var row_h := 34.0
 	var y0 := CHAIN_RECT.position.y + 56.0
@@ -538,10 +545,20 @@ func _refresh_chain() -> void:
 				HORIZONTAL_ALIGNMENT_RIGHT, 2)
 			tag.size = Vector2(104, row_h - 4)
 			tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# DLC 十杰：链尾「专属觉醒」行（金色；点它 = 走 A/B 轨，50/80 圣晶 + 觉醒礼赠）
+	var sig_index := -1
+	for k in opts.size():
+		if bool((opts[k] as Dictionary).get("signature", false)):
+			sig_index = k
+			break
+	var extra := 0
+	if sig_index >= 0:
+		extra = 1
+		_paint_sig_row(opts[sig_index], sig_index, y0 + chain.size() * row_h, row_h, w)
 	# 链尾「(付费)」（实拍：链下方单独一行）
 	var paid := ClassAdvSystem.chain_paid_note(_line)
 	_labels["chain_paid"] = UI.label(self, paid,
-		Vector2(CHAIN_RECT.position.x + 16, y0 + chain.size() * row_h + 16),
+		Vector2(CHAIN_RECT.position.x + 16, y0 + (chain.size() + extra) * row_h + 16),
 		CHAIN_RECT.size.x - 32, 13, Color(0.82, 0.78, 0.90, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 2)
 	_labels["chain_paid"].size = Vector2(CHAIN_RECT.size.x - 32, 18)
 	# 链尾补充：数据来源一行（没有实拍文案的线说明是推导链）
@@ -562,6 +579,54 @@ func _on_chain_row(node_id: String) -> void:
 	_set_status("%s · %s（%s）· 技能线 %s" % [
 		stage_name, ClassDBSystem.tier_label(ClassAdvSystem.tier_of(node_id)),
 		ClassAdvSystem.line_name(_line), ClassAdvSystem.line_save_key(_line)])
+
+
+## DLC 十杰：链尾「专属觉醒」行（金色 tint + ★ 独有职业名 + 代价 / 缺口注记）
+func _paint_sig_row(opt: Dictionary, index: int, y: float, row_h: float, w: float) -> void:
+	var tint := ColorRect.new()
+	tint.color = Color(1.0, 0.82, 0.30, 0.16)
+	tint.position = Vector2(CHAIN_RECT.position.x + 30, y - 2)
+	tint.size = Vector2(w + 12, row_h - 4)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chain_root.add_child(tint)
+	var b := Button.new()
+	b.name = "ChainSig"
+	b.position = Vector2(CHAIN_RECT.position.x + 36, y)
+	b.size = Vector2(w, row_h - 4)
+	b.custom_minimum_size = b.size
+	b.text = ""
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var idx := index
+	b.pressed.connect(func() -> void: _on_advance(idx))
+	_chain_root.add_child(b)
+	var ok := bool(opt.get("ok", false))
+	var col := UI.GOLD_HI if ok else Color(1.0, 0.86, 0.55, 0.72)
+	var nm := UI.label(b, "★ " + String(opt.get("name_zh", "")), Vector2(0, 0), w, 17, col,
+		HORIZONTAL_ALIGNMENT_CENTER, 3)
+	nm.size = Vector2(w, row_h - 4)
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var note := ""
+	if ok:
+		note = "%d 圣晶" % int(opt.get("cost", 0))
+	else:
+		match String(opt.get("reason", "")):
+			"level":
+				note = "需 Lv.%d" % int(opt.get("required_level", 6))
+			"kurestal":
+				note = "圣晶不足"
+			"skill":
+				note = "技能需 ≥%d 级" % int(opt.get("required_skill_level", 3))
+			"gate":
+				note = "条件未达"
+			_:
+				note = "不可用"
+	var tag := UI.label(b, note, Vector2(w - 128, 0), 124, 12,
+		Color(1, 0.92, 0.70, 0.85) if ok else C_DIM, HORIZONTAL_ALIGNMENT_RIGHT, 2)
+	tag.size = Vector2(124, row_h - 4)
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
 # ────────────────────────────── 底栏 ──────────────────────────────
@@ -613,26 +678,46 @@ func _on_skill(level_index: int, branch: String) -> void:
 # ────────────────────────────── 进阶 ──────────────────────────────
 
 func _advance_unit_dict() -> Dictionary:
-	return {
+	var unit := {
 		"unit_id": String(_unit.get("unit_id", "")),
 		"tier": int(_unit.get("tier", 1)),
 		"level": int(_unit.get("level", 1)),
 		"kurestal": _kurestal(),
+		# DLC 十杰觉醒要「技能 ≥3 级」：当前线的已投等级就是进度（无数据时 -1 = 不阻塞）
+		"skill_level": ClassAdvSystem.invested(_progress),
 	}
+	# 十杰实例标识（招募写入 / 上次觉醒记录）；三者任一能让 ClassAdvSystem 认出英雄
+	if _unit.has("hero_id"):
+		unit["hero_id"] = String(_unit["hero_id"])
+	if _unit.has("unique"):
+		unit["unique"] = _unit["unique"]
+	if _unit.has("str"):
+		unit["str"] = int(_unit["str"])
+	if _unit.has("agi"):
+		unit["agi"] = int(_unit["agi"])
+	if _unit.has("int"):
+		unit["int"] = int(_unit["int"])
+	if _unit.has("sta"):
+		unit["sta"] = int(_unit["sta"])
+	return unit
 
 
 func _on_advance(index: int) -> void:
-	var opts := ClassAdvSystem.advance_options(_advance_unit_dict())
+	var opts := ClassAdvSystem.advance_options(_advance_unit_dict(), _dlc)
 	if index < 0 or index >= opts.size():
 		return
 	var target := String((opts[index] as Dictionary)["id"])
-	var r := ClassAdvSystem.advance(_advance_unit_dict(), target)
+	var r := ClassAdvSystem.advance(_advance_unit_dict(), target, _dlc)
 	if not bool(r["ok"]):
 		match String(r["reason"]):
 			"level":
 				_set_status("需要等级 %d 才能进阶" % ClassAdvSystem.level_requirement())
 			"kurestal":
 				_set_status("Kurestal 不足：需要 %d" % int(r["cost"]))
+			"skill":
+				_set_status("专属觉醒需要该线技能 ≥%d 级" % int((opts[index] as Dictionary).get("required_skill_level", 3)))
+			"gate":
+				_set_status("专属觉醒条件未达成：%s" % String((opts[index] as Dictionary).get("text_zh", "")))
 			_:
 				_set_status("无法进阶到该职业")
 		return
@@ -640,14 +725,40 @@ func _on_advance(index: int) -> void:
 	_unit["unit_id"] = String(u["unit_id"])
 	_unit["tier"] = int(u["tier"])
 	SaveSystem.data["kurestal"] = int(u["kurestal"])
+	var is_sig := bool(r.get("signature", false))
+	if is_sig:
+		# 十杰觉醒：记 hero_id / 四维礼赠 / 存档状态（图鉴十杰页读 dlc_heroes）
+		_unit["hero_id"] = String(r.get("hero_id", ""))
+		_unit["signature_class"] = String(u["unit_id"])
+		_unit["awakened"] = true
+		for k: String in ["str", "agi", "int", "sta"]:
+			if u.has(k):
+				_unit[k] = int(u[k])
+		var hs = SaveSystem.data.get("dlc_heroes", {})
+		var store := (hs as Dictionary).duplicate(true) if hs is Dictionary else {}
+		SaveSystem.data["dlc_heroes"] = ClassAdvSystem.record_hero_state(store, String(r.get("hero_id", "")), {
+			"recruited": true,
+			"awakened": true,
+			"track": String(r.get("track", "")),
+			"level": int(_unit.get("level", 1)),
+			"signature_class": String(u["unit_id"]),
+		})
 	_selected_node = String(u["unit_id"])
 	_line = String(CATEGORY_LINE.get(int(ClassAdvSystem.get_node(_selected_node).get("category", 0)), _line))
 	_save_state()
 	AudioBus.play_sfx(load("res://assets/audio/ClassAdvanced.wav"))
 	var unlocked := _fire_achievements()
-	_set_status("进阶成功：%s（- %d Kurestal，等级保留）%s" % [
-		ClassAdvSystem.node_name(String(u["unit_id"])), int(r["cost"]),
-		"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
+	if is_sig:
+		var gift: Dictionary = r.get("gift", {})
+		_set_status("★ 觉醒成功：%s（- %d 圣晶，礼赠 STR+%d AGI+%d INT+%d STA+%d）%s" % [
+			ClassAdvSystem.node_name(String(u["unit_id"])), int(r["cost"]),
+			int(gift.get("str", 0)), int(gift.get("agi", 0)), int(gift.get("int", 0)),
+			int(gift.get("sta", 0)),
+			"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
+	else:
+		_set_status("进阶成功：%s（- %d Kurestal，等级保留）%s" % [
+			ClassAdvSystem.node_name(String(u["unit_id"])), int(r["cost"]),
+			"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
 	_refresh()
 
 

@@ -76,16 +76,40 @@ static func new_state() -> Dictionary:
 
 
 # ── 触发判定 ─────────────────────────────────────────────
+## DLC-1（§6「终局：第 4 层第 1 + 加冕决战胜利」）：DLC 开启时在 data 的 trigger 需求之外
+## 追加一条 climax_won。**不改 data/end_game.json**（原版 2 条需求保持原样）。
+## dlc_on = false 时返回空数组 → should_trigger 的行为与原版逐字一致。
+const DLC_CLIMAX_REQUIREMENT := {
+	"key": "climax_won",
+	"required": true,
+	"description_zh": "加冕决战胜利（DLC-1 §5.4 终幕第 1 步：美因茨大主教授大选帝侯金玺）",
+}
+
+
+static func dlc_requirements(dlc_on: bool) -> Array:
+	if not dlc_on:
+		return []
+	return [DLC_CLIMAX_REQUIREMENT.duplicate(true)]
+
+
 ## snapshot 键：league_complete(bool) / total_league_passed(int) / end_game_shown(bool)
 ##              / league_index(int, 0..3) / endless_mode(bool)
-static func should_trigger(snapshot: Dictionary, data: Dictionary) -> Dictionary:
+##              / climax_won(bool，DLC 用)
+## extra_requirements：额外需求条目（EndGameSystem.dlc_requirements）；默认空 = 原版行为。
+static func should_trigger(snapshot: Dictionary, data: Dictionary,
+		extra_requirements: Array = []) -> Dictionary:
 	var trig: Dictionary = data.get("trigger", {})
 	var league_complete := bool(snapshot.get("league_complete", false))
 	var passed := int(snapshot.get("total_league_passed", 0))
 	var shown := bool(snapshot.get("end_game_shown", false))
 	var reqs: Array = []
 	var unmet: Array = []
+	var wanted: Array = []
 	for r in trig.get("requirements", []):
+		wanted.append(r)
+	for r in extra_requirements:
+		wanted.append(r)
+	for r in wanted:
 		var key := String(r.get("key", ""))
 		var ok := false
 		var actual = null
@@ -96,11 +120,16 @@ static func should_trigger(snapshot: Dictionary, data: Dictionary) -> Dictionary
 			"total_league_passed":
 				ok = passed >= int(r.get("min", 1))
 				actual = passed
+			"climax_won":
+				# DLC-1：加冕决战胜利（第 4 层第 1 名后才可能为 true）
+				ok = bool(snapshot.get("climax_won", false))
+				actual = bool(snapshot.get("climax_won", false))
 			_:
 				# 未知需求键：不假装满足，记 unmet
 				ok = false
 				actual = null
-		reqs.append({"key": key, "ok": ok, "actual": actual, "min": r.get("min", null)})
+		reqs.append({"key": key, "ok": ok, "actual": actual, "min": r.get("min", null),
+			"description_zh": String(r.get("description_zh", ""))})
 		if not ok:
 			unmet.append(key)
 	if not unmet.is_empty():
@@ -456,6 +485,9 @@ static func build_snapshot(save: Dictionary, data: Dictionary, ctx: Dictionary =
 	snap["league_complete"] = bool(lg.get("complete_one_league", false)) \
 		and int(lg.get("league_index", 0)) >= 3
 	snap["end_game_shown"] = bool(_dict_of(save, SAVE_END_GAME).get("shown", false))
+	# DLC-1：加冕决战胜利（DlcSystem.CLIMAX_WON_KEY；原版不产生该键 → false）
+	snap["climax_won"] = bool(save.get("climax_won", false))
+	snap["dlc_enabled"] = String(save.get("dlc_enabled", ""))
 	return snap
 
 

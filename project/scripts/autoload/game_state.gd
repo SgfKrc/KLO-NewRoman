@@ -67,6 +67,7 @@ const SOURCE_RETURN := {
 	"league": "res://scenes/league.tscn",
 	"dungeon": "res://scenes/dungeon.tscn",
 	"battlethon": "res://scenes/battlethon.tscn",
+	"climax": "res://scenes/league.tscn",
 	"training": "",
 }
 
@@ -572,6 +573,8 @@ func apply_battle_result(win: bool) -> Dictionary:
 			patch = _writeback_dungeon(win)
 		"battlethon":
 			patch = _writeback_battlethon(win)
+		"climax":
+			patch = _writeback_climax(win)
 		_:
 			patch = _writeback_training(win)
 	for key in ["gold", "kurestal", "rep_points"]:
@@ -676,6 +679,24 @@ func _writeback_dungeon(win: bool) -> Dictionary:
 	if bool(r.get("just_completed", false)):
 		note = "通关 %s（原版无独立奖励，只写 PlayerExploreDungeon 标志）" % did
 	return {"note": note}
+
+
+## 加冕决战结算（DLC）：胜利写 climax_won（league.gd 回场消费并触发 M8/终局）；败北不改状态可重打。
+func _writeback_climax(win: bool) -> Dictionary:
+	var meta: Dictionary = battle_context.get("meta", {})
+	if not win:
+		return {"note": "加冕决战失利——可再次挑战"}
+	SaveSystem.data["climax_won"] = true
+	var climax: Dictionary = (SaveSystem.data.get("climax", {}) as Dictionary).duplicate(true)
+	climax["won"] = true
+	climax["boss"] = String(meta.get("climax_boss", climax.get("boss", "")))
+	SaveSystem.data["climax"] = climax
+	return {
+		"gold": 0,
+		"kurestal": 0,
+		"rep_points": 0,
+		"note": "加冕决战胜利——大选帝侯已加冕",
+	}
 
 
 func _writeback_battlethon(win: bool) -> Dictionary:

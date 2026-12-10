@@ -12,12 +12,37 @@ extends Control
 ##
 ## 进度语义（反汇编确认）：-1 未解锁 / 0 已解锁 / 1..N 打到第 N 房间 / == roomNumber 通关。
 ## 缺口：每层通关奖励未导出 → 结算显式提示「奖励未导出，未发放」，不编造数值。
+##
+## DLC-1 §5.6：DLC 开启时 D7 覆写为「布拉格皇城炼金地宫」（6 室 = 五位金玺御林铁卫 +
+## 暗影摄政克雷格），并挂 §5.6 的剧情锁（加冕大选帝侯后开启）。**不改 data/dungeon.json**：
+## 覆写在内存副本上做（Overlay 原则），DLC 关闭时 D7 逐字保持原版 Truth And Dare。
+## 文案优先级：data/dlc_magna_germania.json 的 relics[6] 可选中文键 > 本文件常量（设计稿原文）。
 
 const DungeonSystem := preload("res://scripts/systems/dungeon_system.gd")
+const DlcSystem := preload("res://scripts/systems/dlc_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const DATA_PATH := "res://data/dungeon.json"
 const ACH_PATH := "res://data/achievements.json"
 const SAVE_KEY := "dungeon"
+## DLC-1 终幕层（§5.6 D7）
+const DLC7_ID := "dungeon7"
+## DLC 成就事件：布拉格掷出窗外（M9，achievements_override.events.gutenberg_dungeon）
+const DLC7_ACH_EVENT := "gutenberg_dungeon"
+
+## D7 六室逐场文案（§5.6：前 5 室 = 五位金玺御林铁卫；第 6 室 = 暗影摄政克雷格）
+const DLC7_MATCH_DESCS := [
+	"金玺铁卫加里安立于地宫拱门前。他的盾牌上刻着历代皇帝的誓词，一步不退——「陛下就在最深处，你过不去。」",
+	"杰沃特自称只是来取乐的。他嬉笑着拔剑，把御林铁卫的誓约当成一场游戏，剑路却一点也不像玩笑。",
+	"米迦勒把机关炼金阵支在廊柱之后：齿轮、圣晶、火绳枪。他是铁卫里力气最小的一个，也是心眼最多的一个。",
+	"圣枪谢罗姆是最近才受封的铁卫。他要证明自己配得上这身白金甲——用一个最干净利落的冲锋。",
+	"奎雷斯从不留活口讲述他的战法。灯影里只剩下一条经验：别让他的刀锋碰到你第二次。",
+	"克雷格在地牢尽头等你，遗诏平摊在案上。他说皇帝「自愿」禅位——可印章的铅字毛刺还是新的。",
+]
+const DLC7_BOSS_DESC := "暗影摄政克雷格"
+const DLC7_BOSS_DEFEAT_SPEECH := "克雷格被击溃时撞开彩窗，从布拉格皇城的塔楼破窗坠落——「掷出窗外」在魔幻神罗重演。御林铁卫这才醒悟：他们被告知你是来刺杀皇帝的刺客，而真正伪造遗诏的人一直坐在御座后面。\n护送老皇帝离开地宫的路上，街市已传遍谣言：「大选帝侯篡位，皇帝已死，遗诏被烧」——那是克雷格坠落前就撒出去的。等你走出地宫，南北两道以太光柱已撕裂天空。"
+const DLC7_DESC := "皇帝遗诏在布拉格地宫现世。国教与新教代表在地宫门口对峙，而你受诏突入六层：前五层是五位金玺御林铁卫，他们守着最深处那道门。\n可披着皇帝披风坐在御座后面的，是暗影摄政克雷格：他囚禁了老皇帝、伪造了遗诏，并把「大选帝侯弑君」的谣言撒向整个帝国。§5.6 布拉格掷出窗外 → §5.4 内战前夜终幕。"
+const DLC7_STORY_LOCK := "加冕大选帝侯后开启（§5.6 / endgame_climax）"
+const DLC7_ACH_DISPLAY := "D7（Truth And Dare）· DLC M9「布拉格掷出窗外」"
 
 const COLOR_BG := Color("#141018")
 const COLOR_PANEL := Color("#241D2E")
@@ -44,6 +69,8 @@ const BACKGROUND_IMAGE := {
 
 var _data: Dictionary = {}
 var _state: Dictionary = {}
+## DLC-1 覆盖层（未启用为空字典 → 所有显示保持原版）
+var _dlc: Dictionary = {}
 var _current: String = "dungeon1"
 var _labels: Dictionary = {}
 var _status: Label
@@ -58,12 +85,95 @@ func _ready() -> void:
 	if _data.is_empty():
 		_show_fatal("缺少 res://data/dungeon.json")
 		return
+	# DLC-1 Overlay：只读合并 D7（关闭时 apply 原样返回同一份数据，行为不变）
+	_dlc = _dlc_overlay()
+	_data = _apply_dlc_overlay(_data, _dlc)
 	_state = _load_state()
 	_build_ui()
 	_refresh()
 	# 真实战斗由 GameState.apply_battle_result 结算后回到本场景（重新 _ready），
 	# 进度已写进存档 —— 在这里按「已通关层」补发成就事件，覆盖正式战斗路径。
 	_fire_achievements()
+
+
+## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
+## 关闭 / 取不到（单场景启动、测试环境）→ 返回空字典，界面保持原版。
+func _dlc_overlay() -> Dictionary:
+	var cdb := get_node_or_null("/root/ContentDB")
+	if cdb == null or not cdb.has_method("get_dlc"):
+		return {}
+	var dlc = cdb.get_dlc()
+	return dlc if dlc is Dictionary else {}
+
+
+# ══════════════════════════════════════════════════════════════
+# DLC-1 §5.6：D7 布拉格皇城炼金地宫覆写（只在内存副本上改，dungeon.json 一个字节不动）
+# ══════════════════════════════════════════════════════════════
+
+## 覆写 D7：标题 / 6 室文案 / Boss / 战败台词 / 剧情锁。
+## DLC 关闭、数据缺失、dungeon7 不在数据里 → 原样返回入参（引用相等）。
+func _apply_dlc_overlay(data: Dictionary, dlc: Dictionary) -> Dictionary:
+	if not DlcSystem.enabled(dlc):
+		return data
+	var dungeons = data.get("dungeons", {})
+	if not (dungeons is Dictionary) or not (dungeons as Dictionary).has(DLC7_ID):
+		return data
+	var relic := _dlc_relic(dlc)
+	if relic.is_empty():
+		return data
+	var out: Dictionary = data.duplicate(true)
+	var d7: Dictionary = (out["dungeons"] as Dictionary)[DLC7_ID]
+
+	d7["title"] = String(relic.get("name_zh", d7.get("title", "")))
+	d7["title_de"] = String(relic.get("name_de", ""))
+	d7["title_en_plain"] = String(d7.get("title", ""))
+	d7["era_zh"] = String(relic.get("era_zh", ""))
+	d7["hook_zh"] = String(relic.get("hook_zh", ""))
+	# 难度 / 房数 / 背景：以 relics[6] 为准（与设计稿 §5.6 表一致：6 室 / ★5 / Catacombs）
+	if relic.get("difficulty") != null:
+		d7["difficulty"] = int(relic["difficulty"])
+	if relic.get("rooms") != null:
+		d7["room_number"] = int(relic["rooms"])
+	if not String(relic.get("map_background", "")).is_empty():
+		d7["battle_scene_background_name"] = String(relic["map_background"])
+	if not String(relic.get("guardian_zh", "")).is_empty():
+		d7["boss_desc"] = String(relic["guardian_zh"])
+
+	var descs = relic.get("match_descs_zh", null)
+	if descs is Array and (descs as Array).size() > 0:
+		var picked: Array = []
+		for line in (descs as Array):
+			picked.append(String(line))
+		d7["match_descs"] = picked
+	else:
+		d7["match_descs"] = DLC7_MATCH_DESCS.duplicate()
+
+	d7["dungeon_desc"] = String(relic.get("desc_zh", DLC7_DESC))
+	d7["boss_defeat_speech"] = String(relic.get("boss_defeat_speech_zh", DLC7_BOSS_DEFEAT_SPEECH))
+	d7["dlc_story_lock_zh"] = String(relic.get("gate_story_lock_zh", DLC7_STORY_LOCK))
+	d7["achievement_display_zh"] = DLC7_ACH_DISPLAY
+	d7["dlc_applied"] = true
+	return out
+
+
+## relics[] 里 D7 的那一条；缺 relics 段 / 缺 id → {}（调用方回落到常量）。
+func _dlc_relic(dlc: Dictionary) -> Dictionary:
+	var relics = dlc.get("relics", [])
+	if not (relics is Array):
+		return {}
+	for entry in (relics as Array):
+		if entry is Dictionary and String((entry as Dictionary).get("id", "")) == DLC7_ID:
+			return entry
+	return {}
+
+
+## D7 剧情锁是否仍未达成（§5.6 门槛 = 剧情锁，加冕后开启）。
+## 有 dlc_story_lock_zh 的层才受锁（目前只有 DLC 开启时的 D7）；DLC 关闭时恒为 false。
+func _story_locked(info: Dictionary) -> bool:
+	if String(info.get("dlc_story_lock_zh", "")).is_empty():
+		return false
+	return not DlcSystem.climax_won(SaveSystem.data)
+
 
 
 func _load_json(path: String) -> Dictionary:
@@ -101,7 +211,8 @@ func _build_ui() -> void:
 	margin.add_child(root)
 
 	var title := Label.new()
-	title.text = "地下城 · DUNGEONS 1-7（移动版独占 · DLC-0）"
+	title.text = "地下城 · 帝国七大遗迹 D1-D7（DLC-1 魔幻神罗）" if not _dlc.is_empty() \
+		else "地下城 · DUNGEONS 1-7（移动版独占 · DLC-0）"
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", COLOR_GOLD)
 	root.add_child(title)
@@ -269,12 +380,24 @@ func _refresh() -> void:
 		var need := int(req.get(line, -1))
 		if need >= 0:
 			gate_parts.append("%s ≥ %s" % [line, String(req_names.get(line, str(need)))])
-	_labels["gate"].text = "声望门槛：%s" % ("无（全 Null）" if gate_parts.is_empty() else " · ".join(gate_parts))
+	var story_lock := String(info.get("dlc_story_lock_zh", ""))
+	if story_lock.is_empty():
+		_labels["gate"].text = "声望门槛：%s" % ("无（全 Null）" if gate_parts.is_empty() else " · ".join(gate_parts))
+	else:
+		_labels["gate"].text = "声望门槛：剧情锁 —— %s（%s）· 声望 %s" % [
+			story_lock, "未达成：需先赢下加冕决战" if _story_locked(info) else "已达成：加冕大选帝侯",
+			"无" if gate_parts.is_empty() else " · ".join(gate_parts)]
 	var ach = info.get("achievement_code", null)
-	_labels["achievement"].text = "关联成就：%s" % (String(ach) if ach != null else "无（原版该层无成就）")
+	var ach_display := String(info.get("achievement_display_zh", ""))
+	if ach_display.is_empty():
+		ach_display = String(ach) if ach != null else "无（原版该层无成就）"
+	_labels["achievement"].text = "关联成就：%s" % ach_display
 	_labels["desc"].text = String(info.get("dungeon_desc", ""))
 	var reward_note := "奖励：原版地下城无独立奖励（只写 PlayerExploreDungeon 标志）→ 结算不发数值"
-	_labels["rule"].text = "战斗背景：%s；%s" % [String(info.get("battle_scene_background_name", "")), reward_note]
+	var era := String(info.get("era_zh", ""))
+	var era_note := "" if era.is_empty() else "　时代：%s" % era
+	_labels["rule"].text = "战斗背景：%s；%s%s" % [
+		String(info.get("battle_scene_background_name", "")), reward_note, era_note]
 
 	# 素材
 	var layer_path := "res://assets/ui/Dungeon%dAtlas.png" % (int(info.get("map_type", 0)) + 1)
@@ -291,6 +414,11 @@ func _set_status(text: String) -> void:
 
 
 func _on_unlock() -> void:
+	var info := DungeonSystem.info_of(_data, _current)
+	if _story_locked(info):
+		_set_status("无法解锁：%s 为剧情锁 —— %s（需先赢下加冕决战）" % [
+			String(info.get("title", _current)), String(info.get("dlc_story_lock_zh", ""))])
+		return
 	var r := DungeonSystem.unlock(_state, _current, _data)
 	if not bool(r["ok"]):
 		_set_status("解锁失败：%s" % String(r.get("reason", "")))
@@ -298,12 +426,17 @@ func _on_unlock() -> void:
 	_state = r["state"]
 	_save()
 	_refresh()
-	_set_status("%s 已解锁（进度 0）" % String(DungeonSystem.info_of(_data, _current).get("title", "")))
+	_set_status("%s 已解锁（进度 0）" % String(info.get("title", "")))
 
 
 ## 进入真实战斗（A1）：敌方编成按层难度 + 房间序生成（BOSS 房 5 体），
 ## 战斗结束由 GameState.apply_battle_result 回调 DungeonSystem.resolve_room 并写存档。
 func _on_battle() -> void:
+	var info := DungeonSystem.info_of(_data, _current)
+	if _story_locked(info):
+		_set_status("无法出战：%s 为剧情锁 —— %s（需先赢下加冕决战）" % [
+			String(info.get("title", _current)), String(info.get("dlc_story_lock_zh", ""))])
+		return
 	if not DungeonSystem.is_available(_state, _current, _data):
 		_set_status("无法出战：%s 未解锁或已通关（先「解锁本层」）" % _current)
 		return
@@ -342,14 +475,22 @@ func _resolve(won: bool) -> void:
 ## 成就事件钩子（AddAchievementCount 语义）：每个已通关层 → dungeon_completed{dungeon}。
 ## D1/D3/D6/D7 是 match 型（field=dungeon，value=dungeon1/3/6/7）+ One_time，
 ## 已解锁的会跳过，所以每次进场景遍历「已通关层」是幂等的。
+##
+## DLC-1（§5.6 / M9）：D7 通关额外发 gutenberg_dungeon{dungeon:"dungeon7"}「布拉格掷出窗外」，
+## 并用 ContentDB 的合并成就数据（含 M 组 10 条）判定，否则 M9 不在原版 54 条里、永远不触发。
+## DLC 关闭时 ach_data 原样等于原版 54 条，且不发 gutenberg_dungeon。
 func _fire_achievements() -> Array:
 	var ach_data := _load_json(ACH_PATH)
 	if ach_data.is_empty():
 		return []
+	ach_data = AchievementSystem.apply_dlc_achievements(ach_data, _dlc)
+	var dlc_on := not _dlc.is_empty()
 	var events: Array = []
 	for id: String in DungeonSystem.dungeon_ids(_data):
 		if DungeonSystem.is_completed(_state, id, _data):
 			events.append({"event": "dungeon_completed", "ctx": {"dungeon": id}})
+			if dlc_on and id == DLC7_ID:
+				events.append({"event": DLC7_ACH_EVENT, "ctx": {"dungeon": id}})
 	if events.is_empty():
 		return []
 	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)

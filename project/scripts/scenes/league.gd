@@ -26,6 +26,12 @@ const UI := preload("res://scripts/ui/klo_ui.gd")
 const DATA_PATH := "res://data/league.json"
 const ACH_PATH := "res://data/achievements.json"
 const SAVE_KEY := "league"
+## 加冕决战编成（§4.1 Final）：Final 场敌军编成未导出 → 以最终层最强对手为基线 + Boss 加成
+const CLIMAX_STATS_BONUS := 15
+const CLIMAX_UNITS := 5
+const CLIMAX_FORMATION := 3
+## DLC 成就事件：加冕大选帝侯（M8，achievements_override.events.grosskurfurst）
+const DLC_ACH_CLIMAX := "grosskurfurst"
 
 const COLOR_BG := Color("#37165A")
 const COLOR_TEXT := Color("#F2EFF5")
@@ -63,6 +69,8 @@ var _head: Panel
 var _page_root: Control
 var _page: String = "match"
 var _match: Dictionary = {}
+## 渲染完成后要覆盖到状态栏的一次性说明（加冕决战回场用）
+var _pending_status: String = ""
 
 
 func _ready() -> void:
@@ -196,6 +204,10 @@ func _build_debug_bar() -> void:
 	_debug_button(row, "赛季结算（第 1 名）", _on_finish_first)
 	_debug_button(row, "赛季结算（第 3 名）", _on_finish_third)
 	_debug_button(row, "下一季", _on_next_season)
+	# DLC-1：加冕已胜后，「下一季」会离开结算态 → 用调试行保留一条稳定的终局面板入口
+	if _dlc_endgame_ready():
+		var b := _debug_button(row, "终局面板（DLC）", _on_open_end_game)
+		b.name = "DebugEndGameButton"
 	var tip := UI.label(self, "调试：F1 快胜 / F2 快负（不走战斗场景）· Esc 返回",
 		Vector2(720, 620), 520.0, 12, Color(0.82, 0.76, 0.92, 0.75),
 		HORIZONTAL_ALIGNMENT_RIGHT, 1)
@@ -243,6 +255,11 @@ func _render_page() -> void:
 			_page = "match"
 			_build_match_page()
 	_update_header()
+	# 战后回场（加冕决战结算等）的说明串要在页面渲染之后再落到状态栏，
+	# 否则会被 _build_*_page 末尾的默认提示覆盖。
+	if not _pending_status.is_empty():
+		_set_status(_pending_status)
+		_pending_status = ""
 
 
 func _update_header() -> void:
@@ -433,15 +450,23 @@ func _build_match_page() -> void:
 	_battle_tag(opp_name)
 	_record_cells()
 
-	# ── 底：主按钮（进行战斗 / 进行结算 / 下一季） ──
+	# ── 底：主按钮（进行战斗 / 进行结算 / 加冕决战 / 终局面板 / 下一季） ──
 	var label := "进行战斗"
 	var action := Callable(self, "_on_primary")
-	if bool(_state.get("finished", false)):
+	# 节点名保留 BattleButton：其它系统的接线测试按这个名字找联赛的战斗入口。
+	# DLC-1 的两个终幕入口用独立节点名（ClimaxButton / EndGameButton），关闭时不建。
+	var band_name := "BattleButton"
+	if _climax_available():
+		label = "加冕决战"
+		band_name = "ClimaxButton"
+	elif _show_endgame_entry():
+		label = "前往终局面板"
+		band_name = "EndGameButton"
+	elif bool(_state.get("finished", false)):
 		label = "下一季"
 	elif int(_state.get("current_match", 0)) >= int(league.get("total_match", 0)):
 		label = "进行结算"
-	# 节点名保留 BattleButton：其它系统的接线测试按这个名字找联赛的战斗入口
-	_build_primary_band(label, action, "BattleButton")
+	_build_primary_band(label, action, band_name)
 
 	_set_status(_match_status_text(opp))
 
@@ -449,9 +474,16 @@ func _build_match_page() -> void:
 func _match_status_text(opp: Dictionary) -> String:
 	var name := String(opp.get("name", "")).to_upper()
 	var strength := int(opp.get("strength", 0))
+	if _climax_available():
+		var dec := _climax_record()
+		var boss_name := String(dec.get("name", climax_boss()))
+		return "七选帝侯角逐已夺冠 → 点「加冕决战」对阵 %s（§4.1 Final · 帝国张力 %+d 判定）· F1 快胜 / F2 快负（调试）" % [
+			boss_name, int(dec.get("tension", DlcSystem.tension_of(SaveSystem.data, _dlc)))]
+	if _show_endgame_entry():
+		return "加冕大选帝侯 · 帝国名义进入七人议会共治 → 点「前往终局面板」查看 8 档评级与「帝国分裂态势总结」"
 	if bool(_state.get("finished", false)):
 		return "本赛季已结算：%s 第 %d 名 → 点「下一季」开新赛季" % [
-			String(LEAGUE_ZH.get(String(_state.get("league_id", "")), "联赛")),
+			_league_zh(String(_state.get("league_id", "")), "联赛"),
 			int(_state.get("last_rank", 0))]
 	if int(_state.get("current_match", 0)) >= int(_state.get("total_match", 0)):
 		return "本赛季 %d 场已打满 → 点「进行结算」按当前名次发奖" % int(_state.get("total_match", 0))
@@ -745,6 +777,13 @@ func _on_primary() -> void:
 
 
 func _primary_on_match_page() -> void:
+	# DLC-1 终幕：T3 第 1 名 → 加冕决战 → 胜利 → 终局面板（关闭时两个分支都不可达）
+	if _climax_available():
+		_on_climax_battle()
+		return
+	if _show_endgame_entry():
+		_on_open_end_game()
+		return
 	if bool(_state.get("finished", false)):
 		_on_next_season()
 		return
@@ -796,9 +835,24 @@ func _build_match_summary(won: bool) -> Dictionary:
 
 ## 战斗结束由 GameState.apply_battle_result 回写存档后回到本场景（重新 _ready）：
 ## 读 last_battle_result 判断是不是联赛打完，是则直接进结算页（原版「对阵→战斗→结算」）。
+## DLC-1：source == "climax" 是加冕决战 → 只记结果（climax_won），不碰联赛场次；
+## 结算后停在封面对阵页，主按钮变「前往终局面板」（胜利）或「加冕决战」（失利可重打）。
+## 注：GameState 尚无 "climax" 的回写分支 → 会走 _writeback_training（+50 金 / 提示「训练场演示战」），
+## 这是待接项（game_state.gd 不在本轮文件所有权内），已在 docs/dlc-implement.md 标注。
 func _consume_battle_result() -> void:
 	var res: Dictionary = GameState.last_battle_result
-	if res.is_empty() or String(res.get("source", "")) != "league":
+	if res.is_empty():
+		return
+	var src := String(res.get("source", ""))
+	if src == "climax":
+		GameState.last_battle_result = {}
+		_state = _load_state()
+		var meta_raw = res.get("meta", {})
+		var meta: Dictionary = meta_raw if meta_raw is Dictionary else {}
+		_on_climax_settled(bool(res.get("win", false)), String(meta.get("climax_boss", "")))
+		_page = "match"
+		return
+	if src != "league":
 		return
 	GameState.last_battle_result = {}
 	_state = _load_state()
@@ -825,7 +879,12 @@ func _on_battle() -> void:
 
 
 ## 调试用快速结算（F1 胜 / F2 负）：直接走系统 resolve，然后进单场结算页。
+## DLC-1：处于加冕决战态时 F1/F2 直接结算加冕决战（不碰联赛场次），便于手测终幕链路。
 func _resolve(won: bool) -> void:
+	if _climax_available():
+		_on_climax_settled(won, climax_boss())
+		_render_page()
+		return
 	var r := LeagueSystem.resolve_match(_state, won, _data)
 	if not bool(r["ok"]):
 		_set_status("无法开打：" + String(r.get("reason", "")))
@@ -954,9 +1013,142 @@ func _resolve_climax_if_champion(rank: int) -> String:
 		"　TODO：张力为 0 的裁决规则未定" if not String(dec.get("todo", "")).is_empty() else ""]
 
 
+# ══════════════════════════════════════════════════════════════
+# DLC-1 加冕决战入口与结算（docs/dlc-magna-germania.md §4.1 Final / §5.4 终幕第 1 步）
+#
+# 流程：T3（七选帝侯角逐）第 1 名 → 结算时判定 Boss（resolve_climax_boss）→ 主按钮变
+#       「加冕决战」→ 真实战斗（source = "climax"）→ 胜利写 save["climax_won"] = true +
+#       发 M8「大选帝侯」→ 主按钮变「前往终局面板」→ end_game.tscn。
+# 终局触发条件（DLC 时）= T3 第 1 + climax_won：见 EndGameSystem.dlc_requirements()。
+# DLC 关闭：_climax_available() / _show_endgame_entry() 恒 false，主按钮与流程逐字保持原版。
+# ══════════════════════════════════════════════════════════════
+
+## 加冕决战入口是否可用（DLC 开启 + 赛季已结算 + 最终层第 1 名 + 尚未获胜）。
+func _climax_available() -> bool:
+	return DlcSystem.climax_available(_dlc, SaveSystem.data,
+		bool(_state.get("finished", false)), int(_state.get("last_rank", 0)), _is_final_league())
+
+
+## 加冕是否已获胜（DLC 关闭 → false；原版不产生该键）。
+func _climax_won() -> bool:
+	if _dlc.is_empty():
+		return false
+	return DlcSystem.climax_won(SaveSystem.data)
+
+
+## 加冕已毕、可以进终局面板（DLC 开启 + 最终层第 1 名 + 已获胜）。
+func _show_endgame_entry() -> bool:
+	return _climax_won() and bool(_state.get("finished", false)) \
+		and int(_state.get("last_rank", 0)) == 1 and _is_final_league()
+
+
+## DLC 终局面板入口是否应该常驻调试行（加冕已胜 + 已到最终层）。
+## 与 _show_endgame_entry 的区别：不要求「当前正好停在结算态」，
+## 这样玩家点过「下一季」之后仍能进终局面板（否则入口会消失）。
+func _dlc_endgame_ready() -> bool:
+	if not _climax_won():
+		return false
+	var ids: Array = _data.get("league_ids", [])
+	var idx := int(_state.get("league_index", 0))
+	return idx >= maxi(0, ids.size() - 1)
+
+
+## 已判定的加冕决战记录（存档键 climax；没有则返回 {}）。
+func _climax_record() -> Dictionary:
+	var raw = SaveSystem.data.get(DlcSystem.CLIMAX_KEY, null)
+	return raw if raw is Dictionary else {}
+
+
+## Final 场敌军编成。数据缺口：加冕决战（Final）的敌军编成未导出 → 以最终层最强对手的
+## strength 为基线（与 league 场次同公式 20 + strength×5 + league_index×10）再上浮
+## CLIMAX_STATS_BONUS（Boss 战场），seed 固定可复现。TODO 见 docs/dlc-implement.md。
+func _climax_enemy_plan() -> Dictionary:
+	var max_strength := 0
+	for g in (_league().get("generals", []) as Array):
+		if g is Dictionary:
+			max_strength = maxi(max_strength, int((g as Dictionary).get("strength", 0)))
+	var idx := int(_state.get("league_index", 0))
+	var stats := 20 + max_strength * 5 + idx * 10 + CLIMAX_STATS_BONUS
+	return {
+		"units": CLIMAX_UNITS,
+		"formation": CLIMAX_FORMATION,
+		"stats": stats,
+		"label": "加冕决战",
+		"detail": "Final 场（§4.1）：拒绝交出最高兵权的选帝侯",
+		"seed": 9031,
+		"stats_note": "TODO：Final 场编成未导出，按最终层最强对手 + %d 上浮" % CLIMAX_STATS_BONUS,
+	}
+
+
+## 装配加冕决战战斗上下文：Boss = climax_boss()（南北双雄之一，由帝国张力判定）。
+## 用显式 enemies 覆盖 GameState 的默认编成（GameState._enemy_plan 尚无 "climax" 分支，
+## 走默认会得到训练场 40 点强度的编成 —— 这是待接项，见 docs/dlc-implement.md）。
+func _build_climax_context(boss: String) -> Dictionary:
+	var dec := DlcSystem.climax_decision(_dlc, DlcSystem.tension_of(SaveSystem.data, _dlc))
+	var boss_name := String(dec.get("name", boss))
+	var ec = _dlc.get("endgame_climax", {})
+	var ec_d: Dictionary = ec if ec is Dictionary else {}
+	var title_zh := String(ec_d.get("title_zh", "大选帝侯加冕裁决战"))
+	var plan := _climax_enemy_plan()
+	var diff := clampi(int(SaveSystem.data.get("difficulty", 0)), 0, 2)
+	var enemies: Array = GameState.generate_enemy_units(plan, diff)
+	return GameState.build_battle_context("climax", {
+		"label": "%s · %s" % [title_zh, boss_name],
+		"detail": "%s（%s）· 帝国张力 %+d · §4.1 Final" % [
+			boss_name, boss, int(dec.get("tension", 0))],
+		"enemies": enemies,
+		"return_scene": "res://scenes/league.tscn",
+		"climax_boss": boss,
+		"climax_title": title_zh,
+	})
+
+
+## 进入加冕决战（真实战斗；胜负由 battle.tscn 决定，回场由 _consume_battle_result 结算）。
+func _on_climax_battle() -> void:
+	if not _climax_available():
+		_set_status("加冕决战不可用：需 DLC 开启 + 七选帝侯角逐（T3）第 1 名 + 尚未夺冠")
+		return
+	var boss := climax_boss()
+	if boss.is_empty():
+		_set_status("无法进入加冕决战：Boss 未判定（先做赛季结算）")
+		return
+	_save()
+	var ctx := _build_climax_context(boss)
+	if (ctx.get("enemies", []) as Array).is_empty():
+		_set_status("无法进入战斗：加冕决战敌军编成缺失")
+		return
+	GameState.goto_battle_with(ctx)
+
+
+## 加冕决战结算（战斗结束回到本场景时由 _consume_battle_result 调用）。
+## 胜利 → save["climax_won"] = true + 发 M8；失败 → 不置胜、可重打（Boss 与张力记录保留）。
+func _on_climax_settled(won: bool, boss: String) -> void:
+	var r := DlcSystem.record_climax_result(SaveSystem.data, _dlc, won, boss)
+	_save()
+	if not bool(r.get("ok", false)):
+		_set_status("加冕决战结算失败：%s" % String(r.get("reason", "")))
+		return
+	var boss_name := String(r.get("name", boss))
+	if won:
+		var unlocked := _fire_grosskurfurst()
+		var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)
+		_pending_status = "加冕决战胜利：%s 收旗臣服 → 美因茨大主教授大选帝侯金玺（§4.4 名义共治 / 事实上的绝对领导）%s" % [
+			boss_name, ach_note]
+	else:
+		_pending_status = "加冕决战失利：%s 仍封锁法兰克福（可再战；胜则加冕）" % boss_name
+	_set_status(_pending_status)
+
+
+## 前往终局面板（8 档评级 + 帝国分裂态势总结 + 定格插画占位）。
+func _on_open_end_game() -> void:
+	_save()
+	GameState.goto_scene("res://scenes/end_game.tscn")
+
+
 ## 成就事件钩子（AddAchievementCount 语义）：夺冠（最终名次第 1）→ league_won{league, no_loss}。
 ## L1-L7 的成就描述是「Win the X League」（夺冠）而不是「赢一场」，所以接在赛季结算上；
 ## no_loss = 整季 0 败（描述 "without losing any battles"），不是"单场无败"。
+## DLC 开启时 ach_data 换成含 M 组 10 条的合并视图（M1 复用 league_won 事件，自动搭车）。
 func _fire_achievements() -> Array:
 	if not bool(_state.get("finished", false)):
 		return []
@@ -965,7 +1157,7 @@ func _fire_achievements() -> Array:
 	var lid := String(_state.get("league_id", ""))
 	if lid.is_empty():
 		return []
-	var ach_data := _load_json(ACH_PATH)
+	var ach_data := AchievementSystem.apply_dlc_achievements(_load_json(ACH_PATH), _dlc)
 	if ach_data.is_empty():
 		return []
 	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)
@@ -973,6 +1165,22 @@ func _fire_achievements() -> Array:
 		"league": lid,
 		"no_loss": int(_state.get("loss", 0)) == 0,
 	})
+	if not (r["advanced"] as Array).is_empty():
+		AchievementSystem.save_state(r["state"], SaveSystem.data)
+		SaveSystem.save_game()
+	return r["unlocked"]
+
+
+## DLC-1 M8「大选帝侯」（§5.3 / §5.4 终幕第 1 步）：加冕决战胜利时发 grosskurfurst{title}。
+## 用合并后的成就数据判定，否则 M8 不在原版 54 条里、永远不触发；DLC 关闭不会走到这里。
+func _fire_grosskurfurst() -> Array:
+	if _dlc.is_empty():
+		return []
+	var ach_data := AchievementSystem.apply_dlc_achievements(_load_json(ACH_PATH), _dlc)
+	if ach_data.is_empty():
+		return []
+	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)
+	var r := AchievementSystem.on_event(ast, ach_data, DLC_ACH_CLIMAX, {"title": DLC_ACH_CLIMAX})
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()

@@ -236,14 +236,26 @@ static func unique_fields_of(place_id: String) -> Array:
 
 ## 该地点的 unique（原版顺序 = 字段顺序 = AddUniqueCharacter 的检查顺序）。
 ## 只保留能落到 units.json 命名实例的条目（unit_id 为 null 的 2 个仍登记，但不投放）。
-static func unique_pool_of(place_id: String, only_mapped: bool = true) -> Array:
+## DLC 时（dlc 生效）先用 heroes_impl.recruitment_conditions[*].slot_field 把两个未映射槽位
+## （uniqueJavelineerMountain → unique_katrine / uniqueRoyalGuard → unique_gustav）接上新实例，
+## 再按 unit_id 过滤；DLC 关闭走原逻辑、原样返回条目本身（不复制，行为逐字不变）。
+static func unique_pool_of(place_id: String, only_mapped: bool = true,
+		dlc: Dictionary = {}) -> Array:
+	var d := _dlc_of(dlc)
+	var heroes := has_dlc_heroes(d)
 	var out: Array = []
 	for u: Dictionary in unique_list():
 		if _s(u.get("place")) != place_id:
 			continue
-		if only_mapped and u.get("unit_id") == null:
+		var entry: Dictionary = u
+		if heroes:
+			var uid := slot_unit_id(_s(u.get("field")), d)
+			if not uid.is_empty():
+				entry = u.duplicate(true)
+				entry["unit_id"] = uid
+		if only_mapped and entry.get("unit_id") == null:
 			continue
-		out.append(u)
+		out.append(entry)
 	return out
 
 
@@ -279,8 +291,39 @@ static func unique_owned_of(state: Dictionary) -> Array:
 	return state.get("unique_owned", [])
 
 
-## 模拟 ActivateXxx()：把某个 unique 的开关置 true（OnDayPassed 到达 eventDurationDay 时原版会这么做）
-static func activate_unique(state: Dictionary, unit_id: String) -> Dictionary:
+## 模拟 ActivateXxx()：把某个 unique 的开关置 true（OnDayPassed 到达 eventDurationDay 时原版会这么做）。
+##
+## DLC-1《魔幻神罗》§5.7（Overlay）：unit_id 命中 heroes_impl 的十杰时先判定招募条件
+## （联赛 / 遗迹 / 声望 / 黑市 / 占领 / 圣晶 / 金币），不满足 → {ok=false, reason="condition",
+## missing=[…], price=…} 且 state 不被改动；满足 → 走原版激活并附带 hero_id / track / price。
+## DLC 关闭（dlc 为空且 ContentDB 未启用）或非十杰 → **原版行为逐字不变**：{ok, state, unit_id}。
+## ctx 形状见 check_requirements()（leagues / dungeons / reputation / gold / kurestal / market_trades / territories）。
+static func activate_unique(state: Dictionary, unit_id: String,
+		ctx: Dictionary = {}, dlc: Dictionary = {}) -> Dictionary:
+	var d := _dlc_of(dlc)
+	var inst := _hero_instance_for(d, unit_id)
+	if not inst.is_empty():
+		var chk := hero_requirements_ok(d, inst, ctx)
+		if not bool(chk["ok"]):
+			return {
+				"ok": false,
+				"reason": "condition",
+				"state": state.duplicate(true),
+				"unit_id": inst,
+				"hero_id": hero_id_of_instance(d, inst),
+				"missing": chk["missing"],
+				"price": hero_recruit_price(d, inst),
+			}
+		var hit := _activate_plain(state, inst)
+		hit["hero_id"] = hero_id_of_instance(d, inst)
+		hit["price"] = hero_recruit_price(d, inst)
+		hit["track"] = String(hero_evolution(d, inst).get("track", ""))
+		return hit
+	return _activate_plain(state, unit_id)
+
+
+## 原版 ActivateXxx 语义（DLC 关闭 / 非十杰走这一条，逐字保留）：
+static func _activate_plain(state: Dictionary, unit_id: String) -> Dictionary:
 	var s := state.duplicate(true)
 	var en: Array = s.get("unique_enabled", [])
 	if not en.has(unit_id):
@@ -325,11 +368,11 @@ static func advance_unique_days(state: Dictionary, days: int = 1) -> Dictionary:
 
 
 ## 该地点本次可投放的 unique（激活中 + 未拥有）；按原版字段顺序，取第一个。
-static func pending_unique(place_id: String, state: Dictionary) -> Array:
+static func pending_unique(place_id: String, state: Dictionary, dlc: Dictionary = {}) -> Array:
 	var out: Array = []
 	var enabled: Array = unique_enabled_of(state)
 	var owned: Array = unique_owned_of(state)
-	for u: Dictionary in unique_pool_of(place_id):
+	for u: Dictionary in unique_pool_of(place_id, true, dlc):
 		var uid := _s(u.get("unit_id"))
 		if enabled.has(uid) and not owned.has(uid):
 			out.append(u)
@@ -361,19 +404,19 @@ static func attach_unique_to_candidates(state: Dictionary, place_id: String,
 
 
 ## 该地点的 unique 状态摘要（界面用）：{place, active:[uid], pending:[uid], owned:[uid], activation_days}
-static func unique_status(place_id: String, state: Dictionary) -> Dictionary:
+static func unique_status(place_id: String, state: Dictionary, dlc: Dictionary = {}) -> Dictionary:
 	var active: Array = []
-	for u: Dictionary in unique_pool_of(place_id):
+	for u: Dictionary in unique_pool_of(place_id, true, dlc):
 		var uid := _s(u.get("unit_id"))
 		if unique_enabled_of(state).has(uid):
 			active.append(uid)
 	var owned: Array = []
-	for u: Dictionary in unique_pool_of(place_id):
+	for u: Dictionary in unique_pool_of(place_id, true, dlc):
 		var uid := _s(u.get("unit_id"))
 		if unique_owned_of(state).has(uid):
 			owned.append(uid)
 	var pend: Array = []
-	for u: Dictionary in pending_unique(place_id, state):
+	for u: Dictionary in pending_unique(place_id, state, dlc):
 		pend.append(_s(u.get("unit_id")))
 	return {
 		"place": place_id,
@@ -381,7 +424,7 @@ static func unique_status(place_id: String, state: Dictionary) -> Dictionary:
 		"pending": pend,
 		"owned": owned,
 		"activation_days": unique_activation_days(),
-		"total": unique_pool_of(place_id, false).size(),
+		"total": unique_pool_of(place_id, false, dlc).size(),
 	}
 
 
@@ -651,7 +694,7 @@ static func _roll_unique(place_id: String, year: int, month: int,
 		return {}
 	var owned: Array = opts.get("unique_owned", [])
 	var chance := float(opts.get("unique_chance", 1.0))
-	for u: Dictionary in unique_pool_of(place_id):
+	for u: Dictionary in unique_pool_of(place_id, true, opts.get("dlc", {})):
 		var uid := _s(u.get("unit_id"))
 		if not enabled.has(uid) or owned.has(uid):
 			continue
@@ -821,3 +864,425 @@ static func from_save_dict(d: Dictionary, year: int = -1, month: int = -1) -> Di
 		s["candidates"] = cands
 		s["window_days"] = search_window_days() if not cands.is_empty() else 0
 	return s
+
+
+# ══════════════════════════════════════════════════════════════
+# DLC-1《魔幻神罗》§5.7 帝国十杰（Overlay：data/dlc_magna_germania.json → heroes_impl）
+#
+# 口径与守卫：
+#   · 原版 13 个 unique 槽位、候选池算法、工资公式**一个字节都不改**；本段只在 dlc 非空
+#     （ContentDB.get_dlc() 生效视图，即 SaveSystem.data.dlc_enabled == "magna_germania"）时生效。
+#   · DLC 关闭 → has_dlc_heroes()=false → activate_unique 走 _activate_plain（原版逐字），
+#     effective_unit_override 返回 units.json 原条目本身，unique_pool_of 不复制/不改条目。
+#   · units_override 是「覆写」而非新表：effective_unit_override 把覆写字段叠在原版实例上。
+#   · 新增实例 unique_katrine / unique_gustav 接原版两个未映射槽位
+#     （uniqueJavelineerMountain / uniqueRoyalGuard），由 recruitment_conditions[*].slot_field 接上。
+#   · 圣晶 = 原版 Kurestal 存档键；A 轨 50 / B 轨 80 的扣减在 ClassAdvSystem.advance。
+# ══════════════════════════════════════════════════════════════
+
+## ContentDB 生效视图：显式 dlc 优先；省略时尝试 /root/ContentDB（DLC 关闭 / 未就绪 → {}）。
+static func _dlc_of(dlc: Dictionary) -> Dictionary:
+	if not dlc.is_empty():
+		return dlc
+	var ml := Engine.get_main_loop()
+	if not (ml is SceneTree):
+		return {}
+	var root := (ml as SceneTree).root
+	if root == null or not root.is_inside_tree():
+		return {}
+	var cdb := root.get_node_or_null("ContentDB")
+	if cdb == null or not cdb.has_method("get_dlc"):
+		return {}
+	var view = cdb.get_dlc()
+	return view if view is Dictionary else {}
+
+
+## activate_unique 的入参解析：实例 id（unique_quinsforth）/ hero_id（gotz）/
+## 原版槽位 field（uniqueLancerForest）都能对上十杰实例。非十杰 / DLC 关闭 → ""。
+static func _hero_instance_for(dlc: Dictionary, unit_id: String) -> String:
+	if not has_dlc_heroes(dlc):
+		return ""
+	if hero_instances(dlc).has(unit_id):
+		return unit_id
+	var by_hero := instance_of_hero(dlc, unit_id)
+	if not by_hero.is_empty():
+		return by_hero
+	var by_slot := slot_unit_id(unit_id, dlc)
+	if not by_slot.is_empty() and hero_instances(dlc).has(by_slot):
+		return by_slot
+	return ""
+
+
+## heroes_impl 段（DLC 关闭返回 {}）
+static func heroes_impl(dlc: Dictionary = {}) -> Dictionary:
+	var impl = _dlc_of(dlc).get("heroes_impl", {})
+	return impl if impl is Dictionary else {}
+
+
+## 是否有可用的十杰覆写（DLC 关闭 / 结构缺失 → false）
+static func has_dlc_heroes(dlc: Dictionary = {}) -> bool:
+	var impl := heroes_impl(dlc)
+	if impl.is_empty():
+		return false
+	var uo = impl.get("units_override", {})
+	if not (uo is Dictionary) or (uo as Dictionary).is_empty():
+		return false
+	var sc = impl.get("signature_classes", {})
+	return sc is Dictionary and not (sc as Dictionary).is_empty()
+
+
+## units_override 表（实例 id → 覆写条目，顺序 = 数据文件顺序）
+static func hero_instances(dlc: Dictionary = {}) -> Dictionary:
+	var uo = heroes_impl(dlc).get("units_override", {})
+	return uo if uo is Dictionary else {}
+
+
+static func hero_instance_ids(dlc: Dictionary = {}) -> Array:
+	return hero_instances(dlc).keys()
+
+
+static func hero_override(instance_id: String, dlc: Dictionary = {}) -> Dictionary:
+	var e = hero_instances(dlc).get(instance_id, null)
+	return e if e is Dictionary else {}
+
+
+static func hero_id_of_instance(dlc: Dictionary, instance_id: String) -> String:
+	return _s(hero_override(instance_id, dlc).get("hero_id"))
+
+
+static func instance_of_hero(dlc: Dictionary, hero_id: String) -> String:
+	var table := hero_instances(dlc)
+	for key: String in table.keys():
+		var e = table[key]
+		if e is Dictionary and _s((e as Dictionary).get("hero_id")) == hero_id:
+			return key
+	return ""
+
+
+## units.json 原条目（ContentDB 未就绪 → {}）
+static func origin_unit(instance_id: String) -> Dictionary:
+	var ml := Engine.get_main_loop()
+	if not (ml is SceneTree):
+		return {}
+	var root := (ml as SceneTree).root
+	if root == null or not root.is_inside_tree():
+		return {}
+	var cdb := root.get_node_or_null("ContentDB")
+	if cdb == null or not cdb.has_method("get_unit"):
+		return {}
+	var u = cdb.get_unit(instance_id)
+	return u if u is Dictionary else {}
+
+
+## 覆写生效后的实例 = units.json 原条目 + heroes_impl.units_override 逐字段覆盖（深拷贝）。
+## DLC 关闭 / 无覆写 → 原条目本身（引用相等，零改动）。
+static func effective_unit_override(instance_id: String, dlc: Dictionary = {}) -> Dictionary:
+	var base := origin_unit(instance_id)
+	var ov := hero_override(instance_id, dlc)
+	if ov.is_empty():
+		return base
+	var out: Dictionary = base.duplicate(true)
+	for k: String in ov.keys():
+		out[k] = ov[k]
+	return out
+
+
+static func hero_condition(dlc: Dictionary, instance_id: String) -> Dictionary:
+	var conds = heroes_impl(dlc).get("recruitment_conditions", {})
+	if not (conds is Dictionary):
+		return {}
+	var e = (conds as Dictionary).get(instance_id, null)
+	return e if e is Dictionary else {}
+
+
+static func hero_evolution(dlc: Dictionary, instance_id: String) -> Dictionary:
+	var evs = heroes_impl(dlc).get("hero_evolutions", {})
+	if not (evs is Dictionary):
+		return {}
+	var e = (evs as Dictionary).get(instance_id, null)
+	return e if e is Dictionary else {}
+
+
+static func signature_classes(dlc: Dictionary = {}) -> Dictionary:
+	var sc = heroes_impl(dlc).get("signature_classes", {})
+	return sc if sc is Dictionary else {}
+
+
+static func signature_class(class_id: String, dlc: Dictionary = {}) -> Dictionary:
+	var e = signature_classes(dlc).get(class_id, null)
+	return e if e is Dictionary else {}
+
+
+static func signature_class_of_hero(dlc: Dictionary, hero_id: String) -> Dictionary:
+	var table := signature_classes(dlc)
+	for key: String in table.keys():
+		var e = table[key]
+		if e is Dictionary and _s((e as Dictionary).get("hero_id")) == hero_id:
+			return e
+	return {}
+
+
+## 原版 unique 槽位 field → 十杰实例 id（DLC 关闭 / 未登记 → ""）。
+## 用途：uniqueJavelineerMountain / uniqueRoyalGuard 两个原版未映射槽位在 DLC 下接上新实例。
+static func slot_unit_id(field: String, dlc: Dictionary = {}) -> String:
+	var conds = heroes_impl(dlc).get("recruitment_conditions", {})
+	if not (conds is Dictionary):
+		return ""
+	for key: String in (conds as Dictionary).keys():
+		var e = (conds as Dictionary)[key]
+		if e is Dictionary and _s((e as Dictionary).get("slot_field")) == field:
+			return key
+	return ""
+
+
+## 单位字典 → 十杰实例 id。三种来源（按优先级）：unique.unit_id（招募候选带的实例）/
+## hero_id（场景写入）/ unit_id（直接把实例 id 当职业 id）。非十杰 / DLC 关闭 → ""。
+static func hero_instance_of_unit(unit: Dictionary, dlc: Dictionary = {}) -> String:
+	var table := hero_instances(dlc)
+	if table.is_empty():
+		return ""
+	var u = unit.get("unique", null)
+	if u is Dictionary:
+		var uid := _s((u as Dictionary).get("unit_id"))
+		if table.has(uid):
+			return uid
+	var hid := _s(unit.get("hero_id"))
+	if not hid.is_empty():
+		for key: String in table.keys():
+			var e = table[key]
+			if e is Dictionary and _s((e as Dictionary).get("hero_id")) == hid:
+				return key
+	var mid := _s(unit.get("unit_id"))
+	if table.has(mid):
+		return mid
+	return ""
+
+
+## 招募价（圣晶无关：金）：units_override.recruit_price → recruitment_conditions.gold → 0
+static func hero_recruit_price(dlc: Dictionary, instance_id: String) -> int:
+	var ov := hero_override(instance_id, dlc)
+	if ov.has("recruit_price") and ov.get("recruit_price") != null:
+		return int(ov["recruit_price"])
+	var cond := hero_condition(dlc, instance_id)
+	if cond.has("gold") and cond.get("gold") != null:
+		return int(cond["gold"])
+	return 0
+
+
+## 招募条件是否满足（state 无关的纯判定）：{ok, missing}
+static func hero_requirements_ok(dlc: Dictionary, instance_id: String, ctx: Dictionary) -> Dictionary:
+	var cond := hero_condition(dlc, instance_id)
+	if cond.is_empty():
+		return {"ok": true, "missing": []}
+	var req = cond.get("requires", null)
+	if not (req is Dictionary):
+		return {"ok": true, "missing": []}
+	return check_requirements(req as Dictionary, ctx)
+
+
+## 条件判定（招募条件与进化 gate 共用）。req 支持字段（全部可选，逐项 AND）：
+##   league          {league_id, defeated:[hero_id]} → ctx.leagues[league_id] = Array 或 {defeated:[…]}
+##   reputation_any  [{faction, min, level_zh?}]     → ctx.reputation[faction] >= min（任一满足）
+##   reputation_all  [{faction, min}]                → 全部满足
+##   dungeon         "dungeonN"                      → ctx.dungeons 包含
+##   kurestal        n                               → ctx.kurestal >= n
+##   market_trades   n                               → ctx.market_trades >= n
+##   territory_any   ["berlin", …]                   → 与 ctx.territories 有交集
+##   gold            n                               → ctx.gold >= n
+##   any_of          [req, …]                        → 组间 OR（组内仍逐项 AND）
+## ctx 缺键按「不满足」处理（严格）。返回 {ok, missing:[{key, text_zh, children?}]}。
+## 声望档位：1=Friendly / 2=Respected / 3=Honoured（量化口径由调用方给数值）。
+static func check_requirements(req: Dictionary, ctx: Dictionary = {}) -> Dictionary:
+	var missing: Array = []
+	if req.is_empty():
+		return {"ok": true, "missing": missing}
+	var any_of = req.get("any_of", null)
+	if any_of is Array and not (any_of as Array).is_empty():
+		var ok_any := false
+		var sub_missing: Array = []
+		for sub in any_of:
+			if not (sub is Dictionary):
+				continue
+			var r := check_requirements(sub as Dictionary, ctx)
+			if bool(r["ok"]):
+				ok_any = true
+				break
+			sub_missing.append_array(r["missing"])
+		if not ok_any:
+			missing.append({
+				"key": "any_of",
+				"text_zh": "满足任一：%s" % _missing_text(sub_missing),
+				"children": sub_missing,
+			})
+	_check_league(req, ctx, missing)
+	_check_reputation(req, ctx, missing)
+	_check_dungeon(req, ctx, missing)
+	_check_min(req, ctx, missing, "kurestal", "圣晶")
+	_check_min(req, ctx, missing, "market_trades", "次黑市交易")
+	_check_min(req, ctx, missing, "gold", "金")
+	_check_territory(req, ctx, missing)
+	return {"ok": missing.is_empty(), "missing": missing}
+
+
+static func _check_league(req: Dictionary, ctx: Dictionary, missing: Array) -> void:
+	var lg = req.get("league", null)
+	if not (lg is Dictionary):
+		return
+	var lid := _s((lg as Dictionary).get("league_id"))
+	var need: Array = (lg as Dictionary).get("defeated", [])
+	var got: Array = []
+	var leagues = ctx.get("leagues", null)
+	if leagues is Dictionary:
+		var v = (leagues as Dictionary).get(lid, null)
+		if v is Array:
+			got = v
+		elif v is Dictionary:
+			got = (v as Dictionary).get("defeated", [])
+	var missing_ids: Array = []
+	for h in need:
+		if not got.has(h):
+			missing_ids.append(_s(h))
+	if missing_ids.is_empty():
+		return
+	var txt := _s((lg as Dictionary).get("text_zh"))
+	if txt.is_empty():
+		txt = "需在「%s」联赛击败 %s" % [lid, "/".join(PackedStringArray(missing_ids))]
+	missing.append({"key": "league", "text_zh": txt})
+
+
+static func _check_reputation(req: Dictionary, ctx: Dictionary, missing: Array) -> void:
+	var reps = ctx.get("reputation", {})
+	var all = req.get("reputation_all", [])
+	if all is Array and not (all as Array).is_empty():
+		var failed: Array = []
+		for e in all:
+			if not (e is Dictionary):
+				continue
+			var f := _s((e as Dictionary).get("faction"))
+			var need := int((e as Dictionary).get("min", 0))
+			if _rep_of(reps, f) < need:
+				failed.append(_rep_text(e))
+		if not failed.is_empty():
+			missing.append({"key": "reputation_all",
+				"text_zh": "需声望 %s" % "、".join(PackedStringArray(failed))})
+	var any = req.get("reputation_any", [])
+	if any is Array and not (any as Array).is_empty():
+		var hit := false
+		var texts: Array = []
+		for e in any:
+			if not (e is Dictionary):
+				continue
+			var f := _s((e as Dictionary).get("faction"))
+			var need := int((e as Dictionary).get("min", 0))
+			texts.append(_rep_text(e))
+			if _rep_of(reps, f) >= need:
+				hit = true
+		if not hit:
+			missing.append({"key": "reputation_any",
+				"text_zh": "需 %s 之一达标" % "/".join(PackedStringArray(texts))})
+
+
+static func _rep_text(e: Dictionary) -> String:
+	var f := _s(e.get("faction"))
+	var lv := _s(e.get("level_zh"))
+	if lv.is_empty():
+		lv = "≥%d" % int(e.get("min", 0))
+	return "%s %s" % [f, lv]
+
+
+## ctx.reputation[faction] 支持 int 或 {tier: int}
+static func _rep_of(reps: Variant, faction: String) -> int:
+	if not (reps is Dictionary):
+		return -1
+	var v = (reps as Dictionary).get(faction, null)
+	if v is Dictionary:
+		return int((v as Dictionary).get("tier", -1))
+	if v == null:
+		return -1
+	return int(v)
+
+
+static func _check_dungeon(req: Dictionary, ctx: Dictionary, missing: Array) -> void:
+	var dg = req.get("dungeon", null)
+	if dg == null:
+		return
+	var did := _s(dg)
+	if did.is_empty():
+		return
+	var cleared := _ctx_array(ctx, "dungeons")
+	if cleared.has(did):
+		return
+	missing.append({"key": "dungeon", "text_zh": "需通关遗迹 %s" % did})
+
+
+static func _check_min(req: Dictionary, ctx: Dictionary, missing: Array,
+		key: String, label: String) -> void:
+	var need = req.get(key, null)
+	if need == null:
+		return
+	var n := int(need)
+	if n <= 0:
+		return
+	if _ctx_int(ctx, key) >= n:
+		return
+	missing.append({"key": key, "text_zh": "需 ≥%d %s" % [n, label]})
+
+
+static func _check_territory(req: Dictionary, ctx: Dictionary, missing: Array) -> void:
+	var terr = req.get("territory_any", [])
+	if not (terr is Array) or (terr as Array).is_empty():
+		return
+	var owned := _ctx_array(ctx, "territories")
+	var texts: Array = []
+	var hit := false
+	for t in terr:
+		var tid := _s(t)
+		texts.append(tid)
+		if owned.has(tid):
+			hit = true
+	if hit:
+		return
+	missing.append({"key": "territory_any",
+		"text_zh": "需占领 %s 之一" % "/".join(PackedStringArray(texts))})
+
+
+static func _ctx_int(ctx: Dictionary, key: String) -> int:
+	var v = ctx.get(key, null)
+	if v == null:
+		return 0
+	return int(v)
+
+
+static func _ctx_array(ctx: Dictionary, key: String) -> Array:
+	var v = ctx.get(key, null)
+	return v if v is Array else []
+
+
+static func _missing_text(missing: Array) -> String:
+	var parts: Array = []
+	for m in missing:
+		if m is Dictionary:
+			parts.append(_s((m as Dictionary).get("text_zh")))
+	return " / ".join(PackedStringArray(parts))
+
+
+## 十杰状态（界面用，顺序 = units_override 顺序）：
+## [{instance, hero_id, name_zh, track, signature_class, price, recruited}]
+static func hero_status(dlc: Dictionary = {}, state: Dictionary = {}) -> Array:
+	var owned := unique_owned_of(state)
+	var table := hero_instances(dlc)
+	var out: Array = []
+	for inst: String in table.keys():
+		var ov = table[inst]
+		if not (ov is Dictionary):
+			continue
+		out.append({
+			"instance": inst,
+			"hero_id": _s((ov as Dictionary).get("hero_id")),
+			"name_zh": _s((ov as Dictionary).get("name_zh")),
+			"track": _s((ov as Dictionary).get("evolution_track")),
+			"signature_class": _s((ov as Dictionary).get("signature_class")),
+			"price": hero_recruit_price(dlc, inst),
+			"recruited": owned.has(inst),
+		})
+	return out

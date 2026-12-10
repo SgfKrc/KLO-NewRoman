@@ -739,7 +739,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _place_id.is_empty():
 				_set_status("调试：先选一个招募地点")
 				return
-			var pool := RecruitmentSystem.unique_pool_of(_place_id)
+			var pool := RecruitmentSystem.unique_pool_of(_place_id, true, ContentDB.get_dlc())
 			var picked := {}
 			for u: Dictionary in pool:
 				var uid := String(u.get("unit_id", ""))
@@ -754,7 +754,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if picked.is_empty():
 				_set_status("调试：该地点没有可激活的独特角色（已激活或已招募）")
 				return
-			_state = RecruitmentSystem.activate_unique(_state, String(picked["unit_id"]))["state"]
+			_state = RecruitmentSystem.activate_unique(_state, String(picked["unit_id"]), {}, ContentDB.get_dlc())["state"]
 			_save_state()
 			_set_status("调试：已激活独特角色 %s（模拟 ActivateXxx，原版由 eventDurationDay 触发）"
 				% String(picked.get("display", "")))

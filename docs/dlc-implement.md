@@ -615,3 +615,413 @@
    直接读 `ContentDB.get_locations_override()[id].display_name_zh` 即可（本轮未改这两个场景）。
 7. **南北张力接线未动**：占领领地的张力钩子（`ContentDB.record_territory_tension`）仍在第二步标注的待接点，
    本轮没碰 `siege.gd` 的结算路径（只换显示名）。
+
+---
+
+# DLC-1 第七步实施记录（内战前夜终幕：D7 重构 / 加冕决战入口 / 终局面板 / 定格占位）
+
+> 范围：设计稿 §5.4（内战前夜收束）、§5.6（D7 布拉格皇城炼金地宫）、§6（终局接驳）、§6.1（`endgame_climax`）。
+> 硬约束：**DLC 关闭时原版行为完全不变** —— D7 仍是 `Truth And Dare`（英文 6 条文案 / Viceroy Kraig）、
+> 联赛主按钮仍是 `BattleButton`「进行战斗 / 进行结算 / 下一季」、终局面板仍是原版 2 按钮、存档不产生
+> `climax_won` 键、`data/dungeon.json` 与 `data/end_game.json` **一个字节都没改**。
+> 由新增 `tests/test_dlc_climax.gd` + 37 个既有测试验证（全套 **38/38 PASS**）。
+
+## 1. 本轮交付
+
+| 任务 | 状态 | 落地位置 |
+|---|---|---|
+| ① D7 重构（布拉格皇城炼金地宫 / 6 室 / 剧情锁） | ✅ 完成（内存覆写，不改 `dungeon.json`） | `scripts/scenes/dungeon.gd` |
+| ② 加冕决战入口（T3 第 1 → 按钮 → 真实战斗 → `climax_won`） | ✅ 完成 | `scripts/scenes/league.gd` |
+| ③ 终局触发条件「T3 第 1 + climax_won」（DLC 时） | ✅ 完成 | `scripts/systems/end_game_system.gd` |
+| ④ 终局面板（8 档 + 帝国分裂态势总结 + 定格插画占位 + 7 按钮） | ✅ 完成 | `scripts/scenes/end_game.gd` |
+| ⑤ 终幕规则（climax_won / 态势总结 / 通牒文本） | ✅ 完成 | `scripts/systems/dlc_system.gd`（追加终幕段） |
+| ⑥ 测试 | ✅ 新增 `tests/test_dlc_climax.gd`，全套 38/38 PASS | `tests/test_dlc_climax.gd` |
+| ⑦ 文档 | ✅ 本节 | `docs/dlc-implement.md` |
+
+**文件所有权**：只写上述 5 个脚本 + 1 个新测试 + 本文件。
+`data/dungeon.json` / `data/end_game.json` / `data/dlc_magna_germania.json` **只读未改**；
+`game_state.gd`（autoload）/ `battle.gd` / 其它 scenes·systems·autoload 未改。
+
+## 2. 文件与改动
+
+### 2.1 D7 重构（`scripts/scenes/dungeon.gd`）
+
+- 新增 `_dlc_overlay()`（`ContentDB.get_dlc()`，关闭时 `{}`）+ `_apply_dlc_overlay(data, dlc)`：
+  **在 `data.duplicate(true)` 的内存副本上**覆写 `dungeons.dungeon7`，`data/dungeon.json` 不动。
+- 覆写来源优先级：**`dlc_magna_germania.json` 的 `relics[6]` 可选中文键**（`name_zh` / `name_de` / `rooms` /
+  `difficulty` / `map_background` / `guardian_zh` / `era_zh` / `hook_zh` / `gate_story_lock_zh`，以及待补的
+  `match_descs_zh` / `desc_zh` / `boss_defeat_speech_zh`）→ 缺键才用 `dungeon.gd` 里的设计稿文案常量。
+  JSON 一旦补齐就自动优先，代码零改动。
+- D7 面板显示：标题「布拉格皇城炼金地宫」（+ 德文名/时代在底行）、难度 ★5、6 室、BOSS「暗影摄政克雷格」、
+  6 条逐场文案（忠盾加里安 / 狂言剑客杰沃特 / 机关炼金士米迦勒 / 新晋圣枪谢罗姆 / 暗影死神奎雷斯 / 暗影摄政克雷格）、
+  BOSS 战败台词（克雷格**破窗坠落 = 掷出窗外** → 御林铁卫醒悟 → 他已**散布「大选帝侯篡位、皇帝已死」谣言** →
+  走出地宫时南北两道以太光柱撕裂天空）。
+- **剧情锁**（§5.6 门槛「剧情锁（加冕后）」）：`_story_locked(info)` = 有 `dlc_story_lock_zh` 且
+  `SaveSystem.data.climax_won != true`。锁定时「解锁本层」「进入战斗」都会被拦下并在状态栏说明；
+  门槛行显示「剧情锁 —— 加冕大选帝侯后开启（未达成 / 已达成）」。
+- 成就：D7 通关额外发 `gutenberg_dungeon{dungeon:"dungeon7"}`（M9「布拉格掷出窗外」），
+  判定数据换成 `AchievementSystem.apply_dlc_achievements(...)`（含 M 组 10 条）——否则 M9 不在原版 54 条里。
+- 标题行 DLC 时改「地下城 · 帝国七大遗迹 D1-D7（DLC-1 魔幻神罗）」；关闭时逐字不变（「地下城 · DUNGEONS 1-7…」）。
+
+### 2.2 加冕决战入口（`scripts/scenes/league.gd`）
+
+- **入口判定** `_climax_available()` → `DlcSystem.climax_available(...)`：DLC 开启 + 赛季已结算 +
+  **第 1 名** + **最终层（`league_ids` 最后一层 = king / 七选帝侯角逐）** + 尚未获胜。
+- **按钮**：入口可用时主按钮文案「加冕决战」、节点名 `ClimaxButton`（原版 `BattleButton` 名保留给关闭态与
+  其它系统的接线测试）；加冕胜利且停在结算态时主按钮变「前往终局面板」`EndGameButton`。
+- **战斗上下文**：`build_battle_context("climax", {...})`，Boss = `climax_boss()`（已判定记录优先，否则按张力现算），
+  `meta.climax_boss` 回传；`label` = `endgame_climax.title_zh` + Boss 显示名，`detail` 标「§4.1 Final」。
+  敌军编成由本场景自造并显式传 `enemies`（原因见 §5 遗留 3）。
+- **结算**：`_consume_battle_result()` 识别 `source == "climax"` → `DlcSystem.record_climax_result(...)`；
+  胜利写 `SaveSystem.data["climax_won"] = true` + 发 `grosskurfurst`（M8「大选帝侯」）+ 状态栏提示；
+  失败不置胜（保留 Boss 与张力记录，可重打）。
+- **调试口**：加冕态下 `F1 快胜 / F2 快负` 直接结算加冕决战（不碰联赛场次）；
+  加冕已胜后调试行出现「终局面板（DLC）」（`DebugEndGameButton`），避免点过「下一季」后入口消失。
+- 联赛夺冠/加冕的成就判定也换成合并后的成就数据（M1 复用 `league_won` 自动搭车）。
+
+### 2.3 终局触发（`scripts/systems/end_game_system.gd`）
+
+- `should_trigger(snapshot, data, extra_requirements = [])`：第三个参数可选，**2 参数调用与原版逐字一致**。
+- 新增 `dlc_requirements(dlc_on) -> Array`：DLC 开启时返回 `[{key:"climax_won", required:true, description_zh:…}]`，
+  关闭返回 `[]`。需求解析新增 `climax_won` 分支（读 `snapshot.climax_won`）。
+- `build_snapshot()` 追加 `climax_won` / `dlc_enabled`（存档缺键 → `false` / `""`，原版不受影响）。
+- 新口径：**DLC 时终局 = 原版 2 条（league_complete + total_league_passed）+ climax_won**。
+  「第 4 层第 1 名」隐含在 `climax_won` 里（加冕入口只在 T3 第 1 名后出现），不再另加判定。
+
+### 2.4 终局面板（`scripts/scenes/end_game.gd`）
+
+- `_build_ui()` 分两支：`_build_ui_plain()`（原版布局，逐字保持）/ `_build_ui_dlc()`（DLC 布局）。
+- DLC 面板构成（1280×720）：
+  - 左列：**8 档评级**（`end_game.json` ratings 原样，SSS/SS/S/A/B/C/D + 保留 E）+ 分数/难度/时长/通关状态；
+    下方「**帝国分裂态势总结**」（`DlcSituationText`）——帝国张力（±100，含倾向文案）、南 4 票 / 北 3 票 +
+    战备说明（白蓝战旗·多瑙河 / 红鹰烽火·易北河）、加冕结果、判词「和约已死，帝国一分为二」、存档锁定提示。
+  - 右上「**定格插画占位**」（`DlcFreezeTitle/Scene/SouthNote/NorthNote/Todo`）：暗化面板 + 场景说明
+    （白山原野对峙 / 第一发火炮引信燃至尽头未炸响）+ **两封最后通牒**（南方白蓝火漆 / 北方红鹰火漆）+
+    `TODO（美术）` 占位标注。
+  - 右下：原版统计明细（7 项 + 时长项）+ DLC 说明行。
+  - 底部：**7 个按钮**（§5.4 用户拍板）；点「继续」时 `_save()` 改为**合并写**，不再抹掉 `civil_war_lock`。
+- **评级落库**：正式结算（非预览）且触发条件满足时发 `endgame_a_rank{rank}`（M10「三十年风暴前夜」，
+  数据侧只认 A 级）并写 `SaveSystem.data["end_game"].civil_war_lock = true` / `civil_war_chapter = "eve_of_civil_war"`。
+- 未通关/预览时状态栏逐条列出未达成项（DLC 文案：「第 4 层「七选帝侯角逐」尚未夺冠」「加冕决战尚未获胜」）。
+
+### 2.5 终幕规则（`scripts/systems/dlc_system.gd` 追加段）
+
+- `CLIMAX_WON_KEY = "climax_won"`；`climax_won(save)`；`climax_available(dlc, save, finished, last_rank, is_final_league)`；
+  `record_climax_result(save, dlc, won, boss_id)`（胜利置 `climax_won`、写 `climax.won/won_tension`；
+  失败写 `climax.last_result = "loss"` 但**不置胜**；DLC 关闭 → `ok=false` 且不写任何键）。
+- `climax_summary(save, dlc)`：终局面板的「帝国分裂态势总结」数据源（纯逻辑可单测）：
+  `tension / side / side_zh / range`、`votes`（按 `electors[*].bloc` **实数票**，不硬编码 4:3）、
+  `south / north`（领袖 / 票源 / 修会 / 集结说明 / 通牒文本 / 火漆）、`climax`（对手 / 已判 / 已胜）、
+  `event`（§6.1 事件与终幕遗迹）、`verdict_zh`、`freeze`（定格说明 + 两封通牒 + TODO）、
+  `lock`（内战前夜 / 三十年魔幻战争）、`todo[]`（设计稿未给口径的项逐条标注）。
+- 通牒文本与定格说明以常量给出（§5.4 原文语义），可单测、可被界面直接引用。
+
+## 3. 关键口径
+
+| 口径 | 值 | 依据 |
+|---|---|---|
+| `climax_won` 存档键 | `SaveSystem.data["climax_won"] = bool` | §6「终局：第 4 层第 1 + 加冕决战胜利」 |
+| 加冕入口条件 | DLC 开 + 赛季结算 + 第 1 名 + 最终层 + 未胜 | §4.1 Final / §4.3 |
+| 加冕 Boss | 张力 < 0 → 勃兰登堡；> 0 → 巴伐利亚；= 0 → 巴伐利亚（TODO） | 第二步已定，本轮接入战斗 |
+| 终局触发（DLC） | `league_complete` + `total_league_passed≥1` + `climax_won` | §6 终局接驳 |
+| 评级 | 原版 8 档不变（SSS≥9900 … D≥0，E 保留不可达） | §5.4 / `CalculateRating` 反汇编 |
+| 南北战备度 | 按选举票数折算（南 4 = 57% / 北 3 = 42%） | §2 票数；设计稿未给兵力数值 |
+| D7 门槛 | 剧情锁（`climax_won == true` 才可解锁/进战斗） | §5.6 表 |
+| D7 房数 / 难度 | 6 室 / ★5 / `Catacombs` | §5.6 表 / `relics[6]` |
+
+## 4. 测试（`tests/test_dlc_climax.gd`）
+
+| # | 覆盖 | 关键断言 |
+|---|---|---|
+| 1 | 数据段 | `relics[6]`：6 室 / ★5 / Catacombs / 守护者克雷格 / 六室说明含 5 铁卫 + 克雷格 / 钩子含「掷出窗外」「谣言」/ 剧情锁含「加冕」；`endgame_climax`：`final_dungeon_id=dungeon7`、`event=prague_defenestration`、事件名含「双鹰裂变」、南北 Boss；**8 档清单与 `end_game.json` ratings 逐项一致** |
+| 2 | 终局触发 | `dlc_requirements(false)==[]`、`(true)` 恰 1 条 `climax_won`；`league` 条件满足但 `climax_won=false` → `requirements_unmet` 且 `unmet==["climax_won"]`；`true` → ok；**2 参数调用仍按原版判定（不看 climax_won）**；`build_snapshot` 带 `climax_won`/`dlc_enabled` |
+| 3 | 终幕规则 | 关闭：`record_climax_result` 拒绝且不产生 `climax_won`/`climax` 键、`climax_available` false；开启：胜利置 `climax_won` + `climax.won/last_result=win/won_tension`，失败 `last_result=loss` 不置胜；`climax_available` 五条件逐条（未结算 / 非第 1 / 非最终层 / 已胜 / 正常） |
+| 4 | 态势总结 | 关闭 `ok=false / dlc_disabled`；开启：张力 +40 → north + 文案指勃兰登堡；南 4 票 57%、北 3 票 42%、自由市属北；领袖 / 修会集结（多瑙河 / 易北河）/ 火漆（白蓝 / 红鹰）/ 通牒含「和约已死」/ 判词「帝国一分为二」；加冕结果 + 对手显示名；定格占位含两封通牒 + TODO + 「引信」；锁 `Chapter=内战前夜` / 继承「三十年魔幻战争」；事件与终幕遗迹 |
+| 5 | D7 场景（开/关） | 开：标题「布拉格皇城炼金地宫」/ 6 室 / ★5 / BOSS 克雷格 / 6 条文案覆盖 5 铁卫 + 克雷格 / 战败台词含「掷出窗外」「谣言」/ 简介含克雷格 / 剧情锁字段 / `dlc_applied` / 门槛行显示「剧情锁 · 未达成」/ 未加冕点「进入战斗」被拒；**`data/dungeon.json` 的 D7 仍是 Truth And Dare + 6 条英文**；加冕后门槛「已达成」且可解锁；关闭：Truth And Dare / Viceroy Kraig / 首条含 Garion / 无剧情锁字段 / 门槛「无（全 Null）」 |
+| 6 | D7 成就 | 7 层全通进度下：DLC 开 → `achievements_state.M9.is_achieved == true`（`gutenberg_dungeon`）；关闭 → 无 `M9` 键 |
+| 7 | 加冕入口 | T3 打满 → 结算前不可用、`_finish(1)` 后可用 + `climax.boss=bavaria`；`ClimaxButton`「加冕决战」且无 `BattleButton`；战斗上下文 `source=climax` / 5 体敌军 / `meta.climax_boss` / 标题含 Boss 名 / 详情含「§4.1 Final」；失利不置胜且入口仍在；胜利 → `climax_won` + `climax.won` + **M8 解锁** + 状态栏「加冕决战胜利」+ 主按钮 `EndGameButton`「前往终局面板」；回场消费 `last_battle_result{source:climax,win:true}` → `climax_won` 且结果被清空；关闭：不可用 / 无 `ClimaxButton` / 仍是 `BattleButton` / 无 `climax_won` 与 `climax` 键 |
+| 8 | 终局面板 | 构造恰好 **A 级**（9000 分）存档（14 领地 + 满升级 41 + 声望 12 + 名人堂 54 + 资源 500 + 难度 Normal + 36 月内）：`DlcButtons` 恰 7 个、文案「继续/再玩/玩第一代/更多/付费/制作组/提交分数」、禁用态逐项 `[false,false,true,true,true,false,true]`；态势总结含张力 / 南 4 票 / 北 3 票 / 已胜 / 「和约已死」/ 内战前夜；两封通牒火漆与文本；`DlcFreezeTodo` 含 TODO；**M10 解锁** + `end_game.civil_war_lock/chapter` 落库；关闭：无 `DlcButtons`/`DlcSituationText`/`DlcFreezeTodo`，评级仍 A，副标题回到原版 `LeagueComplete` |
+
+**结果：38/38 PASS**（`tmp/run_tests.sh`：37 个既有 + 本步 `test_dlc_climax.gd`，0 失败）。
+
+## 5. 遗留与 TODO
+
+1. **定格插画美术素材未产出**（§5.4 用户拍板的「白山原野 / 第一发火炮引信定格」插画）：本轮为
+   **暗化面板 + 两封最后通牒文本 + `TODO（美术）` 标注** 的占位（`DlcFreeze*` 节点）。
+   `DlcSystem.climax_summary().freeze.image` 预留空串，接素材时只需填图片路径并在 `_fill_dlc_panels` 里加载
+   （`UI.tex()` / `TextureRect` 一行），文案与布局不动。
+2. **7 个按钮的去向**（§5.4 用户拍板清单，按需实现可点部分）：
+   | 按钮 | 状态 | 去向 |
+   |---|---|---|
+   | 继续 `DlcBtn_continue` | ✅ 可点 | 落 `EndGameResultShown` 后回主菜单（原版 `_on_finish` 语义） |
+   | 再玩 `DlcBtn_again` | ✅ 可点 | 回主菜单重开新档（新档入口在主菜单槽位页） |
+   | 玩第一代 `DlcBtn_gen1` | ⏸ 禁用 | 原版跳《The King's League》第一代 —— 本重制无该产品 |
+   | 更多 `DlcBtn_more` | ⏸ 禁用 | 原版跳商店 / 更多游戏页 —— 本重制无外链 |
+   | 付费 `DlcBtn_premium` | ⏸ 禁用 | 原版 IAP（Premium Pack）—— 本重制无内购服务 |
+   | 制作组 `DlcBtn_credits` | ✅ 可点 | `GameState.goto_credits()` 制作组 / 版权页 |
+   | 提交分数 `DlcBtn_submit` | ⏸ 禁用 | 原版 GameCenter / Google Play 排行榜 —— 本重制无平台服务 |
+   禁用按钮只给 `tooltip_text` + `disabled`，**不做假动作**；将来接平台服务时把 `disabled` 去掉并接回调即可。
+3. **`GameState` 缺 `climax` 回写分支**（autoload 不在本轮文件所有权内）：`apply_battle_result` 对未知
+   `source` 落到 `_writeback_training`（**+50 金**、note「训练场演示战（与旧版一致）」），所以加冕决战的
+   战斗结算面板文案与奖励不是最终口径。待接：`match src: "climax" → _writeback_climax(win)`，只记结果
+   （`DlcSystem.record_climax_result`）不发数值，`SOURCE_RETURN["climax"] = "res://scenes/league.tscn"`。
+   同理 `GameState._enemy_plan` 没有 `"climax"` 分支，本场景**显式传 `enemies`** 绕过（否则会拿到训练场 40 点编成）。
+4. **加冕决战（Final 场）敌军编成数据缺口**：原版/A PK 均未导出 Final 场编成 → 以「最终层最强对手 strength」
+   为基线，套用联赛公式 `20 + strength×5 + league_index×10` 再 **+15（Boss 加成）**，`seed = 9031` 固定可复现
+   （`league.gd` 的 `CLIMAX_STATS_BONUS` / `_climax_enemy_plan()`）。若拿到真值只改这两个常量。
+5. **`dlc_magna_germania.json` 待补键**（本轮**不写该 JSON**，故 D7 文案落在 `dungeon.gd` 常量里）：
+   `relics[6].match_descs_zh`（6 条逐场文案）、`relics[6].desc_zh`、`relics[6].boss_defeat_speech_zh`。
+   优点：补齐后 `_apply_dlc_overlay` 自动优先用 JSON、代码零改动（当前已按此优先级写）。
+6. **南北战备度无量化口径**：设计稿只给选举票数（南 4 : 北 3），没有兵力 / 战备度数值 → 态势总结按票数折算
+   百分比（57% / 42%）并在 `climax_summary().todo` 里标注；若后续给兵力表，只改 `votes` 的派生字段。
+7. **M10「三十年风暴前夜」只认 A 级**（第五步数据 `endgame_a_rank` 的 `match.value = "A"`，`inferred`）：
+   SSS/SS/S/B/C/D 评级不会解锁 M10。若设计意图是「任何评级通关都解锁」，改 DLC 数据的 `value` 为 `""`/去掉 match
+   （数据侧改动，代码已把实际评级传给事件）。
+8. **终局面板入口的边界**：加冕胜利后停在结算态时主按钮是「前往终局面板」；若玩家点「下一季」，
+   主按钮回到联赛流程，入口移到窗口外调试行的「终局面板（DLC）」按钮（`DebugEndGameButton`）。
+   原版 `end_game.tscn` 本来就**没有从 Hub 的正式入口**（A5 遗留），本轮不新增 Hub 入口（`game_hub.gd` 不在所有权内）。
+9. **`civil_war_lock` 只是标记**：写入 `SaveSystem.data["end_game"]`（`_save()` 已改为合并写，不会被「继续」抹掉），
+   但**不做读档拦截**（不禁止继续游戏）——「存档锁定于内战前夜」目前是叙事提示，不是玩法门槛。
+10. **D7 剧情锁的调试旁路**：`F1/F2 快速结算` 与「解锁全部 7 层」调试按钮不受剧情锁限制（调试口，已在代码注释说明）。
+11. **DLC 终局面板未做像素级走查**：headless 只能验节点/文案/禁用态结构；7 按钮一行（7×158 + 6×8 = 1154px）、
+    态势总结 336×222 的换行行数、两封通牒 356px / 368px 列宽的实际观感需在 1280×720 窗口里人眼确认一次。
+    若通牒文本溢出，改 `_build_ui_dlc` 里两个 `Label.size` 的高度或字号即可（数据与口径不动）。
+
+# DLC-1 第六步实施记录（帝国十杰独特英雄 + 独有职业接入）
+
+> 设计依据：`docs/dlc-magna-germania.md` §5.7（十杰总表 / 进化 A·B 轨 / 接驳说明）、§4.2（T0/T1/T2 联赛对手）、
+> §5.6（D1/D3/D4/D5 遗迹守护者）、§3（四大势力）。
+> 硬约束：**DLC 关闭（`dlc_enabled != "magna_germania"`）时原版行为完全不变**——13 个 unique 槽位口径、
+> 11 个可投放槽位、47 职业进阶链、`activate_unique` 的 `{ok, state, unit_id}` 返回结构、图鉴 47 职业网格，
+> 全部与接入前逐字一致。本步 1 个新测试 + 38 个既有测试（共 **39/39**）验证，0 失败。
+
+## 1. 本轮交付
+
+| 任务 | 状态 | 落地位置 |
+|---|---|---|
+| ① `heroes_impl` 四段（units_override / signature_classes / hero_evolutions / recruitment_conditions） | ✅ | `data/dlc_magna_germania.json`（追加 `heroes_impl`，`heroes` 段原样保留） |
+| ② `RecruitmentSystem`：十杰覆写 + 招募条件 + 价格 | ✅ | `scripts/systems/recruitment_system.gd`（追加 §5.7 段 + `activate_unique` 可选 ctx/dlc） |
+| ③ `ClassAdvSystem`：A/B 轨专属分支 + 50/80 圣晶 + 觉醒礼赠 | ✅ | `scripts/systems/classadv_system.gd`（`advance_options` / `advance` / `nodes_view` / `hero_panel`） |
+| ④ 图鉴「帝国十杰」页 + 徽章 | ✅ | `scripts/scenes/classdb.gd`（第 6 个筛选页 `Filter_Heroes`，10 卡 + 11 项明细 + ★/◆ 状态徽章） |
+| ⑤ 职业进阶界面「专属觉醒」行 | ✅ | `scripts/scenes/classadv.gd`（右栏链尾 `ChainSig` 金色行，点它走觉醒） |
+| ⑥ 测试 `tests/test_dlc_heroes.gd` | ✅ 全绿 | 8 组共 200+ 断言（含两个场景级链路） |
+| ⑦ 38 个既有测试 | ✅ 全绿（全套 39/39，含并行步骤 `test_dlc_climax`） | `tmp/run_tests.sh` |
+
+**文件所有权**：只写 `data/dlc_magna_germania.json`（追加 `heroes_impl`）+ `recruitment_system.gd` +
+`classadv_system.gd` + `classdb.gd` + `classadv.gd` + 新测试 + 本文件。`units.json` / `recruitment.json` /
+`classadv.json` / `class_stats.json` / `content_db.gd` / `save_system.gd` / `recruitment.gd` **未改一个字节**。
+
+## 2. 数据段 `heroes_impl`（只追加一段）
+
+```
+heroes_impl
+├── _meta                # 用途 / 消费方 / counts / tier 口径 / inferred 说明
+├── units_override       # 10 条：覆写原版实例（8）+ 新增实例（2）
+├── signature_classes    # 10 条：独有职业 sig_* + 11 项 classStatBonuses + 专属被动
+├── hero_evolutions      # 10 条：A 轨（T2→T3）/ B 轨（T3→T3★）+ 等级 / 技能 / 圣晶 / gate / 礼赠
+└── recruitment_conditions  # 10 条：地点 / 价格 / requires / slot_field（原版槽位接线）
+```
+
+### 2.1 覆写映射（`units_override`，§5.7 十杰总表）
+
+| 原版实例 | 十杰 | 覆写后职业（入队阶） | 四维 STR/AGI/INT/STA | 招募 | 势力 |
+|---|---|---|---|---|---|
+| `unique_quinsforth` | 铁手葛兹 | `royal_knight`（T2） | 38/22/12/36 | 森林 3200 | 自由骑士领 |
+| `premium_malzahra` | 华伦斯坦 | `battle_mage`（T3） | 34/32/56/40 | 山地 5800 | 波希米亚雇佣 |
+| `android_guy` | 布拉格魔像 | `android_guy`（T3） | 45/25/30/55 | 城市 6500 | 皇家秘宝 |
+| `unique_corthello` | 蒂利伯爵 | `cleric`（T2） | 18/16/44/38 | 村镇 3500 | 巴伐利亚 |
+| `unique_irvine` | 施瓦岑贝格 | `ranger`（T2） | 36/34/18/22 | 城市 3800 | 勃兰登堡 |
+| `unique_tybolt` | 普劳恩 | `spearman`（T2） | 42/26/14/34 | 森林 3600 | 条顿 |
+| `unique_christabel` | 瓦莱特 | `thief`（T2） | 38/54/20/32 | 城市 3900 | 医院 |
+| `premium_jeanne` | 圣女让娜 | `champion`（T3） | 57/38/40/65 | 城市 5500 | 条顿客卿 |
+| （新增）`unique_katrine` | 卡特琳娜 | `javelineer`（T3） | 48/42/15/35 | 山地 4600 | 罗马军团遗民 |
+| （新增）`unique_gustav` | 古斯塔夫 | `royal_guard`（T3） | 44/28/24/62 | 城市 5200 | 帝国禁卫 |
+
+- **A 轨英雄入队为 T2 精英**（葛兹/蒂利/施瓦岑贝格/普劳恩/瓦莱特），**B 轨入队为 T3**（华伦斯坦/魔像/让娜/
+  卡特琳娜/古斯塔夫）——与 §5.7 进化机制「A 轨 T2→T3 / B 轨 T3→T3★」一致。
+- 覆写字段：`name / name_en / name_zh / title_zh / quote / quote_zh`、固定四维（`str/agi/int/sta` + `fixed_stats`）、
+  `rarity=3`、`recruit_from / recruit_place / recruit_price`、`faction / faction_id`、`evolution_track`、
+  `passive{id,name_zh,description_zh}`、`classStatBonuses`（入队职业的 11 项，与 `class_stats.json` 同值）。
+- **原版 `units.json` 不动**：覆写只在 Overlay 里，`effective_unit_override()` 把覆写叠在原条目上（深拷贝）。
+
+### 2.2 原版两个未映射槽位在 DLC 下接上新实例
+
+`recruitment.json` 的 13 个 unique 槽位里有 2 个 `unit_id: null`（原版有槽位无实例）：
+
+| 原版槽位 field | 地点 | DLC 接上的十杰 |
+|---|---|---|
+| `uniqueJavelineer` | mountain | `unique_katrine`（卡特琳娜，§5.6 D3 守护者「重标枪传人」） |
+| `uniqueRoyalGuard` | city | `unique_gustav`（古斯塔夫，§5.6 D5 守护者「长城铁卫统领」） |
+
+`recruitment_conditions[*].slot_field` 记录映射；DLC 开启时 `unique_pool_of()` 把它们补成可投放
+（11 → 13 个可投放槽位），关闭时**原样 11 个**。
+
+### 2.3 独有职业（`signature_classes`）
+
+10 个 `sig_*`：`sig_gotz / sig_wallenstein / sig_prague_golem / sig_tilly / sig_schwarzenberg /
+sig_plauen / sig_valette / sig_jeanne / sig_katrine / sig_gustav`。
+
+- 字段：`name_zh / name_en / line / category / tier / tier_label_zh / star / from_class /
+  classStatBonuses(11) / passive / rarity 3 / train_xp_bonus 0.2`。
+- **T3★ 记 `tier=4` + `star=true` + `tier_label_zh="T3★"`**：原版 47 职业只到 T3，`tier=4` 是覆盖层内部阶位，
+  **不进 `classadv.json`**；`ClassAdvSystem.nodes()` 恒为 47，生效视图 `nodes_view(dlc)` 才 57。
+- 11 项 `classStatBonuses`：设计稿 §5.7 **没有**逐项表（不存在 §5.7.2 子表），本段按 **专属被动语义推导**，
+  量级参照 `class_stats.json` 同线 T3 职业；每条 `_inferred.classStatBonuses=true`（详见 §6 遗留 1）。
+
+### 2.4 进化（`hero_evolutions`）
+
+| 英雄 | 轨 | from → to | 等级 | 技能 | 圣晶 | gate（进化条件） |
+|---|---|---|---|---|---|---|
+| 铁手葛兹 | A | `royal_knight` → `sig_gotz` | Lv6 | ≥3 | 50 | T0 联赛击败葛兹 |
+| 蒂利伯爵 | A | `cleric` → `sig_tilly` | Lv6 | ≥3 | 50 | 国教 / 医院 Honoured |
+| 施瓦岑贝格 | A | `ranger` → `sig_schwarzenberg` | Lv6 | ≥3 | 50 | 占领柏林或新教 Honoured |
+| 普劳恩 | A | `spearman` → `sig_plauen` | Lv6 | ≥3 | 50 | T1 联赛击败 + 条顿 Honoured |
+| 瓦莱特 | A | `thief` → `sig_valette` | Lv6 | ≥3 | 50 | T1 联赛击败 + 医院 Honoured |
+| 华伦斯坦 | B | `battle_mage` → `sig_wallenstein` | Lv8 | ≥3 | 80 | T2 联赛击败 + 黑市 ≥3 次 |
+| 布拉格魔像 | B | `android_guy` → `sig_prague_golem` | Lv8 | ≥3 | 80 | D1 通关 + ≥30 圣晶 |
+| 圣女让娜 | B | `champion` → `sig_jeanne` | Lv8 | ≥3 | 80 | D4 通关 + 条顿 Honoured |
+| 卡特琳娜 | B | `javelineer` → `sig_katrine` | Lv8 | ≥3 | 80 | D3 通关 + 条顿 Respected |
+| 古斯塔夫 | B | `royal_guard` → `sig_gustav` | Lv8 | ≥3 | 80 | D5 通关 + 国教 Honoured |
+
+- **觉醒礼赠**：`gift_stats` = 主属性 +12（四维最高）/ 副属性 +8（次高）/ 其余 +5，逐杰按 §5.7 固定四维算出，
+  直接累加（`UpgradeTo` 语义：只改职业 id / tier，等级与四维保留）。
+- gate 的 `league` 条带 `text_zh`（如「T0 帝国骑士圈联赛击败铁手葛兹」），界面可直接显示缺口。
+
+### 2.5 招募条件（`recruitment_conditions`）
+
+与 §5.7「招募条件」列逐条一致：`place` / `gold` / `requires`（`league` / `dungeon` / `reputation_any` /
+`reputation_all` / `market_trades` / `territory_any` / `kurestal` / `any_of`）/ `text_zh` / `slot_field`。
+`requires` 与进化 `gate` 共用同一套判定引擎（`RecruitmentSystem.check_requirements`），语义见 §3.1。
+
+## 3. 系统改动
+
+### 3.1 `scripts/systems/recruitment_system.gd`（追加 §5.7 段，原版函数体未改）
+
+| 函数 | 用途 |
+|---|---|
+| `heroes_impl(dlc)` / `has_dlc_heroes(dlc)` | 取 `heroes_impl` 段 / 结构可用性判定 |
+| `hero_instances(dlc)` / `hero_instance_ids(dlc)` / `hero_override(inst, dlc)` | `units_override` 表与单条 |
+| `hero_id_of_instance` / `instance_of_hero` / `slot_unit_id(field, dlc)` | 三种反向索引（实例↔hero_id↔原版槽位） |
+| `origin_unit(inst)` / `effective_unit_override(inst, dlc)` | 原版条目 / 原条目 + 覆写叠加（关闭时原条目本身，引用相等） |
+| `hero_condition` / `hero_evolution` / `signature_class(s)` / `signature_class_of_hero` | 各段读取 |
+| `hero_instance_of_unit(unit, dlc)` | 单位字典 → 十杰实例（`unique.unit_id` / `hero_id` / `unit_id` 三来源） |
+| `hero_recruit_price(dlc, inst)` | 招募价（`recruit_price` → `gold`） |
+| `check_requirements(req, ctx)` | 条件判定引擎（见下） |
+| `hero_requirements_ok(dlc, inst, ctx)` | 十杰招募条件判定 |
+| `hero_status(dlc, state)` | 十杰招募状态（顺序 = `units_override`） |
+| `activate_unique(state, unit_id, ctx = {}, dlc = {})` | **扩展**：十杰先判定条件（不满足 → `ok=false, reason="condition", missing, price`，state 不动）；其余走原实现 `_activate_plain` |
+| `unique_pool_of(place_id, only_mapped, dlc = {})` / `pending_unique(..., dlc)` / `unique_status(..., dlc)` | 加可选 dlc：两个新槽位补 `unit_id`；关闭时不复制条目 |
+
+**`ctx` 形状**（招募条件与进化 gate 通用）：
+
+```gdscript
+{
+  "leagues": {"village": {"defeated": ["gotz"]}},   # 或 {"village": ["gotz"]}
+  "dungeons": ["dungeon1", "dungeon3"],
+  "reputation": {"royal": 2, "blade": 3},           # 1=Friendly / 2=Respected / 3=Honoured；也认 {tier:int}
+  "gold": 3200, "kurestal": 30, "market_trades": 3,
+  "territories": ["berlin"],
+}
+```
+
+`check_requirements` 语义：`any_of` 组间 OR（组内仍逐项 AND）；`reputation_any` 任一达标；其余逐项 AND；
+**ctx 缺键按「不满足」处理（严格）**；返回 `{ok, missing:[{key, text_zh, children?}]}`。
+
+**关闭语义**：`dlc` 为空且 `ContentDB.get_dlc()` 为 `{}` → `has_dlc_heroes` false →
+`activate_unique` 返回 `{ok, state, unit_id}` 三键（与接入前**逐字一致**）、`unique_pool_of` 不复制不改条目、
+`effective_unit_override` 返回 `units.json` 原条目本身。
+
+### 3.2 `scripts/systems/classadv_system.gd`
+
+| 函数 | 改动 |
+|---|---|
+| `nodes()` | **不变**（恒 47；既有测试口径不动） |
+| `nodes_view(dlc)` | 新增：原版 47 + 10 个 `sig_*`（DLC 关闭返回原版表**本身**，引用相等） |
+| `get_node / adv_of / tier_of / next_tier / node_name` | 加可选 `dlc`：原版优先（1 次 hash 查询），未命中再查 `sig_*`；新增 `tier_label(class, dlc)` 显示 `T3★` |
+| `advance_options(unit, dlc = {})` | 十杰且当前职业 = 该英雄 `from_class` 时，**在原有分支之后追加**一条 `signature` 条目（50/80 圣晶、Lv6/Lv8、技能 ≥3、gate）；原分支抽出为 `_base_option`（字段/顺序逐字保留） |
+| `advance(unit, target_id, dlc = {}, ctx = {})` | `target` 命中某英雄 `to_class` 且 `from_class` 匹配 → 走 `_signature_advance`：校验 level → kurestal → skill → gate，成功后改 `unit_id/tier`、扣圣晶、**应用觉醒礼赠**、写 `hero_id/signature_class/awakened`；其余走原实现 |
+| `hero_panel(dlc)` / `hero_panel_summary(dlc, saved)` / `record_hero_state(saved, hero_id, patch)` | 十杰面板行（含 11 项加成 / 被动 / 四维 / 轨道 / 条件）/ 计数 / 存档状态合并写 |
+
+**判定顺序与失败原因**：`level` → `kurestal` → `skill` → `gate`（与原版「等级 → 货币」顺序一致，追加项在后）。
+`skill` 只在单位字典带 `skill_level` / `invested` 时校验（未给出 = `-1` 未知，不阻塞）；`gate` 只在显式传 `ctx`
+时校验（未传 = `null` 未校验；界面显示条件文本）。**这些软条件的最终把关在调用方**（见 §6 遗留 4）。
+
+### 3.3 界面
+
+- **`scripts/scenes/classdb.gd`**（职业图鉴）：DLC 开启时筛选栏多一个「帝国十杰 10」页 + 标题行显示
+  「帝国十杰 x / 10（已觉醒 y）」，职业页完成度右上追加「 · 十杰 x / 10」。十杰页 10 张卡复用原网格绘制
+  （`_hero_cards()` 与 `filter_classes()` 的卡片同构），状态徽章：未招募 = 原版卡背 + 暗色；已招募 = 亮卡 + ◆；
+  已觉醒 = ★。明细显示**独有职业 11 项加成**（`val_i`）+ 四维 + 专属被动 + 觉醒条件（`d_adv`）。
+  状态读 `SaveSystem.data["dlc_heroes"] = {hero_id: {recruited, awakened, track, level, signature_class}}`
+  （缺键 = 未招募，容错）。DLC 关闭 → 无十杰页、无该按钮、完成度文本逐字不变（47 职业）。
+- **`scripts/scenes/classadv.gd`**（职业进阶）：DLC 开启且单位是十杰时，右栏链尾多一行 `ChainSig`
+  「★ 独有职业名」（金色 tint，右侧注记 `N 圣晶` / `需 Lv.x` / `圣晶不足` / `技能需 ≥3 级` / `条件未达`）。
+  点它 → `_on_advance` → 扣 50/80 圣晶、应用礼赠、写 `player_unit`（含 `hero_id/str/agi/int/sta`）与
+  `SaveSystem.data["dlc_heroes"]`。关闭 → 无该行（`find_child("ChainSig") == null`）。
+- `_advance_unit_dict()` 现在额外带 `skill_level`（当前线已投等级）、`hero_id`、`unique` 与四维，供系统识别。
+
+## 4. 测试（`tests/test_dlc_heroes.gd`）
+
+| # | 组 | 关键断言 |
+|---|---|---|
+| 1 | `section_shape` | 四段各 10 条；`heroes` 段保留 10 条；逐杰核对 name/四维/价格/地点/职业/独有职业名/11 项键集合/被动/rarity/A·B 轨 Lv6·8 + 50·80 + 礼赠 12/8/5（且 +12 落在四维最高项）/gate 存在 |
+| 2 | `override_data` | 原版 `units.json` 不含两个新实例且文件内容一字未改；`hero_instance_of_unit` 三种来源；关闭时不识别 |
+| 3 | `recruit_conditions` | 无 ctx → `ok=false / condition / missing / price` 且 state 不动；条件齐 → 激活 + `hero_id/track/price`；只缺 gold → missing 含 gold；hero_id / 原版 field 入参归一；遗迹+圣晶、声望、黑市、占领逐项正反例；**两个新槽位 DLC 下才映射**（11 → 13）；`hero_status` 10 条 |
+| 4 | `signature_panel` | `nodes()` 47 / `nodes_view` 57 / 关闭引用相等；10 个 sig_* 的名称·阶·T3★；`nodes_view` 深拷贝；`hero_panel` 10 行（11 项加成 + 四维 + Lv6/50）；`hero_panel_summary` 10/2/1；`record_hero_state` 合并不覆盖 |
+| 5 | `evolution` | 葛兹 2 条选项（原版 + 专属）、Lv5 → level、圣晶 49 → kurestal、技能 2 → skill、gate 不满足 → gate；成功扣 50 + `sig_gotz` + tier 3 + 礼赠 38→50 / 36→44 / 22→27 / 12→17；B 轨 Lv8/80 且 tier=4；目标不对 / 当前已是 T3 → not_allowed |
+| 6 | `requirements_engine` | 空 ctx 报 7 项缺失；齐备通过；`reputation_any` / `reputation_all` / `any_of`（组内 AND、组外 AND）/ float·null 容错 / 空 req |
+| 7 | `disabled_noop` | 关闭时 `has_dlc_heroes` false / `activate_unique` 三键原语义 / `sig_*` 不存在 / 面板空 / 葛兹只有 1 条原版分支 / `advance(sig)` not_allowed / battle_mage 无选项 |
+| 8 | 场景 | 覆写叠加（`name_zh=铁手葛兹 / str=38 / price=3200 / of_class=royal_knight`）；关闭回落原条目**引用相等**；`classdb.tscn` 关闭 47 无页签、开启 10 卡 + 11 项明细（`+25%` 首项）+ ★/卡背 + 切页/退回；`classadv.tscn` 关闭无 `ChainSig`、开启点觉醒 → `sig_gotz` / 圣晶 200→150 / STR 38→50 / STA 36→44 / `dlc_heroes.gotz` 落库 |
+
+**结果：39/39 PASS**（`tmp/run_tests.sh`：37 个既有 + 本步 `test_dlc_heroes.gd` + 并行终幕 `test_dlc_climax.gd`，0 失败）。
+
+## 5. 关闭时的不变量（逐条可测）
+
+1. `ClassAdvSystem.nodes().size() == 47`；`nodes_view({})` 与原表**引用相等**；`get_node("sig_*", {})` 为空。
+2. `advance_options(unit)` 的条目数与顺序 = 接入前（葛兹样例 1 条 `kurestal_knight`）；`advance(unit, "sig_*")` = `not_allowed`。
+3. `RecruitmentSystem.activate_unique(state, unit_id)` 返回键仍为 `{ok, state, unit_id}`（测试断言 `size()==3`），
+   `unique_enabled` 内容与原版一致；`unique_pool_of` 可投放槽位仍 11、条目不被复制。
+4. `effective_unit_override(inst, {})` 返回 `units.json` 原条目**本身**（引用相等）；`unique_katrine` 为空。
+5. 图鉴无 `Filter_Heroes` 按钮、`_hero_panel` 空、完成度文本原格式；进阶界面无 `ChainSig`。
+6. 原版 `units.json` / `recruitment.json` / `classadv.json` / `class_stats.json` 文件内容未变（测试比对原文件字节）。
+
+## 6. 遗留与 TODO
+
+1. **设计稿没有 §5.7.2 的 11 项逐项表**：设计稿 §5.7 只给十杰的固定四维与被动，没有 `classStatBonuses` 逐项数值。
+   本段按被动语义推导（如葛兹「精钢义肢」→ 高物防/抗击退/击退力），量级参照 `class_stats.json` 同线 T3 职业；
+   每条 `signature_classes[*]._inferred.classStatBonuses = true`、`_confidence = medium`。若后续补表，只改 JSON 11 个数字。
+2. **十杰 `quote_zh` 为本段自拟台词**（设计稿只给十杰名称/被动，未给台词）：每条 `units_override[*]._inferred.quote_zh = true`。
+   `name_en` 取史实/原版槽位原型名（如 Götz von Berlichingen / Katrine the Javelineer），设计稿只给中文名。
+3. **`recruitment.gd` 场景未接新接口**（文件所有权外，**: 未改一个字节**）：
+   - `unique_pool_of(_place_id)`（742 行）未传 `dlc` → DLC 下两个新槽位不会出现在界面列表；
+   - `activate_unique(_state, uid)`（757 行）未传 `ctx`/`dlc` → DLC 下十杰招募会走「条件不足」返回，
+     场景只取 `["state"]`，**表现为点了没反应（不崩、不误激活）**；
+   - `generate_candidates(..., opts)` 的 `opts` 未带 `dlc` → 新槽位不进候选。
+   接线方式（3 处一行）：
+   ```gdscript
+   var _dlc := (get_node("/root/ContentDB") as Node).get_dlc()
+   RecruitmentSystem.unique_pool_of(_place_id, true, _dlc)
+   RecruitmentSystem.activate_unique(_state, uid, _hero_ctx(), _dlc)   # _hero_ctx 见 §3.1
+   RecruitmentSystem.generate_candidates(place, rng, y, m, -1, {"unique_enabled": ..., "unique_owned": ..., "dlc": _dlc})
+   ```
+4. **招募候选 → 队伍单位的 `hero_id` 传递**：`recruit()` 返回的 `unit["unique"]` 已带实例 id，
+   `hero_instance_of_unit` 能识别；但 `GameState` 的 roster 写入 / 存档结构不在本轮所有权内，未确认队伍单位
+   保留 `unique` 字段。若队长单位入库时丢了 `unique`，进阶界面认不出英雄 → 需在 `GameState`（或招募场景）
+   写入 `hero_id`。**这是十杰觉醒链在真实流程中的最后一个接线点**。
+5. **技能 ≥3 与 gate 的最终把关在调用方**：`advance()` 只在单位字典带 `skill_level`/`invested` 时校验技能，
+   只在显式传 `ctx` 时校验 gate；未给出 = 不阻塞（界面显示条件文本，不再硬拒）。理由：这两个上下文
+   （建筑技能进度 / 势力声望 / 遗迹通关）分别由 `UpgradeFacilitySystem`、`QuestSystem`、`DungeonSystem` 持有，
+   `classadv.gd` 目前只拿得到当前线进度。收紧办法：在 `classadv.gd` 组出 `ctx`（声望从存档、遗迹从
+   `SaveSystem.data.dungeons`）后传给 `advance(unit, target, dlc, ctx)`。
+6. **`dlc_heroes` 未进 `save_schema.json`**（所有权外）：目前是 `SaveSystem.data` 的自由键
+   （`save_game()` 序列化整个字典，未知键保留、读档不丢），但 schema 文档里没有它。
+7. **T3★ 用 `tier=4` 表示**：`classdb.json.tiers` 只有 `{1:T1,2:T2,3:T3}`，界面不显示 T4 而是读
+   `signature_classes[*].tier_label_zh`。若有其它系统按 `tier` 数值做分档（如训练/战斗），T3★ 会落到未知档
+   → 需在各消费点确认 `tier>=4` 的容错（本轮只覆盖进阶与图鉴）。
+8. **十杰只做了招募条件与进阶，未做专属被动/11 项加成的战斗生效**：`passive` 与 `classStatBonuses` 只是数据 +
+   界面展示；战斗侧（`unit_stats.gd` / `battle_system.gd`）不在所有权内，未接线。被动效果（免疫缴械、
+   开场暴击光环、圣晶脉冲…）需要战斗事件钩子，属后续工作。
+9. **专属训练项 +20% 经验**：`signature_classes[*].train_xp_bonus = 0.2` 已就位，但训练场
+   （`training_system.gd`）不读它——效果量口径设计稿没给公式，不编造，只登记。
+10. **十杰在图鉴里不参与完成度**：`ClassDBSystem.completion()` 仍按 47 职业算（十杰单独一行「x/10」），
+    避免把 DLC 目标混进原版完成度百分比。
