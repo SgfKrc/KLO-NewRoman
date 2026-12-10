@@ -314,3 +314,304 @@
    可直接用 `quest_type` 调用（本轮未改 `quest.gd` 的结算路径，接入点在第三步文档 §5.1）。
 4. 页签宽度按 291px / 18px 字体验算（最长「医院骑士团 HOSPITALLER」+ 40px 徽章 ≈ 250px），未做像素级截图复核。
 5. 线索文案与设计稿的「南北内战前夜」终幕尚未交叉（终幕演出属 §9 第 7 项，未开始）。
+
+# DLC-1 第五步实施记录（成就 M 组 M1–M10 接入）
+
+> 设计依据：`docs/dlc-magna-germania.md` §5.3（M1–M10 名称与「各 10-25 点」）、§1.3 教随国定、§2 玩家起点、
+> §3 四大势力、§4.2 T3 代表、§5.4 终局评级、§5.5 汉萨、§5.6 D7。
+> **DLC 关闭（`dlc_enabled != "magna_germania"`）时原版行为完全不变**：54 条 / 640 点 / 六档阈值 30/119/297/534 /
+> 事件目录 11 个 / 界面 2 个页签，全部与接入前逐字一致：本步 1 个新测试 + 35 个既有测试（共 36 个）验证；
+> 连同并行步骤的 `test_dlc_map.gd`，`tmp/run_tests.sh` 全套 **37/37 全绿**。
+
+## 1. 本轮交付
+
+| 交付 | 状态 | 位置 |
+|---|---|---|
+| M1–M10 定义（10 条 / 160 点） | ✅ | `data/dlc_magna_germania.json` → `achievements_override` |
+| 合并纯函数 `apply_dlc_achievements(data, dlc)` | ✅ | `scripts/systems/achievement_system.gd` |
+| 点数 / 等级阈值按 800 点换算 | ✅ | 同上（`rank_thresholds(800) = [38,149,371,667]`，满点 A5） |
+| `on_event` 认可 M 组事件（10 条全部可触发） | ✅ | 同上（合并后 data 的 trigger 走原有 count/threshold/match 语义） |
+| 界面 64 条 + M 组页签 / 徽章 / 总结页 M 组行 | ✅ | `scripts/scenes/achievement.gd` |
+| 测试 `tests/test_dlc_achievements.gd` | ✅ 全绿 | 5 组共 130+ 断言 |
+| 35 个既有测试 | ✅ 全绿（全套 37/37，含本步新测试与并行 `test_dlc_map`） | `tmp/run_tests.sh` |
+
+## 2. 文件与改动（严格限制在授权的 4 个文件 + 1 个新测试）
+
+- **`project/data/dlc_magna_germania.json`**（追加 `achievements_override` 段，其余段一字未动）
+  - `_meta`：`base_count 54 / base_total_points 640 / dlc_count 10 / dlc_total_points 160 / count 64 /
+    total_points 800 / rank_thresholds [38,149,371,667]`，逐条 `_todo` 标注推断项。
+  - `group`：M 组定义（`prefix M` / `category dlc_magna_germania` / `label_zh 魔幻神罗（DLC-1）`）。
+  - `events`：8 个 M 组新事件名 + 各自的 ctx 形状 / 调用点 / `wired:false`。
+  - `achievements`：M1–M10，字段对齐原版 54 条（`code/group/order/name/name_zh/description/points/type/
+    goal_count/trigger`），另有 `title_zh` / `title_en` / `_confidence` / `_source`。
+- **`project/scripts/systems/achievement_system.gd`**（新增 DLC 段，原有函数零改动）
+  - `has_dlc_achievements(dlc)` / `dlc_group_def(dlc)` / `apply_dlc_achievements(data, dlc)` /
+    `dlc_achievement_entry(code, raw)` / `dlc_group_achievements(data, state)` / `dlc_group_summary(data, state)`。
+  - `on_event` / `add_count` / `list_achievements` / `medal_summary` / `rank_for_points` **一行未改**：
+    M 组事件与 M 组条目走同一套既有语义，合并后自动生效。
+- **`project/scripts/scenes/achievement.gd`**
+  - `_ready()` 先 `_dlc_overlay()` 再 `apply_dlc_achievements()`（DLC 关闭时返回入参本身）。
+  - 页签从硬编码 2 个改为按 `_dlc_on()` 生成（关闭 2×540px，开启 3×360px，`_tab_box` 支持左右圆角）。
+  - 第 3 页签「魔幻神罗 M」复用细节列表滚动区，只把行筛到 `group == "M"` 并按 `order` 排序（M1…M10）。
+  - 总结页新增 M 组徽章 + M 组行（`DlcMedal` / `DlcGroupLine`），关闭时整行隐藏；「点数 / 满点」随 800 变化。
+  - 列表行名 DLC 优先 `name_zh`（原版 54 条 `name_zh` 为 null → 仍显示英文名，行为不变）。
+  - `_save()` 保留存档里当前视图不认识的键（DLC 开关来回切不会抹掉 M 组进度）。
+- **`project/tests/test_dlc_achievements.gd`**（新增）。
+- **`docs/dlc-implement.md`**（本段）。
+
+## 3. M 组 10 条（§5.3 原文名称；点数按区间分配）
+
+| code | 名称 | 点数 | 事件（trigger） | 规则 |
+|---|---|---|---|---|
+| M1 | 帝国自由骑士 | 10 | `league_won`（复用原版事件轴） | match `league == village`（T0 帝国骑士圈夺冠 = 受封自由骑士） |
+| M2 | 汉萨同盟之主 | 15 | `hansa_master` | threshold `stations >= 5`（五大自由市全通） |
+| M3 | 条顿剑兄 | 15 | `teutonic_honoured` | match `faction == blade` |
+| M4 | 医院大十字 | 15 | `hospitaller_honoured` | match `faction == shadow` |
+| M5 | 教随国定 | 20 | `faction_honoured`（复用原版事件轴） | threshold `honoured_count >= 4`（四派系全 Honoured） |
+| M6 | 巴伐利亚雄狮 | 15 | `bavaria_tilly_defeated` | match `elector == bavaria`（T3 第 7 位代表蒂利伯爵） |
+| M7 | 勃兰登堡红鹰 | 15 | `brandenburg_schwarzenberg_defeated` | match `elector == brandenburg`（T3 第 6 位代表施瓦岑贝格） |
+| M8 | 大选帝侯 | 20 | `grosskurfurst` | match `title == grosskurfurst`（加冕决战胜利 → 授金玺） |
+| M9 | 布拉格掷出窗外 | 20 | `gutenberg_dungeon` | match `dungeon == dungeon7`（D7 终幕） |
+| M10 | 三十年风暴前夜 | 15 | `endgame_a_rank` | match `rank == A`（终局面板 A 级） |
+
+合计 **160 点**（设计稿只给「各 10-25 点」，逐条分配为本步推断，已在数据 `_meta._todo` 记明）。
+
+## 4. 合并语义（可被机器验证）
+
+- **只追加**：遍历 `achievements_override.achievements`，**同 code 已存在一律跳过**（`_dlc_achievements_skipped` 收集），
+  因此原版 54 条一个字段都不会被改写；测试对原版每条的 `JSON.stringify` 逐一比对，不抽样。
+- **原字典不被就地修改**：`data.duplicate(true)` 后只动副本；测试断言原版 `achievements.size()==54`、`groups` 无 `M`。
+- **groups / event_hooks / _meta 只追加**：原版 7 组与 11 个事件名逐值不变（测试比对），新增 8 个事件名与 M 组定义。
+- **关闭即原样**：`dlc` 为空 / 无 `achievements_override` / `achievements` 为空 → `is_same()` 返回入参本身（引用相等，零拷贝）。
+- **上限实算**：`_meta.total_points` 写的是 `max_points(合并后 data)` 的结果（不是抄 DLC 数据里的声明值），
+  测试另把 `_meta` 声明值与原版逐条点数实算对账。
+
+## 5. 点数 / 等级阈值（只换总量，公式不动）
+
+| 项目 | 原版（DLC 关闭） | DLC 开启 |
+|---|---|---|
+| 条数 / 满点 | 54 / 640 | 64 / 800 |
+| 六档阈值（`rank_thresholds`） | 30 / 119 / 297 / 534 | **38 / 149 / 371 / 667** |
+| rank 判定 | 严格 `>`；满点 `>=` → A5 | 同左（阈值按 `req×800/1080` 等比，`floor+1`） |
+| 奖章等级 | 640 / 50 级 = 12.8 点/级 | 800 / 50 级 = 16 点/级 |
+| 月收入 | 每点 +2 金、每 40 点 +1 晶 | 同左（800 点 = 1600 金 + 20 晶/月） |
+
+- 换算来自原版 `RankingReqAry`（1080 点制 50/200/500/900），本作 640 点制沿用该等比逻辑；
+  DLC 只是把 `max_points` 换成 800，`rank_thresholds` / `rank_for_points` / `medal_summary` 全部吃参数，无新常量。
+- 测试覆盖：`rank_thresholds(640)/(800)/(1080)` 三档；阈值 ≡ 判定自洽（`rank_for_points(th)==i+1`、
+  `rank_for_points(th-1)==i`）；空档 / 满点 `medal_summary`、月收入、M 组统计。
+
+## 6. 界面（`achievement.gd`）
+
+- **页签**：关闭 → 「总结」「细节列表」（2×540px，与接入前一致）；开启 → 追加「魔幻神罗 M」（3×360px）。
+- **细节列表**：关闭 54 行；开启 64 行（M 组行显示 `name_zh` 中文名，如「帝国自由骑士」）。
+- **M 组页**：只显示 10 行，按 `order` 升序（M1…M10；`list_achievements` 的字符串排序会把 M10 排在 M2 前，
+  故 M 页单独按 order 排）；统计行「魔幻神罗 M 组（DLC-1 §5.3）· 已解锁 n / 10 · 成就点 x / 160 · 原版 54 条保持原样」。
+- **总结页**：M 组徽章 + 「魔幻神罗（DLC-1）M 组：已解锁 n / 10 · 成就点 x / 160 · 满点 800（原版 640 + DLC 160）」；
+  关闭时整行隐藏（`DlcMedal` / `DlcGroupLine` 均 `visible=false`）。
+- **行名/进度**：徽章序号沿用全局列表序号（M 组与「细节列表」页同一枚章），不另造映射。
+- **事件调试栏**：关闭 8 个按钮（原版事件）；开启追加第 9 个「加冕大选帝侯」（`grosskurfurst`），
+  用于在界面里直接验证 M 组事件链路（点击 → M8 解锁 → 总结页 M 组行进 1 / 10、+20 点）。
+- **帮助文案**：`?` 的 tooltip 与状态行按 `max_points(_data)` 生成（640 点制 30/119/297/534 + 12.8 点/级；
+  DLC 800 点制 38/149/371/667 + 16 点/级），不再硬编码 640。
+
+## 7. 事件接线状态
+
+| 事件 | 触发点（现状） | wired |
+|---|---|---|
+| `league_won`（M1 复用） | `league.gd` 夺冠结算（原版已接线，M1 自动搭车） | ✅ |
+| `faction_honoured`（M5 复用） | `quest.gd` 声望升 Honoured（原版已接线；M5 需 ctx 额外带 `honoured_count`） | ⚠️ 需补 ctx |
+| `bavaria_tilly_defeated` | T3 第 7 轮击败蒂利（`league.gd` 逐轮对手判定） | ⏸ 未接 |
+| `brandenburg_schwarzenberg_defeated` | T3 第 6 轮击败施瓦岑贝格 | ⏸ 未接 |
+| `hansa_master` | 黑市五档自由市全通（`market.gd`） | ⏸ 未接 |
+| `teutonic_honoured` / `hospitaller_honoured` | 条顿 / 医院声望升 Honoured（与 `faction_honoured` 同点） | ⏸ 未接 |
+| `grosskurfurst` | 加冕决战胜利（加冕入口未实现） | ⏸ 未接 |
+| `gutenberg_dungeon` | D7 通关（`dungeon.gd` 的 `dungeon_completed` 同点） | ⏸ 未接 |
+| `endgame_a_rank` | 终局面板评级落库（`end_game.gd`） | ⏸ 未接 |
+
+**本步只做系统层与成就界面**，按文件所有权未改任何玩法场景；8 个新事件名 + ctx 形状已写进 DLC 数据
+`achievements_override.events`，接线方按表补发即可（`on_event` 已认可这些事件名）。
+
+## 8. 测试（`tests/test_dlc_achievements.gd`）
+
+1. **数据段**：10 条 / 160 点；每条的 code/group/order/标题（逐条对齐 §5.3 原文）/title_en/描述长度/
+   点数（逐条 + 落在 10-25 区间）/One_time/goal_count/trigger 的 event 属 M 组事件集合、kind 合法、
+   缺字段校验（match 要 field+value、threshold 要 metric+threshold）、`inferred=true`；8 个新事件各带 ctx 说明。
+2. **点数声明**：`_meta` 的 54/640/10/160/64/800 与六档阈值 [38,149,371,667]；并与原版逐条点数实算对账。
+3. **合并**：64 条；原版 54 条 `JSON.stringify` 逐条相同；原字典未被就地修改；groups 追加 M 且原 7 组仍在；
+   事件目录 11→19、原 11 个逐值不变；`_meta` base 640 / total 800；M 条目带 `dlc`/中文名/trigger；
+   `max_points == 800`；skipped 为空（无 code 冲突）。
+4. **关闭**：空 dlc / 无覆写 / 空覆写 / 只有 `_meta` / 空 data → `is_same()` 返回入参；关闭时 54 条 / 640 点 / 11 事件。
+5. **点数与等级**：`rank_thresholds(640/800/1080)`；`rank_for_points` 边界（37/38、148/149、370/371、666/667、799/800）；
+   阈值与判定自洽；空档 `medal_summary`（Lv.1、下一档 38 点）；满点（Lv.50 / A5 / `is_max`）月收入 1600 金；
+   M 组统计（0/10·0/160 → 10/10·160/160）；M 组条目按 order 排序；关闭时 M 组统计为空。
+6. **事件**：10 条 M 成就逐个解锁 + 幂等；阈值/匹配值不满足时不触发（stations 4 / elector 错 / rank B / dungeon1）；
+   `grosskurfurst` 只解锁 M8 不误伤；`on_events` 批量；事件目录含 M 组事件。
+7. **关闭时事件**：同一批 M 组事件零命中、不写入任何 M 键；原版轴仍正常（`league_won village` → L1、
+   `faction_honoured all` → Q9，均不含 M1/M5）。
+8. **场景**：关闭 → 54 条 / 2 页签 / 54 行 / M 行与徽章隐藏 / `成就点 0 / 640` / B1 行仍是「Decathon」/
+   无 `_dlc_achievements_added` 标记；开启 → 64 条 / 3 页签（第 3 个 `TabDlc`「魔幻神罗 M」）/ 64 行 /
+   `成就点 0 / 800` / M 组行可见且含「0 / 10」「160」/ M1 行「帝国自由骑士」/ 切第 3 页签后 10 行且首尾为
+   `Row_M1`…`Row_M10`；事件调试栏 8→9 个按钮（第 9 个「加冕大选帝侯」tooltip 含 `grosskurfurst`）；
+   触发一次 `grosskurfurst` → 总结页 M 组行进到「1 / 10」且 +20 点、`_state[M8].is_achieved == true`、
+   M 组页统计同步「1 / 10」。
+
+**结果：37/37 PASS**（`tmp/run_tests.sh`：35 个既有 + 本步 `test_dlc_achievements.gd` + 并行步骤的 `test_dlc_map.gd`，0 失败）；
+本步单独运行 `--script res://tests/test_dlc_achievements.gd` 时全部 10 段（8 组系统断言 + 2 组场景）全绿。
+
+## 9. 遗留与 TODO
+
+1. **M 组点数逐条分配**是区间内的设计取舍（10/15/15/15/20/15/15/20/20/15 = 160），设计稿只给总量区间；
+   若后续要调，只改 `achievements_override.achievements[*].points` 与 `_meta` 声明值（测试会同时校验）。
+2. **M5 教随国定的事件语义**为推断（`faction_honoured` + `honoured_count`）；接入方需在声望结算处同时传
+   `honoured_count`（0..4），否则 M5 不会触发（`inferred: true`，见数据 `_meta._todo`）。
+3. **8 个 M 组新事件尚未在玩法场景接线**（`league.gd` / `market.gd` / `dungeon.gd` / `end_game.gd` /
+   加冕决战入口）；本步只保证 `on_event` 认可这些事件名与 ctx 形状。
+4. `title_en` 为自拟英文显示名；界面在 DLC 开启时优先显示 `title_zh`（原版 54 条仍显示英文名）。
+5. **跨 DLC 开关的进度保留**：`_save()` 会保留存档里当前视图不认识的键，所以 DLC 关闭期间保存一次不会抹掉
+   已解锁的 M 组进度；但 `new_state()` 只按当前 `_data` 建表，关闭时 M 组不进内存（界面/统计自然为 0）。
+6. 成就界面 DLC 下的视觉走查（3 页签宽度、M 组行与「等级/收入」说明行的间距）未做像素级截图复核。
+7. 第 4 层第 1 名 → 加冕决战的「M8 大选帝侯」事件仍依赖尚未实现的加冕入口（与第二步文档 §5 的加冕 Boss 判定同一遗留）。
+
+---
+
+# DLC-1 第四步实施记录（14 领地名称与产出覆写 + 场景显示）
+
+> 范围：设计稿 §5.1（14 领地重塑）、§2（玩家起点 = `village_01` 海尔布隆自由骑士领）、§5.5（吕贝克 = 汉萨档 0）。
+> 硬约束：**DLC 关闭时原版领地名逐字不变**（`Hilltown 乡` / `Luogh 村` / `Caldemount` …），围城开销 / 难度 / 天数 /
+> 敌军编成 / 月收益**一个数字都不受影响**——覆写段只装显示名，装不下任何数值。由 `tests/test_dlc_map.gd` 验证。
+
+## 1. 本轮交付
+
+| 任务 | 状态 | 落地位置 |
+|---|---|---|
+| ① `locations_override`（14 领地显示名） | ✅ 完成 | `data/dlc_magna_germania.json`（追加 `locations_override` 段，14 条 + 4 条 `_meta` 说明） |
+| ② 访问器 | ✅ 完成 | `scripts/autoload/content_db.gd`（只加 `get_locations_override()`，**没有**新增读 yield 的接口） |
+| ③ 场景显示 | ✅ 完成 | `scripts/scenes/world_map.gd`（卡片名 + tooltip + 状态条）、`scripts/scenes/siege.gd`（列表卡 + 弹窗大标题）、`scripts/scenes/game_hub.gd`（顶栏封地标签） |
+| ④ 测试 | ✅ 完成 | 新增 `tests/test_dlc_map.gd`；全套 **37/37 PASS**（35 个既有 + 本步 + 另一并行 agent 的 `test_dlc_achievements.gd`） |
+| ⑤ 文档 | ✅ 本节 | `docs/dlc-implement.md` |
+
+**文件所有权**：只写上述 2 个数据/autoload 文件 + 3 个场景脚本 + 1 个新测试 + 本文件；
+`siege_system.gd` / `end_game_system.gd` / `locations.json` / `siege.json` / 其它 scenes·systems·autoload **未改**。
+
+## 2. 文件与改动
+
+### 数据（只追加一段，不改任何原版文件）
+- **`data/dlc_magna_germania.json`** 末尾追加 `locations_override`：
+  - 14 条领地键，**顺序 = `locations.json` 的 index 顺序**（`village_01..06` / `town_01..04` / `city_01..03` / `capital_01`）。
+  - 每条 3 个数据字段 + 1 条注释字段：
+    `name_zh`（§5.1 正文短名，tooltip 用）/ `display_name_zh`（§5.1 全名，卡片与封地标签用）/
+    `name_en`（史实西文名，围城弹窗大标题用）/ `_role_zh`（§5.1 括号里的定位，供审计）。
+  - `_meta` 写清 `yield_policy_zh`（本段**不写** yield 的原因）、`name_en_note_zh`（西文名的来源与待定稿项）、
+    `order_zh`、`name_fields_zh`。
+  - **未新增任何数值**：没有 `yield`、没有 `base_price`、没有 `difficulty` / `required_days` / `enemy`。
+
+### 修改
+- **`scripts/autoload/content_db.gd`**：只加一个访问器
+  ```gdscript
+  func get_locations_override() -> Dictionary:
+      var lo = get_dlc().get("locations_override", {})
+      if not (lo is Dictionary):
+          return {}
+      return lo as Dictionary
+  ```
+  走既有 `get_dlc()` 的生效判定（含「存档切档后自动重判」），关闭时返回 `{}`。没有派生段、没有写盘。
+- **`scripts/scenes/world_map.gd`**：
+  - `_loc_override(id)` / `_loc_title(id, loc)` / `_loc_tooltip(id, title, type)` 三个小工具。
+  - 卡片主名 `display_name_zh`（关闭时回落 `loc.name`）；tooltip = `短名（西文名） · 类型`（关闭时为空，与旧版一致）；
+    `_on_liberate` 状态条同样用覆写名。
+  - 卡片新增 `name = "Card_<id>"`（原来匿名），供测试与定位用——不影响布局与回调。
+  - **价格/类型/插图仍然只读 `locations.json`**，一行没动。
+- **`scripts/scenes/siege.gd`**：
+  - 列表卡 `NameLabel`（新增节点名）：DLC 开启 → `display_name_zh`；关闭 → `siege.json` 原版 `name`（`Hilltown 乡`）。
+    `_refresh_cards()` 里同步一次（切档重进场景时不会留下旧名）。
+  - 弹窗大标题 `DlgName`：DLC 开启 → `name_en.to_upper()`（沿用原版「纯西文大写」形态：`HILLTOWN` → `HEILBRONN`）；
+    关闭 → 走原有「取 name 里的 ASCII 主名」逻辑，逐字不变。
+  - **开销 / 难度星 / 天数 / 守护情报 / 月收益 / 状态机全部未改**：这些字段只读 `siege.json` + `locations.json`。
+- **`scripts/scenes/game_hub.gd`**：`_build_topbar()` 增加一次 `_build_home_label(bar)`（在周内日进度与右侧资源条之间）。
+  DLC 关闭 → 函数立刻 `return`，**一个节点都不建**，原版顶栏结构与文案逐字不变；
+  DLC 开启 → 建 `HomeTerritory` 标签「封地　<`display_name_zh`>」，领地 id 取 `world_state.player_start_location_id`
+  （= `village_01` → 「封地　海尔布隆骑士领」），宽度 228px / 16px 字，最长「封地　慕尼黑-雷根斯堡双城」≈ 208px 不溢出。
+
+### 新增
+- **`tests/test_dlc_map.gd`**（见 §6）。
+
+## 3. 14 领地映射表（§5.1 逐条）
+
+| 槽位 | 类型 | 原版名（`locations.json`） | `name_zh` | `display_name_zh` | `name_en` | §5.1 定位 / 交叉引用 |
+|---|---|---|---|---|---|---|
+| `village_01` | VILLAGE | Hilltown 乡 | 海尔布隆 | 海尔布隆骑士领 | Heilbronn | 玩家起点 · 帝国边境自由领（`world_state.player_start_location_id`） |
+| `village_02` | VILLAGE | Luogh 村 | 瓦尔特堡 | 瓦尔特堡林村 | Wartburg | 新教译经圣地 |
+| `village_03` | VILLAGE | Jainesmire | 帕绍 | 帕绍河谷 | Passau | 多瑙河畔教区乡邑 |
+| `village_04` | VILLAGE | Tevmont | 沃尔姆斯 | 沃尔姆斯教区 | Worms | 莱茵河畔帝国教区 |
+| `village_05` | VILLAGE | Kettsford 村 | 库尔姆 | 库尔姆边境村 | Kulm | 条顿骑士团前哨 |
+| `village_06` | VILLAGE | Bartarium | 康斯坦茨 | 康斯坦茨湖镇 | Konstanz | 医院骑士团渡口（博登湖） |
+| `town_01` | TOWN | Hollorim | 纽伦堡 | 纽伦堡自由市 | Nürnberg | 火器中心 |
+| `town_02` | TOWN | Drogus | 奥格斯堡 | 奥格斯堡自由市 | Augsburg | 福格尔商行 |
+| `town_03` | TOWN | Gladery | 吕贝克 | 吕贝克汉萨城 | Lübeck | 汉萨女王（§5.5 黑市档 0） |
+| `town_04` | TOWN | Cheviot | 海德堡 | 海德堡选帝城 | Heidelberg | 普法尔茨首府（`electors.palatinate.capital_location_id`） |
+| `city_01` | CITY | Lundene | 马尔堡 | 马尔堡修会要塞 | Marburg | 条顿大团长（`factions_override.blade.hq_zh`） |
+| `city_02` | CITY | Jemsworth | 美因茨-医院棱堡 | 美因茨-医院棱堡 | Mainz-Hospitaler-Bastion | 美因茨大主教区 + 医院棱堡（`electors.mainz.capital_location_id`） |
+| `city_03` | CITY | Aldor | 柏林-科恩 | 柏林-科恩要塞 | Berlin-Cölln | 勃兰登堡首府（`electors.brandenburg.capital_location_id`） |
+| `capital_01` | CAPITAL | Caldemount | 慕尼黑-雷根斯堡 | 慕尼黑-雷根斯堡双城 | München-Regensburg | 巴伐利亚王都 + 帝国议会（`electors.bavaria.capital_location_id`） |
+
+- **类型配额不变**：6 村 / 4 镇 / 3 城 / 1 都，与 `locations.json` 的 `type` 逐条一致（测试逐条比对）。
+- **短名 / 全名分工**：`name_zh` 是 §5.1 正文的短名（卡片 tooltip、状态栏需要短的时候用），`display_name_zh` 是任务书与
+  §5.1 括号里的全名（卡片主名、封地标签）。`city_02` 的短名与全名相同（设计稿只给一个名字），已允许。
+- **西文名**：设计稿 §5.1 只给中文，`name_en` 取史实地名的标准德文拼写；三个复合领地
+  （`Berlin-Cölln` / `München-Regensburg` / `Mainz-Hospitaler-Bastion`）按中文复合结构给出 → 见 §7 待定稿项。
+
+## 4. 为什么 `locations_override` 里不写 `yield`
+
+设计稿 §5.1 只说「保留 14 槽位与围城费用公式」，并明确**产出与原版一致**。因此本轮：
+
+1. 覆写段里**一个 `yield` 都没有**（测试断言 14 条都不带 `yield`，连 `base_price` 都不许带）。
+2. 围城月收益继续走 `SiegeSystem.monthly_yield(pid, siege.json, locations.json)` 的原路径：
+   `village_01` = 实拍 `+400 金 / +2 晶 / +1 训练点`（带 `inferred` 标注），其余 13 处仍为 `"TODO"` → 回退实拍值 + `inferred`。
+3. 写一份「和原版一样的 yield」进覆写层只会制造**第二真值源**（将来改一边忘一边），且对 UI 毫无作用 → 不写。
+4. 测试反过来钉住「原版没被改」：`locations.json` 的 `village_01.yield` 仍是 `400/2/1`、`village_02.yield` 仍是 `"TODO"`，
+   原版 `name`（`Hilltown 乡` / `Caldemount`）与 `siege.json` 的 `name` 也逐字未动。
+
+## 5. 界面接线（三处，均为「开则换名、关则还原」）
+
+| 场景 | 位置 | DLC 开启 | DLC 关闭 |
+|---|---|---|---|
+| `world_map.gd` | 领地卡片主名 | `display_name_zh`（海尔布隆骑士领 / 慕尼黑-雷根斯堡双城） | `locations.json` 的 `name`（Hilltown 乡 / Caldemount） |
+| `world_map.gd` | 卡片 tooltip | 「短名（西文名） · 类型」（海尔布隆（Heilbronn） · 乡镇） | 空（与旧版逐字一致） |
+| `world_map.gd` | 底部状态条 | 「解放 海尔布隆骑士领（- 100 Gold）」 | 「解放 Hilltown 乡（- 100 Gold）」 |
+| `siege.gd` | 列表卡 `NameLabel` | `display_name_zh` | `siege.json` 的 `name`（Hilltown 乡） |
+| `siege.gd` | 弹窗大标题 `DlgName` | `name_en` 大写（HEILBRONN / NÜRNBERG / MÜNCHEN-REGENSBURG） | `HILLTOWN` / `CALDEMOUNT`（原逻辑逐字不变） |
+| `game_hub.gd` | 顶栏 `HomeTerritory` | 「封地　海尔布隆骑士领」 | **不建节点**（原版顶栏结构与文案不变） |
+
+## 6. 测试（`tests/test_dlc_map.gd`）
+
+| # | 覆盖 | 关键断言 |
+|---|---|---|
+| 1 | JSON 结构 | `locations_override` 恰 14 条；键序 = `locations.json` index 顺序；14 条 `name_zh` / `display_name_zh` / `name_en` **逐条**等于 §5.1 期望（`EXPECT` 常量，不抽样）；全名必含短名；`name_en` 无中日韩字符、无空格、只含拉丁字母/变音/连字符；`type` 与 `locations.json` 逐条一致 |
+| 2 | 不编造数值 | 14 条都不带 `yield` / `base_price`；`locations.json` 的 `village_01.yield` 仍 `400/2/1`、`village_02.yield` 仍 `"TODO"`；原版 `name` 与 `siege.json` 的 `name` 未被就地修改 |
+| 3 | 交叉引用 | `world_state.player_start_location_id == village_01`；`electors.{bavaria,brandenburg,mainz,palatinate}.capital_location_id` 分别落在 `capital_01 / city_03 / city_02 / town_04` |
+| 4 | 访问器开关 | 缺键 / 空串 → `load_dlc()` 为 false 且 `get_locations_override()` 为空；`magna_germania` → 14 条、顺序正确、无派生 yield 段 |
+| 5 | `world_map` 场景 | 开 → `Card_village_01` 含「海尔布隆骑士领」、tooltip 含「海尔布隆」「Heilbronn」、价格仍是 `100 Gold`；首都卡含「慕尼黑-雷根斯堡双城」+ `1500 Gold`；关 → 「Hilltown 乡」/「Caldemount」、tooltip 为空 |
+| 6 | `siege` 场景 | 开 → 列表卡 `NameLabel` = 「海尔布隆骑士领」、首都卡 = 「慕尼黑-雷根斯堡双城」、自动弹出的 `DlgName` = `HEILBRONN`；关 → 「Hilltown 乡」/ `HILLTOWN`；**开/关两侧 `DlgCost` / `DlgDays` / `DlgYieldGold` 逐字相同**（-210 / 3 DAYS / +400） |
+| 7 | `game_hub` 场景 | 开 → 顶栏有 `HomeTerritory` 且文本含「封地」「海尔布隆骑士领」；关 → `HomeTerritory` 不存在、原版 `DateLabel` 仍在 |
+
+**结果：37/37 PASS**（`tmp/run_tests.sh`：35 个既有 + 本步 `test_dlc_map.gd` + 另一并行 agent 的 `test_dlc_achievements.gd`，0 失败）。
+`test_dlc_map.gd` 单跑同样 PASS（`[TEST] dlc_map ALL PASS`）。
+
+## 7. 遗留与 TODO
+
+1. **`name_en` 待文案定稿**：§5.1 只给中文名，现取史实地名的标准德文拼写；`Berlin-Cölln` / `München-Regensburg` /
+   `Mainz-Hospitaler-Bastion` 三个复合名是按中文结构自拟，未经设计稿确认。若定稿要英文（Berlin-Cologne / Munich-Regensburg …），
+   只改 JSON 的 `name_en`，代码零改动（弹窗大标题会跟着变）。
+2. **复合领地的短名**：`city_02` 的 `name_zh` 与 `display_name_zh` 相同（「美因茨-医院棱堡」）。若文案要
+   「美因茨」/「美因茨-医院棱堡」两级命名，改 `name_zh` 即可。
+3. **短名/西文名只在 tooltip 与围城弹窗出现**：世界地图卡片主名用全名（8–10 字在 288px 卡内不溢出），未做「短名优先」的自适应。
+4. **`capital_01` 双城读作一城**：原版 1 座首都槽位，DLC 是「慕尼黑-雷根斯堡双城」合读；若将来要拆成两座需改
+   `locations.json` 的槽位数（会破坏 14 槽位与 `siege.json` 一一对应），**不在本轮范围**。
+5. **德文 `Lübeck` / `Nürnberg` / `München-Regensburg` 的大写化**：`String.to_upper()` 对 `ü/ö` 的映射由引擎决定，
+   headless 下已验证产出的字符串非空且为拉丁大写；若某些平台渲染出小写变音，属排版细节，不影响数据。
+6. **`locations_override` 与终局 / 成就 / 存档的接线**：存档仍以 `id`（`village_01` …）为键，**不写显示名**，
+   所以改 DLC 名不会让旧档失效；终局面板（§5.4「帝国分裂态势总结」）与成就文案若要显示 DLC 领地名，
+   直接读 `ContentDB.get_locations_override()[id].display_name_zh` 即可（本轮未改这两个场景）。
+7. **南北张力接线未动**：占领领地的张力钩子（`ContentDB.record_territory_tension`）仍在第二步标注的待接点，
+   本轮没碰 `siege.gd` 的结算路径（只换显示名）。

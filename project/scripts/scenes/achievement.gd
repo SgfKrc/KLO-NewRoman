@@ -15,13 +15,20 @@ extends Control
 ##   + 进度条（已得点 / 640）+ 右侧「N / 50」+ 下一级所需点数
 ##   + 「最近的成就」5 格（最近解锁，未解锁 N/A）+ 概览 4 格 + 收入公式说明
 ## 细节页：54 条成就表头 + 滚动列表（每行 +1 调试按钮，保留原调试链路）
+## DLC-1《魔幻神罗》（§5.3）：dlc_enabled == "magna_germania" 时，_data 先与 ContentDB.get_dlc() 的
+##   achievements_override 合并（原版 54 条 → 64 条 / 800 点），页签追加「魔幻神罗 M」页（M1–M10），
+##   总结页追加 M 组徽章与进度行；DLC 关闭时 _data 原样（54 条 / 640 点），页签与总结页与覆写前逐字一致。
 ##
 ## 数据：res://data/achievements.json（54 条 / 640 点）+ SaveSystem.data["achievements_state"]
-## 推导：AchievementSystem.medal_summary / monthly_income / recent_achievements
-##       徽章档位 = 原版 RankingReqAry 阈值（50/200/500/900/满点）按当前总量等比换算；
-##       等级 640 点 / 50 级、收入每点 +2 金 + 每 40 点 +1 晶 —— 原版等级/收入表未导出，属重制推断
-## 事件钩子：游戏事件 → AchievementSystem.on_event → add_count（规则在 achievements.json.trigger）。
-##           AddAchievementCount 的正式调用点在 quest/recruitment/siege/… 各场景；本界面只放调试按钮。
+##       （DLC 开启时再合并 res://data/dlc_magna_germania.json 的 achievements_override）
+## 推导：AchievementSystem.medal_summary / monthly_income / recent_achievements / dlc_group_summary
+##       徽章档位 = 原版 RankingReqAry 阈值（50/200/500/900/满点）按当前总量等比换算（640 → 30/119/297/534，
+##       DLC 800 → 38/149/371/667）；
+##       等级按 max_points/50 均分（640 点 = 12.8 点/级，800 点 = 16 点/级）、收入每点 +2 金 + 每 40 点 +1 晶
+##       —— 原版等级/收入表未导出，属重制推断
+## 事件钩子：游戏事件 → AchievementSystem.on_event → add_count（规则在 achievements.json.trigger，
+##           DLC 开启时 M 组 trigger 一并生效）。AddAchievementCount 的正式调用点在 quest/recruitment/siege/…
+##           各场景；本界面只放调试按钮。
 
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
@@ -97,6 +104,13 @@ const EVENTS := [
 var _data: Dictionary = {}
 var _state: Dictionary = {}
 var _tab := 0
+## DLC-1 生效视图（ContentDB.get_dlc()；关闭时为 {}）
+var _dlc: Dictionary = {}
+## 细节列表的组筛选（"" = 全部；DLC 开启时 M 组页为 "M"）
+var _detail_group := ""
+## 最近一次 _refresh 的派生结果（切页签时复用，避免整页重建）
+var _all: Array = []
+var _ms: Dictionary = {}
 
 var _page_summary: Control
 var _page_detail: Control
@@ -110,6 +124,7 @@ var _status: Label
 var _medal: TextureRect
 var _level_label: Label
 var _points_label: Label
+var _formula_label: Label
 var _income_gold: Label
 var _income_crystal: Label
 var _progress_fill: Panel
@@ -117,10 +132,14 @@ var _progress_text: Label
 var _next_label: Label
 var _recent_box: Control
 var _chips: Dictionary = {}
+## 总结页 DLC-1 M 组行（徽章 + 进度文本；DLC 关闭时隐藏，不占显示位）
+var _dlc_medal: TextureRect
+var _dlc_line: Label
 
 
 func _ready() -> void:
-	_data = _load_json(DATA_PATH)
+	_dlc = _dlc_overlay()
+	_data = AchievementSystem.apply_dlc_achievements(_load_json(DATA_PATH), _dlc)
 	if _data.is_empty():
 		_show_fatal("缺少 res://data/achievements.json")
 		return
@@ -129,6 +148,21 @@ func _ready() -> void:
 	_build_ui()
 	_refresh()
 	_show_tab(0)
+
+
+## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
+## 未启用 / ContentDB 未就绪 → 空字典（界面全部走原版）。
+func _dlc_overlay() -> Dictionary:
+	var cdb := get_node_or_null("/root/ContentDB")
+	if cdb == null or not cdb.has_method("get_dlc"):
+		return {}
+	var dlc = cdb.get_dlc()
+	return dlc if dlc is Dictionary else {}
+
+
+## DLC 是否生效（决定 M 组页签 / 总结页 M 组行 / 64 条列表）
+func _dlc_on() -> bool:
+	return not _dlc.is_empty() and AchievementSystem.has_dlc_achievements(_dlc)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -152,7 +186,12 @@ func _load_progress() -> void:
 
 
 func _save() -> void:
+	# 保留存档里当前视图不认识的键：DLC 开关来回切时，M 组进度不会被「关闭状态下的一次保存」抹掉
+	# （DLC 关闭时存档本来就只有原版 54 条，行为与覆写前一致）
 	var out := {}
+	var saved = SaveSystem.data.get(SAVE_KEY, null)
+	if saved is Dictionary:
+		out = (saved as Dictionary).duplicate(true)
 	for code: String in _state.keys():
 		out[code] = {
 			"count": float(_state[code]["count"]),
@@ -266,17 +305,25 @@ func _build_window() -> void:
 	var help := UI.royal_button(self, "?", Rect2(1084, 38, 38, 32), "ghost", 17)
 	help.name = "Help"
 	help.z_index = 6
+	# 帮助文案按当前总量生成（DLC 关闭 = 640 点制原值；开启 = 800 点制，阈值与每级点数同步换）
+	var mp := AchievementSystem.max_points(_data)
+	var th_parts: PackedStringArray = []
+	for v in AchievementSystem.rank_thresholds(mp):
+		th_parts.append(str(int(v)))
+	var dlc_note := "（DLC-1 成就 M 组已计入）" if _dlc_on() else ""
 	help.tooltip_text = ("大徽章六档 A0-A5 = 原版 RankingReqAry 阈值：50/200/500/900 点（满点升 A5），\n"
-		+ "按本作 640 点总量等比换算为 30/119/297/534 点。\n"
-		+ "奖章等级 = 已得成就点 / 640 × 50（12.8 点/级，最高 Lv.50）。\n"
+		+ "按本作 %d 点总量等比换算为 %s 点%s。\n"
+		+ "奖章等级 = 已得成就点 / %d × 50（%.1f 点/级，最高 Lv.50）。\n"
 		+ "月收入 = 每 1 点 +2 金、每 40 点 +1 晶。\n"
-		+ "等级/收入是重制推断值；徽章档位是原版还原值，见 docs/medal-threshold.md。")
+		+ "等级/收入是重制推断值；徽章档位是原版还原值，见 docs/medal-threshold.md。") % [
+			mp, "/".join(th_parts), dlc_note, mp, float(mp) / 50.0]
 	help.pressed.connect(_on_help)
 
 
 func _on_help() -> void:
-	_status.text = ("大徽章 = 原版六档 rank（成就点阈值 50/200/500/900/满点，按总量等比换算）；"
-		+ "等级/收入为推断值：" + AchievementSystem.income_formula())
+	var mp := AchievementSystem.max_points(_data)
+	_status.text = (("大徽章 = 原版六档 rank（成就点阈值 50/200/500/900/满点，按 %d 点总量等比换算）；"
+		+ "等级/收入为推断值：") % mp) + AchievementSystem.income_formula()
 
 
 # ── 总结页（实拍主体）──────────────────────────────────────────
@@ -367,11 +414,21 @@ func _build_summary_page() -> void:
 	for k: String in _chips.keys():
 		(_chips[k] as Label).name = "Chip_" + k
 
-	UI.label(_page_summary,
-		"等级与收入由已得成就点推出：%s（640 点 / 50 级，推断值，见 docs/achievement-ui.md）"
-			% AchievementSystem.income_formula(),
+	_formula_label = UI.label(_page_summary,
+		"等级与收入由已得成就点推出：%s（%d 点 / 50 级，推断值，见 docs/achievement-ui.md）"
+			% [AchievementSystem.income_formula(), AchievementSystem.max_points(_data)],
 		Vector2(140, 500), 1000.0, 13, Color(0.72, 0.68, 0.80, 0.85),
-		HORIZONTAL_ALIGNMENT_LEFT, 2).name = "Formula"
+		HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_formula_label.name = "Formula"
+
+	# DLC-1《魔幻神罗》M 组行（§5.3）：M 组徽章 + 「已解锁 N/10 · 成就点 X/160」
+	# DLC 关闭时两个控件都隐藏（可见性在 _refresh_dlc_line 里按 _dlc_on() 设）
+	_dlc_medal = _mk_medal(_page_summary, Rect2(140, 518, 26, 26), MEDAL_INDEX_OFFSET, true, 3)
+	_dlc_medal.name = "DlcMedal"
+	_dlc_line = UI.label(_page_summary, "", Vector2(174, 522), 966.0, 13, COLOR_GOLD_HI,
+		HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_dlc_line.name = "DlcGroupLine"
+	_dlc_line.clip_text = true
 
 
 func _mk_text(text: String, size: int, color: Color) -> Label:
@@ -490,26 +547,35 @@ func _build_detail_page() -> void:
 # ── 页签（实拍：总结 / 细节列表，激活页签浅紫）──────────────────
 
 func _build_tabs() -> void:
+	# 原版两个页签（总结 / 细节列表）；DLC-1 开启时追加「魔幻神罗 M」（M1–M10，等分 tab 宽）
 	var names := ["总结", "细节列表"]
-	for i in 2:
+	var ids := ["TabSummary", "TabDetail"]
+	if _dlc_on():
+		names.append("魔幻神罗 M")
+		ids.append("TabDlc")
+	var n := names.size()
+	var tw := PANEL_RECT.size.x / float(n)
+	for i in n:
 		var b := Button.new()
-		b.name = "TabSummary" if i == 0 else "TabDetail"
+		b.name = String(ids[i])
 		b.text = String(names[i])
-		b.position = Vector2(PANEL_RECT.position.x + float(i) * TAB_W, TABS_Y)
-		b.size = Vector2(TAB_W, TAB_H)
+		b.position = Vector2(PANEL_RECT.position.x + float(i) * tw, TABS_Y)
+		b.size = Vector2(tw, TAB_H)
 		b.z_index = 6
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.tooltip_text = ("DLC-1《魔幻神罗》成就 M 组：10 条 / 160 点（§5.3）"
+			if i == 2 else "")
 		add_child(b)
 		_tab_buttons.append(b)
 		b.pressed.connect(_show_tab.bind(i))
 	_style_tabs()
 
 
-func _tab_box(color: Color, left: bool) -> StyleBoxFlat:
+func _tab_box(color: Color, left: bool, right: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
 	sb.corner_radius_bottom_left = 8 if left else 0
-	sb.corner_radius_bottom_right = 0 if left else 8
+	sb.corner_radius_bottom_right = 8 if right else 0
 	sb.corner_radius_top_left = 0
 	sb.corner_radius_top_right = 0
 	sb.content_margin_left = 16
@@ -518,13 +584,14 @@ func _tab_box(color: Color, left: bool) -> StyleBoxFlat:
 
 
 func _style_tabs() -> void:
-	for i in _tab_buttons.size():
+	var n := _tab_buttons.size()
+	for i in n:
 		var b: Button = _tab_buttons[i]
 		var on := i == _tab
 		var base := COLOR_TAB_ON if on else COLOR_TAB_OFF
-		b.add_theme_stylebox_override("normal", _tab_box(base, i == 0))
-		b.add_theme_stylebox_override("hover", _tab_box(base.lightened(0.10), i == 0))
-		b.add_theme_stylebox_override("pressed", _tab_box(base.darkened(0.10), i == 0))
+		b.add_theme_stylebox_override("normal", _tab_box(base, i == 0, i == n - 1))
+		b.add_theme_stylebox_override("hover", _tab_box(base.lightened(0.10), i == 0, i == n - 1))
+		b.add_theme_stylebox_override("pressed", _tab_box(base.darkened(0.10), i == 0, i == n - 1))
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		b.add_theme_font_size_override("font_size", 20)
 		b.add_theme_color_override("font_color", Color("#FFFFFF"))
@@ -535,12 +602,16 @@ func _style_tabs() -> void:
 
 
 func _show_tab(idx: int) -> void:
-	_tab = clampi(idx, 0, 1)
+	_tab = clampi(idx, 0, maxi(0, _tab_buttons.size() - 1))
+	# 第 3 页（DLC M 组）复用细节列表的滚动区，只是把行筛到 M 组
+	_detail_group = AchievementSystem.DLC_GROUP if _tab == 2 else ""
 	if _page_summary != null:
 		_page_summary.visible = _tab == 0
 	if _page_detail != null:
-		_page_detail.visible = _tab == 1
+		_page_detail.visible = _tab != 0
 	_style_tabs()
+	if _page_detail != null and _page_detail.visible and _detail_list != null:
+		_refresh_detail(_all, _ms, _detail_scroll.scroll_vertical if _detail_scroll != null else 0)
 
 
 # ── 底栏（状态行 + 调试事件栏 + 返回 + 页脚）────────────────────
@@ -566,7 +637,12 @@ func _build_bottom() -> void:
 	bar.size = Vector2(908, 36)
 	bar.add_theme_constant_override("separation", 4)
 	add_child(bar)
-	for e: Dictionary in EVENTS:
+	# DLC-1 开启时追加一个 M 组事件按钮（§5.3 M8 大选帝侯），用于在界面里验证 M 组事件链路
+	var events: Array = EVENTS.duplicate()
+	if _dlc_on():
+		events.append({"label": "加冕大选帝侯", "event": "grosskurfurst",
+			"ctx": {"title": "grosskurfurst"}})
+	for e: Dictionary in events:
 		var b := UI.royal_button(bar, String(e["label"]), Rect2(0, 0, 110, 32), "royal", 12)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.tooltip_text = "模拟事件 %s（正式触发点在对应玩法场景）" % String(e["event"])
@@ -591,6 +667,8 @@ func _refresh() -> void:
 	var all := AchievementSystem.list_achievements(_data, _state)
 	var ms := AchievementSystem.medal_summary(_data, _state)
 	var inc := AchievementSystem.monthly_income(_state)
+	_all = all
+	_ms = ms
 
 	# 奖章等级区（大徽章按**原版六档 rank**取图；Lv.N/50 是重制的等级推断值）
 	_medal.texture = _medal_tex(int(ms["rank"]))
@@ -614,7 +692,71 @@ func _refresh() -> void:
 	(_chips["income"] as Label).text = "月收入  %d 金 + %d 晶" % [inc.gold, inc.crystal]
 
 	_refresh_recent(all)
+	_refresh_dlc_line(ms)
 	_refresh_detail(all, ms, keep_scroll)
+
+
+## 总结页 M 组行（DLC 关闭时整行隐藏；开启时显示 M 组徽章 + 进度/点数/满点构成）
+func _refresh_dlc_line(ms: Dictionary) -> void:
+	if _dlc_line == null or _dlc_medal == null:
+		return
+	var on := _dlc_on()
+	_dlc_line.visible = on
+	_dlc_medal.visible = on
+	if not on:
+		return
+	var g := AchievementSystem.dlc_group_summary(_data, _state)
+	var label := String(AchievementSystem.dlc_group_def(_dlc).get("label_zh", ""))
+	if label.is_empty():
+		label = "魔幻神罗（DLC-1）"
+	var total := int(_num_of(ms.get("max_points", 0)))
+	_dlc_line.text = "%s M 组：已解锁 %d / %d · 成就点 %d / %d · 满点 %d（原版 %d + DLC %d）" % [
+		label, int(g["achieved"]), int(g["count"]), int(g["points"]), int(g["max_points"]),
+		total, total - int(g["max_points"]), int(g["max_points"])]
+
+
+## 细节列表要显示的行（DLC M 组页按 §5.3 的 order 排序；其余页沿用 list_achievements 顺序）
+func _detail_rows(all: Array) -> Array:
+	if _detail_group == AchievementSystem.DLC_GROUP:
+		return AchievementSystem.dlc_group_achievements(_data, _state)
+	var rows: Array = []
+	for item: Dictionary in all:
+		if _detail_group != "" and String(item["group"]) != _detail_group:
+			continue
+		rows.append(item)
+	return rows
+
+
+func _detail_stats_text(ms: Dictionary, rows: Array) -> String:
+	if _detail_group == AchievementSystem.DLC_GROUP:
+		var g := AchievementSystem.dlc_group_summary(_data, _state)
+		return "魔幻神罗 M 组（DLC-1 §5.3）· 已解锁 %d / %d · 成就点 %d / %d · 原版 54 条保持原样" % [
+			int(g["achieved"]), int(g["count"]), int(g["points"]), int(g["max_points"])]
+	return "已解锁 %d / %d · 成就点 %d / %d · One_time %d · Accumulative %d · 奖章等级 Lv.%d / %d" % [
+		int(_num_of(ms.get("achieved", 0))), int(_num_of(ms.get("total", rows.size()))),
+		int(_num_of(ms.get("points", 0))), int(_num_of(ms.get("max_points", 0))),
+		_count_type("One_time"), _count_type("Accumulative"),
+		int(_num_of(ms.get("level", 1))), int(_num_of(ms.get("levels", 1)))]
+
+
+func _refresh_detail(all: Array, ms: Dictionary, keep_scroll: int) -> void:
+	var rows := _detail_rows(all)
+	_detail_stats.text = _detail_stats_text(ms, rows)
+	# 先摘再释放：queue_free 的旧行在帧末才消失，同名的「新 Row_Mx」会被 Godot 自动改名，
+	# 所以这里 remove_child + queue_free，保证新行拿到 Row_<code> 这个名字（界面/测试都按行名定位）
+	for c in _detail_list.get_children():
+		_detail_list.remove_child(c)
+		c.queue_free()
+	# M 组页的徽章序号沿用全局列表序号（与「细节列表」页同一枚章），不另造映射
+	var idx := {}
+	var seq := 0
+	for item: Dictionary in all:
+		idx[String(item["code"])] = seq
+		seq += 1
+	for item: Dictionary in rows:
+		_detail_list.add_child(_make_row(item, int(idx.get(String(item["code"]), 0))))
+	if keep_scroll > 0:
+		_detail_scroll.set_deferred("scroll_vertical", keep_scroll)
 
 
 func _refresh_recent(all: Array) -> void:
@@ -664,26 +806,30 @@ func _refresh_recent(all: Array) -> void:
 			na.name = "RecentName%d" % i
 
 
-func _refresh_detail(all: Array, ms: Dictionary, keep_scroll: int) -> void:
-	_detail_stats.text = "已解锁 %d / %d · 成就点 %d / %d · One_time %d · Accumulative %d · 奖章等级 Lv.%d / %d" % [
-		ms.achieved, ms.total, ms.points, ms.max_points,
-		_count_type("One_time"), _count_type("Accumulative"), ms.level, ms.levels]
-	for c in _detail_list.get_children():
-		c.queue_free()
-	var i := 0
-	for item: Dictionary in all:
-		_detail_list.add_child(_make_row(item, i))
-		i += 1
-	if keep_scroll > 0:
-		_detail_scroll.set_deferred("scroll_vertical", keep_scroll)
-
-
 func _count_type(t: String) -> int:
 	var n := 0
 	for code: String in (_data["achievements"] as Dictionary).keys():
 		if String((_data["achievements"][code] as Dictionary)["type"]) == t:
 			n += 1
 	return n
+
+
+## JSON 数值的容错取值（null / 非数值 → 0；GDScript 的 `or` 返回 bool，不能兜底）
+func _num_of(v) -> float:
+	if v == null:
+		return 0.0
+	if v is float or v is int:
+		return float(v)
+	return 0.0
+
+
+## 列表显示名：DLC M 组用 title_zh（设计稿只给中文名）；原版 54 条 name_zh 为 null → 原样英文名，行为不变
+func _display_name(item: Dictionary) -> String:
+	var adef: Dictionary = (_data.get("achievements", {}) as Dictionary).get(String(item["code"]), {})
+	var zh = adef.get("name_zh", null)
+	if zh != null and not String(zh).strip_edges().is_empty():
+		return String(zh).strip_edges()
+	return String(item["name"])
 
 
 ## 细节页一行：徽章 + 编号/名称 + 类型 + 点数 + 进度条 + 计数 + 「+1」调试。
@@ -710,7 +856,7 @@ func _make_row(item: Dictionary, index: int) -> Control:
 	code_l.size = Vector2(96, 24)
 	code_l.z_index = 3
 
-	var name_l := UI.label(box, String(item["name"]), Vector2(138, 3), 226.0, 15,
+	var name_l := UI.label(box, _display_name(item), Vector2(138, 3), 226.0, 15,
 		Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	name_l.size = Vector2(226, 24)
 	name_l.z_index = 3
@@ -721,7 +867,7 @@ func _make_row(item: Dictionary, index: int) -> Control:
 	if not t.is_empty():
 		trig_txt = "事件 %s（%s%s）" % [String(t.get("event", "")), String(t.get("kind", "")),
 			"" if not t.has("threshold") else "，阈值 %d" % int(t["threshold"])]
-	name_l.tooltip_text = "%s\n触发：%s\n%s" % [String(item["name"]), trig_txt, String(item["description"])]
+	name_l.tooltip_text = "%s\n触发：%s\n%s" % [_display_name(item), trig_txt, String(item["description"])]
 
 	var type_l := UI.label(box, String(item["type"]), Vector2(374, 6), 110.0, 12,
 		COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
@@ -785,7 +931,8 @@ func _on_add(code: String) -> void:
 	_save()
 	_refresh()
 	if bool(r["unlocked"]):
-		_status.text = "解锁成就 %s（%s）：+%d 点" % [code, String(_data["achievements"][code]["name"]), int(r["points"])]
+		_status.text = "解锁成就 %s（%s）：+%d 点" % [code,
+			_display_name(_data["achievements"][code] as Dictionary), int(r["points"])]
 		_play_unlock_sfx()
 	else:
 		_status.text = "%s 进度 %d/%d" % [code, int(r["count"]), int(r["goal"])]

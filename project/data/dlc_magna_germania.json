@@ -1807,5 +1807,412 @@
   }
  ],
  "heroes_note_zh": "帝国十杰：10 位横跨七选帝侯 / 四大势力 / 遗迹的传奇英雄（§5.7）。id 为 Overlay 内部键（设计稿未给 id，按史实原型命名）；独特英雄 rarity=3、专属训练项 +20% 经验转化；觉醒礼赠主属性 +12、副属性 +8、其余 +5（直接累加，保留原版 UpgradeTo 语义）。覆写走 Overlay（units_override + hero_evolutions），不删改原版 units / recruitment / classadv。",
+ "locations_override": {
+  "_meta": {
+   "purpose": "§5.1 14 领地重塑：只换显示名（中文短名 / 中文全名 / 西文名），类型、围城费用、敌军编成与月产出一个都不改。",
+   "order_zh": "键顺序 = locations.json 的 index 顺序：village_01..06（村）/ town_01..04（镇）/ city_01..03（城）/ capital_01（都）",
+   "yield_policy_zh": "本段**不写 yield**：§5.1 明确「产出与原版一致」，月收益继续由 SiegeSystem.monthly_yield 读 locations.json 原值（village_01 = +400 金 / +2 晶 / +1 训练点实拍；其余 13 处仍为 \"TODO\"，按原版实拍 HILLTOWN 行回退并标 inferred）。覆写只作用于显示名，绝不编造新数值。",
+   "name_fields_zh": "name_zh = §5.1 正文短名（卡片/tooltip 用）；display_name_zh = §5.1 全名（地图卡片 / 围城卡片 / 主界面封地标签用）；name_en = 史实地名的标准德文拼写（弹窗大标题沿用原版「纯西文大写」形态，DLC 下换成它的大写）。",
+   "name_en_note_zh": "设计稿 §5.1 只给中文名：name_en 取史实地名的标准德文拼写（Heilbronn / Wartburg / Passau / Worms / Kulm / Konstanz / Nürnberg / Augsburg / Lübeck / Heidelberg / Marburg），复合领地（柏林-科恩 Berlin-Cölln / 慕尼黑-雷根斯堡 München-Regensburg / 美因茨-医院棱堡 Mainz-Hospitaler-Bastion）按中文复合结构给出——非设计稿原文，已在 docs/dlc-implement.md 记为待文案定稿项。",
+   "difficulty_note_zh": "§5.1 只给名称与定位（括号内），类型配额（6 村 / 4 镇 / 3 城 / 1 都）与围城费用公式照原版不动。"
+  },
+  "village_01": {
+   "name_zh": "海尔布隆",
+   "name_en": "Heilbronn",
+   "display_name_zh": "海尔布隆骑士领",
+   "_role_zh": "玩家起点 · 帝国边境自由领（§2 / world_state.player_start_location_id）"
+  },
+  "village_02": {
+   "name_zh": "瓦尔特堡",
+   "name_en": "Wartburg",
+   "display_name_zh": "瓦尔特堡林村",
+   "_role_zh": "新教译经圣地（路德译经传说，属北方新教集团）"
+  },
+  "village_03": {
+   "name_zh": "帕绍",
+   "name_en": "Passau",
+   "display_name_zh": "帕绍河谷",
+   "_role_zh": "多瑙河畔教区乡邑（南方天主教集团）"
+  },
+  "village_04": {
+   "name_zh": "沃尔姆斯",
+   "name_en": "Worms",
+   "display_name_zh": "沃尔姆斯教区",
+   "_role_zh": "莱茵河畔帝国教区（沃尔姆斯帝国议会）"
+  },
+  "village_05": {
+   "name_zh": "库尔姆",
+   "name_en": "Kulm",
+   "display_name_zh": "库尔姆边境村",
+   "_role_zh": "条顿骑士团前哨（北方军事修会）"
+  },
+  "village_06": {
+   "name_zh": "康斯坦茨",
+   "name_en": "Konstanz",
+   "display_name_zh": "康斯坦茨湖镇",
+   "_role_zh": "医院骑士团渡口（博登湖，南方战地修会）"
+  },
+  "town_01": {
+   "name_zh": "纽伦堡",
+   "name_en": "Nürnberg",
+   "display_name_zh": "纽伦堡自由市",
+   "_role_zh": "火器中心（帝国自由市，新教倾向）"
+  },
+  "town_02": {
+   "name_zh": "奥格斯堡",
+   "name_en": "Augsburg",
+   "display_name_zh": "奥格斯堡自由市",
+   "_role_zh": "福格尔商行（铸币与军饷贴现，南方集团）"
+  },
+  "town_03": {
+   "name_zh": "吕贝克",
+   "name_en": "Lübeck",
+   "display_name_zh": "吕贝克汉萨城",
+   "_role_zh": "汉萨女王 / 同盟首邑（§5.5 黑市档 0）"
+  },
+  "town_04": {
+   "name_zh": "海德堡",
+   "name_en": "Heidelberg",
+   "display_name_zh": "海德堡选帝城",
+   "_role_zh": "普法尔茨选帝侯首府（electors.palatinate.capital_location_id）"
+  },
+  "city_01": {
+   "name_zh": "马尔堡",
+   "name_en": "Marburg",
+   "display_name_zh": "马尔堡修会要塞",
+   "_role_zh": "条顿骑士团大团长驻地（factions_override.blade.hq_zh）"
+  },
+  "city_02": {
+   "name_zh": "美因茨-医院棱堡",
+   "name_en": "Mainz-Hospitaler-Bastion",
+   "display_name_zh": "美因茨-医院棱堡",
+   "_role_zh": "美因茨大主教区 + 医院骑士团棱堡（electors.mainz.capital_location_id）"
+  },
+  "city_03": {
+   "name_zh": "柏林-科恩",
+   "name_en": "Berlin-Cölln",
+   "display_name_zh": "柏林-科恩要塞",
+   "_role_zh": "勃兰登堡选帝侯首府（electors.brandenburg.capital_location_id）"
+  },
+  "capital_01": {
+   "name_zh": "慕尼黑-雷根斯堡",
+   "name_en": "München-Regensburg",
+   "display_name_zh": "慕尼黑-雷根斯堡双城",
+   "_role_zh": "巴伐利亚王都 + 帝国议会（electors.bavaria.capital_location_id / §5.4 终幕）"
+  },
+  "_note_zh": "14 槽位与 §5.1 逐一对应，且与 electors[*].capital_location_id / factions_override[*].hq_zh 的引用一致（海尔布隆=玩家起点、柏林-科恩=勃兰登堡、美因茨=美因茨、海德堡=普法尔茨、马尔堡=条顿、慕尼黑=巴伐利亚）。DLC 关闭时本段完全不参与任何读取路径 → 原版领地名（Hilltown 乡 / Luogh 村 / …）逐字不变。",
+  "_confidence": "high（14 席位与 §5.1 对应关系、全名逐字照设计稿）/ medium（name_en 西文拼写，设计稿只给中文）"
+ },
+ "achievements_override": {
+  "_meta": {
+   "purpose": "§5.3 成就 DLC 组 M1–M10（10 条 / 160 点）：原版 54 条 / 640 点一字不改，DLC 开启时 64 条 / 800 点",
+   "policy_zh": "只追加不覆写：AchievementSystem.apply_dlc_achievements() 深拷贝原版 achievements.json 后**只新增** M1–M10，同 code 一律跳过（原版 54 条的一个字段都不改）；事件目录 events 合并进 event_hooks._events 的新事件名，原版 11 个事件名不覆盖。DLC 关闭（dlc 为空或无 achievements_override）时原样返回入参（引用相等）。",
+   "merge_api": "AchievementSystem.apply_dlc_achievements(data, dlc)：DLC 关闭 / 无 achievements_override 时原样返回入参",
+   "design_source": "docs/dlc-magna-germania.md §5.3（M1–M10 名称与「各 10-25 点」区间）+ §1.3 教随国定 / §2 玩家起点 / §3 四大势力 / §4.2 T3 代表 / §5.4 终局评级 / §5.5 汉萨 / §5.6 D7",
+   "base_count": 54,
+   "base_total_points": 640,
+   "dlc_count": 10,
+   "dlc_total_points": 160,
+   "count": 64,
+   "total_points": 800,
+   "rank_thresholds": [38, 149, 371, 667],
+   "rank_thresholds_note_zh": "原版 RankingReqAry 的 50/200/500/900 是 1080 点制；本作按 max_points 等比换算（严格大于语义保留）：floor(req×800/1080)+1 = 38/149/371/667，800 点满点判 A5。原版 640 点制为 30/119/297/534（原值不变）。",
+   "_confidence": "high（10 条名称与点数区间照 §5.3 原文；事件语义照各节原文）",
+   "_todo": [
+    "逐条点数设计稿只给「各 10-25 点」区间：本文按 10/15/15/15/20/15/15/20/20/15 分配，合计 160 点",
+    "M5 教随国定：§5.3 未给事件名，按 §1.3《奥格斯堡宗教和约》语义取 faction_honoured + honoured_count ≥ 4（四派系全 Honoured），inferred=true",
+    "M 组新事件（bavaria_tilly_defeated / brandenburg_schwarzenberg_defeated / hansa_master / teutonic_honoured / hospitaller_honoured / grosskurfurst / gutenberg_dungeon / endgame_a_rank）在玩法场景侧尚未接线（league / siege / dungeon / market / end_game 由后续步骤接入）；on_event 已认可这些事件名",
+    "title_en 为 DLC 自拟英文显示名（设计稿只给中文名）；界面在 DLC 开启时优先显示 title_zh"
+   ]
+  },
+  "group": {
+   "prefix": "M",
+   "category": "dlc_magna_germania",
+   "label_zh": "魔幻神罗（DLC-1）"
+  },
+  "events": {
+   "bavaria_tilly_defeated": {
+    "ctx": "{elector:\"bavaria\"} 击败巴伐利亚选帝侯的 T3 代表蒂利伯爵",
+    "call_site": "七选帝侯角逐（T3）第 7 轮结算，击败蒂利伯爵",
+    "wired": false,
+    "why": "league.gd 当前只发 league_won；T3 逐轮对手判定待后续步骤接线（§4.2 第 7 位对手 = 蒂利伯爵）",
+    "_source": "§4.2 T3 对手表 + §5.3 M6"
+   },
+   "brandenburg_schwarzenberg_defeated": {
+    "ctx": "{elector:\"brandenburg\"} 击败勃兰登堡选帝侯的 T3 代表施瓦岑贝格",
+    "call_site": "七选帝侯角逐（T3）第 6 轮结算，击败施瓦岑贝格",
+    "wired": false,
+    "why": "同上：T3 逐轮对手判定未接线（§4.2 第 6 位对手 = 霍亨索伦红鹰 / 施瓦岑贝格）",
+    "_source": "§4.2 T3 对手表 + §5.7 施瓦岑贝格 + §5.3 M7"
+   },
+   "hansa_master": {
+    "ctx": "{stations:int} 已打通的汉萨自由市档位数（0..5）",
+    "call_site": "黑市五档自由市全部开通（market.json 5 档：吕贝克/汉堡/不来梅/但泽/科尼斯堡）",
+    "wired": false,
+    "why": "market.gd 尚无「五档全通」判定；接线时按 market.json 的 5 档 tier 统计",
+    "_source": "§5.5 五大自由市映射 5 档 + §5.3 M2"
+   },
+   "teutonic_honoured": {
+    "ctx": "{faction:\"blade\"} 条顿骑士团声望升至 Honoured",
+    "call_site": "任务结算后条顿声望 tier == 3（与原版 faction_honoured 同点，独立事件便于 M 组区分）",
+    "wired": false,
+    "why": "quest.gd 现发 faction_honoured；接线时按 faction==blade 额外补发本事件，或由 M3 直接复用 faction_honoured",
+    "_source": "§3 条顿骑士团 + §5.3 M3"
+   },
+   "hospitaller_honoured": {
+    "ctx": "{faction:\"shadow\"} 医院骑士团声望升至 Honoured",
+    "call_site": "任务结算后医院声望 tier == 3",
+    "wired": false,
+    "why": "同上：按 faction==shadow 补发，或由 M4 直接复用 faction_honoured",
+    "_source": "§3 医院骑士团 + §5.3 M4"
+   },
+   "grosskurfurst": {
+    "ctx": "{title:\"grosskurfurst\"} 加冕大选帝侯",
+    "call_site": "加冕决战胜利 → 美因茨大主教授大选帝侯金玺（§5.4 终幕第 1 步）",
+    "wired": false,
+    "why": "加冕决战入口未实现（§4.1 Final 场）；接线点在加冕结算",
+    "_source": "§4.1 Final + §5.4 + §5.3 M8"
+   },
+   "gutenberg_dungeon": {
+    "ctx": "{dungeon:\"dungeon7\"} 布拉格皇城炼金地宫终幕通关",
+    "call_site": "D7 通关（dungeon.gd 的 dungeon_completed 同点）",
+    "wired": false,
+    "why": "dungeon.gd 现发 dungeon_completed；接线时对 dungeon7 额外补发本事件，或由 M9 直接复用 dungeon_completed",
+    "_source": "§5.6 D7 布拉格皇城炼金地宫（掷出窗外）+ §5.3 M9"
+   },
+   "endgame_a_rank": {
+    "ctx": "{rank:\"A\"} 终局面板评级为 A（§5.4 的 8 档 SSS–E）",
+    "call_site": "终局面板结算（end_game.gd 评级落库）",
+    "wired": false,
+    "why": "终局面板结算处未接线；接线时按评级发事件（rank 取 A..E / S / SS / SSS）",
+    "_source": "§5.4 终局面板 8 档评级 + §5.3 M10"
+   }
+  },
+  "achievements": {
+   "M1": {
+    "code": "M1",
+    "group": "M",
+    "order": 1,
+    "title_zh": "帝国自由骑士",
+    "title_en": "Free Imperial Knight",
+    "description_zh": "受封于帝国边境的海尔布隆自由骑士领，凭老皇帝遗诏取得帝国自由参选权：先在帝国骑士圈联赛中站稳，让南北两方都知道第八方变数已经入场。",
+    "points": 10,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "league_won",
+     "kind": "match",
+     "field": "league",
+     "value": "village",
+     "inferred": true,
+     "confidence": "high（§2 玩家受封帝国自由领 + §4.2 T0「帝国骑士圈联赛」= 原版 village 层）",
+     "source": "§2「受封于帝国边境自由领（village_01 海尔布隆自由骑士领）的新晋帝国骑士统帅」"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M1 + §2 玩家"
+   },
+   "M2": {
+    "code": "M2",
+    "group": "M",
+    "order": 2,
+    "title_zh": "汉萨同盟之主",
+    "title_en": "Master of the Hanseatic League",
+    "description_zh": "打通吕贝克、汉堡、不来梅、但泽与科尼斯堡五大自由市的商站：以白银与圣晶的现货贴现，让奉行「黄金与以太无教派」的汉萨同盟承认你是同盟之主。",
+    "points": 15,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "hansa_master",
+     "kind": "threshold",
+     "metric": "stations",
+     "threshold": 5,
+     "inferred": true,
+     "confidence": "high（§5.5 五大自由市映射 5 档交易）",
+     "source": "§5.5「五大自由市映射 5 档交易」"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M2 + §5.5 汉萨"
+   },
+   "M3": {
+    "code": "M3",
+    "group": "M",
+    "order": 3,
+    "title_zh": "条顿剑兄",
+    "title_en": "Brother of the Teutonic Sword",
+    "description_zh": "在马尔堡赢得黑十字的敬重：条顿骑士团以兄弟之礼相待（Honoured），易北河以东的边墙与条顿余脉从此对你敞开。",
+    "points": 15,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "teutonic_honoured",
+     "kind": "match",
+     "field": "faction",
+     "value": "blade",
+     "inferred": true,
+     "confidence": "high（§3 条顿骑士团映射任务派系 blade；Honoured = 原版声望第 3 档）",
+     "source": "§3「条顿骑士团 / blade（2，任务公会 Lv1 解锁）」"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M3 + §3 条顿"
+   },
+   "M4": {
+    "code": "M4",
+    "group": "M",
+    "order": 4,
+    "title_zh": "医院大十字",
+    "title_en": "Grand Cross of the Hospitallers",
+    "description_zh": "博登湖的战地修会为你戴上八角十字：医院骑士团以 Honoured 之礼相待，南方的瘟疫、密约与暗影审讯都交到你手上。",
+    "points": 15,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "hospitaller_honoured",
+     "kind": "match",
+     "field": "faction",
+     "value": "shadow",
+     "inferred": true,
+     "confidence": "high（§3 医院骑士团映射任务派系 shadow；Honoured = 原版声望第 3 档）",
+     "source": "§3「医院骑士团 / shadow（3，任务公会 Lv2 解锁）」"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M4 + §3 医院"
+   },
+   "M5": {
+    "code": "M5",
+    "group": "M",
+    "order": 5,
+    "title_zh": "教随国定",
+    "title_en": "Cuius Regio, Eius Religio",
+    "description_zh": "国教枢机院与新教福音同盟同时承认你的地位：谁的领地信谁的教，两派教会都不再把你当异端——《奥格斯堡宗教和约》在你手上生效，也把南北分裂的祸根一起埋下。",
+    "points": 20,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "faction_honoured",
+     "kind": "threshold",
+     "metric": "honoured_count",
+     "threshold": 4,
+     "inferred": true,
+     "confidence": "medium（§5.3 未给事件名；按 §1.3「教随国定」= 两派教会共存，取四派系全 Honoured）",
+     "source": "§1.3「《奥格斯堡宗教和约》确立『教随国定』，埋下南北分裂祸根」",
+     "_note": "ctx 需在 faction_honoured 之外额外带 honoured_count（已升到 Honoured 的派系数 0..4）；原版 Q9 用 faction=all，本事件轴与之独立"
+    },
+    "_confidence": "medium（事件语义为推断，名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M5 + §1.3"
+   },
+   "M6": {
+    "code": "M6",
+    "group": "M",
+    "order": 6,
+    "title_zh": "巴伐利亚雄狮",
+    "title_en": "The Bavarian Lion",
+    "description_zh": "在七选帝侯角逐中击败巴伐利亚白蓝雄狮的代表蒂利伯爵，让南方的重装枪骑与方阵长枪在阵前停下——南·领袖第一次在选帝侯的擂台上低头。",
+    "points": 15,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "bavaria_tilly_defeated",
+     "kind": "match",
+     "field": "elector",
+     "value": "bavaria",
+     "inferred": true,
+     "confidence": "high（§4.2 T3 第 7 位对手 = 蒂利伯爵，即巴伐利亚军团；§5.7 蒂利 = 巴伐利亚白蓝圣母苦修元帅）",
+     "source": "§4.2 T3 对手表「蒂利伯爵」+ §2 巴伐利亚（白蓝雄狮）"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M6 + §4.2 / §5.7"
+   },
+   "M7": {
+    "code": "M7",
+    "group": "M",
+    "order": 7,
+    "title_zh": "勃兰登堡红鹰",
+    "title_en": "The Brandenburg Red Eagle",
+    "description_zh": "在七选帝侯角逐中击溃勃兰登堡红鹰的统帅施瓦岑贝格，让霍亨索伦的符文火枪与攻城炮兵收起炮口——北·领袖的红鹰旗第一次在擂台上降下。",
+    "points": 15,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "brandenburg_schwarzenberg_defeated",
+     "kind": "match",
+     "field": "elector",
+     "value": "brandenburg",
+     "inferred": true,
+     "confidence": "high（§4.2 T3 第 6 位对手 = 霍亨索伦红鹰；§5.7 施瓦岑贝格 = 霍亨索伦红鹰火铳督军）",
+     "source": "§4.2 T3 对手表「霍亨索伦红鹰」+ §2 勃兰登堡（红鹰统帅）"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M7 + §4.2 / §5.7"
+   },
+   "M8": {
+    "code": "M8",
+    "group": "M",
+    "order": 8,
+    "title_zh": "大选帝侯",
+    "title_en": "Großkurfürst",
+    "description_zh": "在法兰克福加冕为大选帝侯：美因茨大主教奉上大选帝侯金玺，六位选帝侯的军团在你面前收旗——帝国最高军权、金玺裁决权与选帝侯任免权尽归你手。",
+    "points": 20,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "grosskurfurst",
+     "kind": "match",
+     "field": "title",
+     "value": "grosskurfurst",
+     "inferred": true,
+     "confidence": "high（§4.1 Final 加冕决战 + §5.4「美因茨大主教授大选帝侯金玺」）",
+     "source": "§4.1 Final / §4.4 大选帝侯共治 / §5.4 终幕第 1 步"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M8 + §4.1 / §4.4 / §5.4"
+   },
+   "M9": {
+    "code": "M9",
+    "group": "M",
+    "order": 9,
+    "title_zh": "布拉格掷出窗外",
+    "title_en": "The Defenestration of Prague",
+    "description_zh": "突入布拉格皇城炼金地宫第六层，击破暗影摄政克雷格伪造的皇帝遗诏，逼他从窗口跌落——「掷出窗外」在魔幻神罗重演，老皇帝得以活着被护送离开。",
+    "points": 20,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "gutenberg_dungeon",
+     "kind": "match",
+     "field": "dungeon",
+     "value": "dungeon7",
+     "inferred": true,
+     "confidence": "high（§5.6 D7 = 布拉格皇城炼金地宫 6 室，第 6 室击败克雷格后其破窗逃逸）",
+     "source": "§5.6 D7 布拉格掷出窗外 + §5.4 终幕第 2 步"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M9 + §5.6 D7"
+   },
+   "M10": {
+    "code": "M10",
+    "group": "M",
+    "order": 10,
+    "title_zh": "三十年风暴前夜",
+    "title_en": "Eve of the Thirty Years' Storm",
+    "description_zh": "以 A 级评级收束内战前夜：南北两军在白山原野遥遥对峙，第一发火炮的引信燃至尽头尚未炸响——帝国定格于此，被你打入的存档锁定，将在《三十年魔幻战争》篇章继承。",
+    "points": 15,
+    "type": "One_time",
+    "goal_count": 1,
+    "trigger": {
+     "event": "endgame_a_rank",
+     "kind": "match",
+     "field": "rank",
+     "value": "A",
+     "inferred": true,
+     "confidence": "high（§5.4 终局面板 8 档评级 SSS–E；A 为次高档）",
+     "source": "§5.4 终局面板 + §5.3 M10「三十年风暴前夜」"
+    },
+    "_confidence": "high（名称照 §5.3）",
+    "_source": "docs/dlc-magna-germania.md §5.3 M10 + §5.4"
+   }
+  },
+  "_note_zh": "M 组全部 One_time（goal=1）：原版 54 条无一条 belong 本组，合并时同 code 跳过；list_achievements 的字符串排序会把 M10 排在 M2 前，界面 M 组页按本段的 order 字段排序。",
+  "_confidence": "high（10 条名称 / 点数区间 / 事件语义照设计稿各节原文；分配与事件名为本文推断，已逐条标 inferred）"
+ },
  "_confidence": "high（数值 / 四维 / 招募条件逐项照 §5.7）"
 }

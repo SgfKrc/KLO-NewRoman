@@ -112,6 +112,194 @@ static func add_count(state: Dictionary, code: String, amount: float = 1.0) -> D
 		"points": 0}
 
 
+# ────────────────────────────── DLC-1 成就 M 组（§5.3） ──────────────────────────────
+##
+## docs/dlc-magna-germania.md §5.3：原版 54 条 / 640 点一字不改，DLC-1 追加 M1–M10（10 条 / 160 点），
+## DLC 开启时共 64 条 / 800 点。数据：data/dlc_magna_germania.json 的 achievements_override 段，
+## 经 ContentDB.get_dlc() 取生效视图（SaveSystem.data.dlc_enabled == "magna_germania" 时才非空）。
+##
+## 合并语义（与 QuestSystem.apply_dlc_quests / LeagueSystem.apply_dlc_overrides 同构）：
+##   · **只追加**：M1–M10 写进 achievements；同 code 已存在（原版 54 条）一律跳过，绝不覆写；
+##   · groups 追加 M 组定义；event_hooks._events 追加 M 组新事件名（已有事件名不覆盖）；
+##   · _meta 只追加 base_count / base_total_points / dlc_* 并更新 count / total_points（上限实算，
+##     不抄 JSON 声明值），原版 _meta 的其余字段原样保留；
+##   · DLC 关闭（dlc 为空 / 无 achievements_override）时**原样返回入参本身**（引用相等、零改动）。
+##
+## 点数 / 等级阈值：合并后 max_points(data) = 800，六档 rank 阈值由 rank_thresholds(800) 按原版
+## 1080 点制等比换算为 [38,149,371,667]（严格大于语义保留），800 点满点判 A5；奖章 50 级与月收入
+## 同样按 800 点均分 —— medal_summary / monthly_income / rank_for_points 全部吃 max_points(data)，
+## 本段不新增任何阈值常量（原版 640 点制的 30/119/297/534 在 DLC 关闭时逐值不变）。
+##
+## on_event：M 组事件的 trigger 走与原本相同的一套 kind 语义（count / threshold / match），
+## 所以把合并后的 data 交给 on_event 即可识别 bavaria_tilly_defeated / brandenburg_schwarzenberg_defeated /
+## hansa_master / teutonic_honoured / hospitaller_honoured / grosskurfurst / gutenberg_dungeon /
+## endgame_a_rank 等 M 组事件（ctx 形状见 DLC 数据的 achievements_override.events）；
+## DLC 关闭时这些事件名不在 data 里 → 一次都不匹配，原版行为完全不变。
+
+## DLC 成就组前缀（§5.3 M1–M10）
+const DLC_GROUP := "M"
+
+
+## 是否有可合并的成就覆写段（dlc 为空或结构缺失时 false）
+static func has_dlc_achievements(dlc: Dictionary) -> bool:
+	var ov = dlc.get("achievements_override", {})
+	if not (ov is Dictionary):
+		return false
+	var ach = (ov as Dictionary).get("achievements", {})
+	return ach is Dictionary and not (ach as Dictionary).is_empty()
+
+
+## DLC 成就组的元信息（{prefix, category, label_zh}；缺省空字典）
+static func dlc_group_def(dlc: Dictionary) -> Dictionary:
+	var ov = dlc.get("achievements_override", {})
+	if not (ov is Dictionary):
+		return {}
+	var g = (ov as Dictionary).get("group", {})
+	return (g as Dictionary).duplicate(true) if g is Dictionary else {}
+
+
+## 深拷贝 + 追加 M 组；返回的 data 带 _dlc_achievements_added / _dlc_achievements_skipped 标记。
+## 只有不存在于原版 achievements 的 code 会被追加（原版 54 条一个字段都不改）。
+static func apply_dlc_achievements(data: Dictionary, dlc: Dictionary) -> Dictionary:
+	if data.is_empty() or not has_dlc_achievements(dlc):
+		return data
+	var ov: Dictionary = dlc["achievements_override"]
+	var src: Dictionary = ov.get("achievements", {})
+	var out: Dictionary = data.duplicate(true)
+	var ach = out.get("achievements", {})
+	if not (ach is Dictionary):
+		ach = {}
+	var added := 0
+	var skipped: Array = []
+	for code: String in src.keys():
+		if code.begins_with("_"):
+			continue  # _note_zh 之类的说明字段
+		var raw = src[code]
+		if not (raw is Dictionary):
+			continue
+		if (ach as Dictionary).has(code):
+			skipped.append(code)  # 原版条目：跳过，不覆写
+			continue
+		(ach as Dictionary)[code] = dlc_achievement_entry(code, raw)
+		added += 1
+	out["achievements"] = ach
+	# groups：追加 M 组定义（原版 B/C/D/L/Q/R/U 七组保持原样）
+	var groups = out.get("groups", {})
+	if groups is Dictionary:
+		var gdef := dlc_group_def(dlc)
+		var gkey := String(gdef.get("prefix", DLC_GROUP))
+		if not gdef.is_empty() and not (groups as Dictionary).has(gkey):
+			(groups as Dictionary)[gkey] = gdef
+		out["groups"] = groups
+	# event_hooks：把 M 组新事件名并进 _events（已存在的事件名不覆盖）
+	var hooks = out.get("event_hooks", {})
+	if hooks is Dictionary:
+		var evs = (hooks as Dictionary).get("_events", {})
+		if not (evs is Dictionary):
+			evs = {}
+		var add_ev := 0
+		var src_ev = ov.get("events", {})
+		if src_ev is Dictionary:
+			for en: String in (src_ev as Dictionary).keys():
+				if en.begins_with("_") or (evs as Dictionary).has(en):
+					continue
+				(evs as Dictionary)[en] = (src_ev as Dictionary)[en]
+				add_ev += 1
+		(hooks as Dictionary)["_events"] = evs
+		(hooks as Dictionary)["_dlc_events_added"] = add_ev
+		out["event_hooks"] = hooks
+	# _meta：只追加 DLC 元信息并更新条数/上限（原版 total_points 先存成 base_total_points）
+	var meta = out.get("_meta", {})
+	if meta is Dictionary:
+		var m: Dictionary = meta
+		if not m.has("base_total_points"):
+			m["base_total_points"] = int(_num(m.get("total_points")))
+		m["base_count"] = int((data.get("achievements", {}) as Dictionary).size())
+		m["dlc_count"] = added
+		m["count"] = int((ach as Dictionary).size())
+		m["total_points"] = max_points(out)
+		m["dlc_enabled_id"] = String((dlc.get("_meta", {}) as Dictionary).get("dlc_id", ""))
+		out["_meta"] = m
+	out["_dlc_achievements_added"] = added
+	out["_dlc_achievements_skipped"] = skipped
+	return out
+
+
+## 单条 M 组成就：把 DLC 数据的 title_zh / description_zh 映射成 achievements 的 name / description
+## （结构与原版 54 条一致：code/group/name/description/name_zh/points/type/goal_count/trigger）。
+static func dlc_achievement_entry(code: String, raw: Dictionary) -> Dictionary:
+	var trig: Dictionary = {}
+	if raw.get("trigger", null) is Dictionary:
+		trig = (raw["trigger"] as Dictionary).duplicate(true)
+	var title_zh := String(raw.get("title_zh", "")).strip_edges()
+	var title_en := String(raw.get("title_en", "")).strip_edges()
+	var desc_zh := String(raw.get("description_zh", "")).strip_edges()
+	var name := title_en if not title_en.is_empty() else title_zh
+	var goal := _num(raw.get("goal_count", 1), 1.0)
+	return {
+		"code": code,
+		"group": String(raw.get("group", DLC_GROUP)),
+		"order": int(_num(raw.get("order"))),
+		"name": name,
+		"name_zh": title_zh,
+		"description": desc_zh,
+		"description_zh": desc_zh,
+		"points": int(_num(raw.get("points"))),
+		"type": String(raw.get("type", TYPE_ONE_TIME)),
+		"goal_count": int(_num(goal, 1.0)),
+		"android_ach_id": "",
+		"dlc": true,
+		"trigger": trig,
+		"_confidence": String(raw.get("_confidence", "")),
+		"_source": String(raw.get("_source", "")),
+	}
+
+
+## M 组条目（按 order 升序；界面「魔幻神罗 M」页与总结页 M 组徽章用）。
+## 返回 list_achievements 的条目 + order，只留 group == DLC_GROUP 的那些。
+static func dlc_group_achievements(data: Dictionary, state: Dictionary) -> Array:
+	var out: Array = []
+	for item: Dictionary in list_achievements(data, state):
+		if String(item["group"]) != DLC_GROUP:
+			continue
+		var a: Dictionary = (data.get("achievements", {}) as Dictionary).get(String(item["code"]), {})
+		var it: Dictionary = (item as Dictionary).duplicate()
+		it["order"] = int(_num((a as Dictionary).get("order")))
+		it["name_zh"] = String((a as Dictionary).get("name_zh", ""))
+		out.append(it)
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		if int(x["order"]) != int(y["order"]):
+			return int(x["order"]) < int(y["order"])
+		return String(x["code"]) < String(y["code"]))
+	return out
+
+
+## M 组统计：{count, total, achieved, points, max_points, ratio}
+## DLC 关闭时 M 组为空 → count/total/points/max_points 全 0（界面据此隐藏 M 组行）。
+static func dlc_group_summary(data: Dictionary, state: Dictionary) -> Dictionary:
+	var items := dlc_group_achievements(data, state)
+	var pts := 0
+	var maxp := 0
+	var got := 0
+	for it: Dictionary in items:
+		var p := int(it["points"])
+		maxp += p
+		if bool(it["is_achieved"]):
+			pts += p
+			got += 1
+	var ratio := 0.0
+	if maxp > 0:
+		ratio = clampf(float(pts) / float(maxp), 0.0, 1.0)
+	return {
+		"count": items.size(),
+		"total": items.size(),
+		"achieved": got,
+		"points": pts,
+		"max_points": maxp,
+		"ratio": ratio,
+	}
+
+
 # ────────────────────────────── 事件钩子（AddAchievementCount 的调用点） ──────────────────────────────
 ##
 ## 原版 `AchievementManager.AddAchievementCount(name, count)` 的**调用点**未导出，

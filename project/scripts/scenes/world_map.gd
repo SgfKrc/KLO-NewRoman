@@ -10,6 +10,10 @@ extends Control
 ## 视觉（第二轮还原）：MapAtlas 世界地图做底图 → 顶部标题条 + Gold 条 →
 ## 领地卡片（左侧 SiegeAtlas 城堡插图按类型取图 + 名称/类型/价格）→ 底部状态条。
 ## 布局对照见 docs/ui-restore.md；回调、数据读取与上一版完全一致。
+##
+## DLC-1（§5.1 14 领地重塑）：DLC 开启时显示名走 ContentDB.get_locations_override()
+## （display_name_zh 上卡片、name_zh/name_en 进 tooltip），类型/价格/插图仍来自 locations.json；
+## DLC 关闭 → 覆写表为空 → 逐字回落原版 name（行为与引入覆写前完全一致）。
 
 const EGS := preload("res://scripts/systems/end_game_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
@@ -119,7 +123,9 @@ func _refresh() -> void:
 		var price := int(loc.get("base_price", 100))
 		var loc_type := String(loc.get("type", ""))
 		var display_type: String = TYPE_ZH.get(loc_type, loc_type)
+		var title := _loc_title(id, loc)
 		var b := Button.new()
+		b.name = "Card_%s" % id
 		b.custom_minimum_size = CARD_SIZE
 		b.size = CARD_SIZE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -127,14 +133,15 @@ func _refresh() -> void:
 		b.add_theme_constant_override("outline_size", 3)
 		b.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.09, 0.9))
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.tooltip_text = _loc_tooltip(id, title, display_type)
 		if liberated:
 			var via := EGS.location_source(SaveSystem.data, id)
 			var suffix := "已解放" if via != "siege_points" else "已攻占"
-			b.text = "%s\n%s · %s" % [loc.get("name", id), display_type, suffix]
+			b.text = "%s\n%s · %s" % [title, display_type, suffix]
 			b.disabled = true
 			_style_card(b, Color(0.22, 0.25, 0.22, 0.88), Color(0.72, 0.76, 0.72, 0.65))
 		else:
-			b.text = "%s\n%s · %d Gold" % [loc.get("name", id), display_type, price]
+			b.text = "%s\n%s · %d Gold" % [title, display_type, price]
 			_style_card(b, TYPE_TINT.get(loc_type, CARD_COLOR), TEXT_COLOR)
 			b.pressed.connect(func() -> void: _on_liberate(id))
 		# 卡片插图（城堡，按领地类型取 SiegeAtlas 图）
@@ -142,6 +149,31 @@ func _refresh() -> void:
 			Rect2(6, 14, 62, 64),
 			Color(1, 1, 1, 0.55) if liberated else TYPE_ICON_TINT.get(loc_type, Color.WHITE), 1)
 		_grid.add_child(b)
+
+
+## DLC 领地显示名覆写（§5.1）；DLC 关闭 / 未覆写 → {}。
+func _loc_override(id: String) -> Dictionary:
+	var ov: Dictionary = ContentDB.get_locations_override()
+	var e = ov.get(id, {})
+	return e if e is Dictionary else {}
+
+
+## 卡片主名：DLC 开启取 display_name_zh（全名），关闭回落 locations.json 的 name。
+func _loc_title(id: String, loc: Dictionary) -> String:
+	var zh := String(_loc_override(id).get("display_name_zh", ""))
+	return zh if not zh.is_empty() else String(loc.get("name", id))
+
+
+## 卡片 tooltip：DLC 开启补「短名（西文名）」一行；关闭时与旧版一致（空 tooltip）。
+func _loc_tooltip(id: String, title: String, display_type: String) -> String:
+	var o := _loc_override(id)
+	if o.is_empty():
+		return ""
+	var short := String(o.get("name_zh", ""))
+	var en := String(o.get("name_en", ""))
+	if short.is_empty() and en.is_empty():
+		return ""
+	return "%s（%s） · %s" % [short if not short.is_empty() else title, en, display_type]
 
 
 ## 卡片九宫格：文字从 x=76 起，给左侧城堡插图让位。
@@ -184,5 +216,5 @@ func _on_liberate(id: String) -> void:
 	# 战绩镜像：让围城界面看到同一状态（siege_points 保留为战绩记录，不参与"已解放"判定）
 	EGS.mirror_siege_capture(SaveSystem.data, id, "map")
 	SaveSystem.save_game()
-	_status.text = "解放 %s（- %d Gold）" % [loc.get("name", id), price]
+	_status.text = "解放 %s（- %d Gold）" % [_loc_title(id, loc), price]
 	_refresh()

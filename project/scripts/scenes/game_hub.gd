@@ -192,6 +192,9 @@ func _build_topbar(cal: Dictionary) -> void:
 	# 周内日进度（7 段，已过为金色）
 	_build_day_progress(bar, int(cal.get("day", 1)))
 
+	# DLC-1：封地标签（只在 DLC 开启时创建；关闭时顶栏结构与文案逐字不变）
+	_build_home_label(bar)
+
 	# 右侧资源：金币 / 水晶 / TP（图标就是 APK 里 Lobby 顶栏那三张）
 	_labels["gold"] = _resource(bar, "GenericWindowAtlas", "lobby_top_bar_resources_gold",
 		Rect2(846, 13, 26, 28), str(int(SaveSystem.data.get("gold", 0))),
@@ -250,6 +253,30 @@ func _resource(bar: Control, atlas: String, sprite: String, icon_rect: Rect2,
 	l.size = Vector2(value_rect.size.x, value_rect.size.y)
 	l.z_index = 22
 	return l
+
+
+## DLC-1（§5.1）顶栏「封地」标签：只在 DLC 开启时创建，显示玩家起点领地的覆写全名
+## （world_state.player_start_location_id → locations_override[*].display_name_zh）。
+## DLC 关闭时立刻返回、一个节点都不建 —— 原版顶栏结构与文案逐字不变。
+func _build_home_label(bar: Control) -> void:
+	var ovr: Dictionary = ContentDB.get_locations_override()
+	if ovr.is_empty():
+		return
+	var lid := String(ContentDB.world_state().get("player_start_location_id", "village_01"))
+	if lid.is_empty():
+		lid = "village_01"
+	var entry = ovr.get(lid, {})
+	if not (entry is Dictionary):
+		return
+	var zh := String((entry as Dictionary).get("display_name_zh", ""))
+	if zh.is_empty():
+		return
+	var l := UI.label(bar, "封地　%s" % zh, Vector2(602, 16), 228.0, 16, GOLD_HI,
+		HORIZONTAL_ALIGNMENT_LEFT, 3)
+	l.name = "HomeTerritory"
+	l.size = Vector2(228, 26)
+	l.z_index = 22
+	l.clip_text = true
 
 
 # ── 7 图标导航 ──────────────────────────────────────────────

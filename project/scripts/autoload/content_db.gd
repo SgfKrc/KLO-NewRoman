@@ -133,6 +133,17 @@ func get_league_override(league_id: String) -> Dictionary:
 	return (lo as Dictionary).get(league_id, {})
 
 
+## 14 领地显示名覆写（docs/dlc-magna-germania.md §5.1）；未启用返回 {}。
+## 每条 = {name_zh(短名), name_en(西文名), display_name_zh(全名)}，**不含 yield**：
+## §5.1 明示产出与原版一致，月收益仍由 SiegeSystem.monthly_yield 读 locations.json 原值，
+## 本接口只负责「显示名」，改不了任何数值。DLC 关闭 → 空字典 → 调用方回落原版 name。
+func get_locations_override() -> Dictionary:
+	var lo = get_dlc().get("locations_override", {})
+	if not (lo is Dictionary):
+		return {}
+	return lo as Dictionary
+
+
 ## 七选帝侯条目（bavaria / brandenburg / mainz / cologne / trier / palatinate / saxony）。
 func get_elector(elector_id: String) -> Dictionary:
 	var el = get_dlc().get("electors", {})

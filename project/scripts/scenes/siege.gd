@@ -17,6 +17,11 @@ extends Control
 ##
 ## 未导出的数据不编造：月收益优先读 locations.json 的 yield；仍是 "TODO" 的领地按原版实拍
 ## HILLTOWN 行（+400 金 / +2 晶 / +1）回退，并在界面上以「推断」标注（SiegeSystem.monthly_yield）。
+##
+## DLC-1（§5.1 14 领地重塑）：DLC 开启时领地显示名走 ContentDB.get_locations_override() ——
+## 列表卡片用 display_name_zh（全名），弹窗大标题用 name_en 大写（沿用原版「纯西文大写」形态）；
+## 关闭时两者逐字回落原版（卡片「Hilltown 乡」/ 弹窗 HILLTOWN）。费用、难度、天数、敌军、
+## 月收益一律不受影响（覆写段不含任何数值）。
 
 const SiegeSystem := preload("res://scripts/systems/siege_system.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
@@ -215,8 +220,9 @@ func _build_cards() -> void:
 		var pict := _icon(card, ATLAS_SIEGE, "ui_siege_cityicon_village_idle",
 			Rect2(12, 8, 50, 46), Color.WHITE, 2)
 
-		var name_l := UI.label(card, String((_data["siege_points"][pid] as Dictionary)["name"]),
+		var name_l := UI.label(card, _loc_title(pid),
 			Vector2(70, 6), 300.0, 17, Color(1, 0.98, 0.93), HORIZONTAL_ALIGNMENT_LEFT, 2)
+		name_l.name = "NameLabel"
 		name_l.size = Vector2(300, 24)
 		name_l.z_index = 2
 
@@ -242,7 +248,7 @@ func _build_cards() -> void:
 		fight.pressed.connect(_on_battle.bind(pid))
 
 		_cards[pid] = {"card": card, "strip": strip, "pict": pict, "sub": sub,
-			"cost": cost_l, "state": state_l, "fight": fight}
+			"name": name_l, "cost": cost_l, "state": state_l, "fight": fight}
 
 
 # ════════════════════════════════════════════════════════════════
@@ -544,8 +550,12 @@ func _rebuild_dialog() -> void:
 
 
 ## 弹窗大标题：原版显示纯英文大写（实拍 HILLTOWN，而非列表里的「Hilltown 乡」）。
+## DLC 开启时取 §5.1 的西文名大写（HEILBRONN / NÜRNBERG …）；关闭时逐字保持原版形态：
 ## 取 name 里的 ASCII 主名（中文后缀去掉）；没有 ASCII 时退回 name_clean。
 func _display_name(p: Dictionary, pid: String) -> String:
+	var dlc_en := String(_loc_override(pid).get("name_en", ""))
+	if not dlc_en.is_empty():
+		return dlc_en.to_upper()
 	var nm := String(p.get("name", ""))
 	var en := ""
 	for i in nm.length():
@@ -556,6 +566,24 @@ func _display_name(p: Dictionary, pid: String) -> String:
 	if en.is_empty():
 		en = String(p.get("name_clean", pid))
 	return en.to_upper()
+
+
+## DLC 领地显示名覆写（§5.1）；DLC 关闭 / 未覆写 → {}。
+func _loc_override(pid: String) -> Dictionary:
+	var ov: Dictionary = ContentDB.get_locations_override()
+	var e = ov.get(pid, {})
+	return e if e is Dictionary else {}
+
+
+## 列表卡片主名：DLC 开启取 display_name_zh（§5.1 全名），关闭回落 siege.json 原版 name。
+func _loc_title(pid: String) -> String:
+	var zh := String(_loc_override(pid).get("display_name_zh", ""))
+	if not zh.is_empty():
+		return zh
+	var pts = _data.get("siege_points", {})
+	if pts is Dictionary and (pts as Dictionary).has(pid):
+		return String(((pts as Dictionary)[pid] as Dictionary).get("name", pid))
+	return pid
 
 
 func _info_row_label(text: String, y: float) -> Label:
@@ -645,6 +673,8 @@ func _refresh_cards() -> void:
 		(row["pict"] as TextureRect).texture = UI.sprite_from(ATLAS_SIEGE,
 			_city_sprite(state_name, kind))
 		(row["strip"] as ColorRect).color = _state_color(state_name)
+		if row.has("name"):
+			(row["name"] as Label).text = _loc_title(pid)
 		(row["sub"] as Label).text = "%s · 难度 %d · %d 天 · 敌军 %s 体 / 战力 %s" % [
 			KIND_ZH.get(kind, kind),
 			int(p.get("difficulty", 0)),
