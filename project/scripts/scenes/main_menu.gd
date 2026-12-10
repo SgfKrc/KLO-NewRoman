@@ -23,6 +23,11 @@ const UI := preload("res://scripts/ui/klo_ui.gd")
 
 const BGM := "res://assets/audio/King's League - Main Theme Loop.wav"
 
+## DLC-1《魔幻神罗》覆盖层开关（docs/dlc-magna-germania.md §6.2）：
+## 勾选 → SaveSystem.data.dlc_enabled = "magna_germania"（ContentDB 覆盖层生效）；
+## 取消 → ""（原版，行为与 DLC 引入前完全一致）。
+const DLC_ID := "magna_germania"
+
 ## 截图裁出的素材（来源/rect/抠色方法见 docs/asset-fill.md 与 data/menu_intro_assets.json）
 const TEX_KING := "res://assets/intro/king_portrait.png"
 const TEX_PREMIUM := "res://assets/intro/premium_badge.png"
@@ -64,6 +69,9 @@ var _difficulty_step: Control
 var _begin_button: Button
 var _bgm_button: TextureButton
 var _sfx_button: TextureButton
+## DLC 开关（存档区的「魔幻神罗 DLC」勾选按钮 + 一行状态提示）
+var _dlc_button: Button
+var _dlc_hint: Label
 
 
 func _ready() -> void:
@@ -76,6 +84,7 @@ func _ready() -> void:
 	_build_bottom_bar()
 	_build_slot_panel()
 	_apply_audio_settings()
+	_refresh_dlc_switch()
 
 
 ## 独立 PNG 素材（assets/intro/）：文件缺失时不崩，返回 null 由调用方退回占位。
@@ -328,6 +337,67 @@ func _build_slot_panel() -> void:
 	back.pressed.connect(_back_to_slots)
 
 	_refresh_difficulty()
+	_build_dlc_switch()
+
+
+# ══════════════════════════════════════════════════════════
+# DLC-1 开关（存档区：槽位面板标题行右侧的勾选按钮）
+#
+# 语义：勾选 = SaveSystem.data.dlc_enabled 写入 "magna_germania"（覆盖层生效）；
+#       取消 = 写 ""（原版）。没有 DLC 存档 / 旧档缺键 → 显示「未启用」。
+# 切换后：有当前存档槽就落盘，并让 ContentDB 立即重判（联赛层名等重生界面立刻变；
+#       其余系统在重启后完全生效，按钮下方提示行写明）。
+# ══════════════════════════════════════════════════════════
+
+func _build_dlc_switch() -> void:
+	_dlc_button = UI.button(_slots_step, "", Rect2(PANEL_RECT.position.x + 350, 198, 240, 30),
+		"plain", 15)
+	_dlc_button.name = "DlcToggle"
+	_dlc_button.toggle_mode = true
+	_dlc_button.z_index = 43
+	_dlc_button.tooltip_text = "《魔幻神罗》DLC-1：七选帝侯 / 南北张力 / 加冕决战 Boss 覆盖层。\n取消勾选 = 原版内容（行为与 DLC 引入前完全一致）。"
+	_dlc_button.toggled.connect(_on_dlc_toggled)
+
+	_dlc_hint = UI.label(_slots_step, "", Vector2(PANEL_RECT.position.x + 40, 230), 700.0, 12,
+		Color(0.86, 0.80, 0.96, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_dlc_hint.name = "DlcHint"
+	_dlc_hint.z_index = 43
+
+
+## 当前存档是否启用 DLC（读存档键 dlc_enabled）。
+func is_dlc_enabled() -> bool:
+	return String(SaveSystem.data.get("dlc_enabled", "")) == DLC_ID
+
+
+## 切换 DLC 开关。返回切换后的状态（on）。
+## 只写内存 + 当前存档槽（若存在），不新建存档、不动其它槽。
+func set_dlc_enabled(on: bool) -> bool:
+	SaveSystem.data["dlc_enabled"] = DLC_ID if on else ""
+	# 覆盖层立即重判：ContentDB.get_dlc() 据此返回生效视图 / 空字典
+	var cdb := get_node_or_null("/root/ContentDB")
+	if cdb != null and cdb.has_method("load_dlc"):
+		cdb.load_dlc()
+	if SaveSystem.has_slot(SaveSystem.current_slot):
+		SaveSystem.save_game()
+	_refresh_dlc_switch()
+	return on
+
+
+## 按钮/提示行跟随存档键刷新（未启用时显示「未启用」）。
+func _refresh_dlc_switch() -> void:
+	if _dlc_button == null:
+		return
+	var on := is_dlc_enabled()
+	_dlc_button.set_pressed_no_signal(on)
+	_dlc_button.text = "魔幻神罗 DLC：%s" % ("开启" if on else "未启用")
+	UI.style_button(_dlc_button, "action" if on else "plain", 15)
+	if _dlc_hint != null:
+		_dlc_hint.text = ("DLC 覆盖层已启用：七选帝侯 / 南北张力 / 加冕决战 Boss（部分界面重启后完全生效）"
+			if on else "DLC 未启用：当前为原版内容（行为与 DLC 引入前完全一致）")
+
+
+func _on_dlc_toggled(on: bool) -> void:
+	set_dlc_enabled(on)
 
 
 # ══════════════════════════════════════════════════════════
@@ -346,6 +416,7 @@ func open_slots() -> void:
 	_slots_step.visible = true
 	_difficulty_step.visible = false
 	_refresh_slots()
+	_refresh_dlc_switch()
 
 
 func close_slots() -> void:

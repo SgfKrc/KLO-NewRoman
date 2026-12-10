@@ -45,6 +45,7 @@ const EGS := preload("res://scripts/systems/end_game_system.gd")
 const DATA_UNITS := "res://data/units.json"
 const DATA_QUESTS := "res://data/quests.json"
 const DATA_SIEGE := "res://data/siege.json"
+const DATA_LOCATIONS := "res://data/locations.json"
 const DATA_LEAGUE := "res://data/league.json"
 const DATA_DUNGEON := "res://data/dungeon.json"
 const DATA_BATTLETHON := "res://data/battlethon.json"
@@ -601,6 +602,12 @@ func _writeback_quest(win: bool) -> Dictionary:
 	var gold := int(reward.get("gold", 0))
 	var kure := int(reward.get("kurestal", 0))
 	_grant(gold, kure)
+	if win:
+		# DLC：任务胜利累积南北张力（DLC 关闭时为 no-op）
+		var q := QuestSystem.get_quest(data, qid)
+		var qtype := String(q.get("quest_type", ""))
+		if not qtype.is_empty():
+			ContentDB.record_quest_tension(null, qtype, true)
 	return {
 		"gold": gold,
 		"kurestal": kure,
@@ -625,6 +632,10 @@ func _writeback_siege(win: bool) -> Dictionary:
 	if bool(r["captured"]):
 		# A4：围城攻占写共用领地事实源（世界地图/终局都读这里）；siege_points 继续作战绩记录
 		EGS.mark_location_liberated(SaveSystem.data, pid, "siege")
+		# DLC：占领领地累积南北张力（DLC 关闭时为 no-op）
+		var bloc := String((_json(DATA_LOCATIONS).get(pid, {}) as Dictionary).get("bloc", ""))
+		if not bloc.is_empty():
+			ContentDB.record_territory_tension(null, bloc)
 	SaveSystem.data["siege_points"] = points
 	return {"note": ("攻占 %s" % pid) if win else ("围攻 %s 失败（领地保留）" % pid)}
 

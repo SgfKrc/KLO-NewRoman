@@ -215,14 +215,16 @@ static func parse_status_string(text: String) -> Dictionary:
 	return out
 
 
-## 联赛显示名（含下一层），供 UI 用
-static func league_names(state: Dictionary, data: Dictionary) -> Dictionary:
-	var league: Dictionary = league_of(state, data)
-	var ids: Array = data.get("league_ids", [])
+## 联赛显示名（含下一层），供 UI 用。
+## dlc 非空（DLC 开启时由 ContentDB.get_dlc() 给）→ 层名取 Overlay（§4.2）；为空则与原版完全一致。
+static func league_names(state: Dictionary, data: Dictionary, dlc: Dictionary = {}) -> Dictionary:
+	var view: Dictionary = apply_dlc_overrides(data, dlc)
+	var league: Dictionary = league_of(state, view)
+	var ids: Array = view.get("league_ids", [])
 	var idx: int = int(state.get("league_index", 0))
 	var next_name := ""
 	if idx + 1 < ids.size():
-		next_name = String((data.get("leagues", {}) as Dictionary).get(ids[idx + 1], {}).get("display_name", ""))
+		next_name = String((view.get("leagues", {}) as Dictionary).get(ids[idx + 1], {}).get("display_name", ""))
 	return {
 		"name": String(league.get("display_name", "")),
 		"name_zh": String(league.get("display_name_zh", "")),
@@ -384,3 +386,90 @@ static func record_cells(state: Dictionary, data: Dictionary) -> Array:
 			mark = String(results[i]) if i < results.size() else "unknown"
 		cells.append({"index": i, "no": i + 1, "mark": mark})
 	return cells
+
+
+# ══════════════════════════════════════════════════════════════
+# DLC Overlay（docs/dlc-magna-germania.md §4.2 / §6.2）
+#
+# 原版 league.json 一个字节都不改：DLC 开启时由 ContentDB.get_dlc() 取覆盖层，
+# 这里把「层显示名 + 对手/将军名」合并进**内存副本**，原 JSON 与入参字典都不被就地修改。
+# dlc 为空（DLC 关闭）→ 原样返回入参，行为与 DLC 引入前完全一致（32 个既有测试不感知）。
+#
+# 只覆写显示名与名字，不碰数值：场次 3/5/5/7、晋级档位、league_award、评分公式
+# 全部沿用原版（§4.1 明确保留）。
+# ══════════════════════════════════════════════════════════════
+
+## 把 DLC overlay.league_overrides 合并到联赛数据，返回新字典（纯函数，不写盘）。
+## 合并范围：leagues[id].display_name / display_name_zh、
+##           leagues[id].generals[i].name（strength 等原字段保留，不编造数值）、
+##           leagues[id].standings.rivals[j].name（保证排名表与对阵卡同源）。
+static func apply_dlc_overrides(league_data: Dictionary, dlc: Dictionary) -> Dictionary:
+	if dlc.is_empty():
+		return league_data
+	var overrides = dlc.get("league_overrides", {})
+	if not (overrides is Dictionary) or (overrides as Dictionary).is_empty():
+		return league_data
+	var out: Dictionary = league_data.duplicate(true)
+	var leagues = out.get("leagues", {})
+	if not (leagues is Dictionary):
+		return out
+	for lid in (overrides as Dictionary).keys():
+		if String(lid).begins_with("_"):
+			continue  # 覆盖层里的 _note_zh / _confidence 说明字段
+		if not (leagues as Dictionary).has(lid):
+			continue
+		var ov = (overrides as Dictionary)[lid]
+		if not (ov is Dictionary):
+			continue
+		var league: Dictionary = (leagues as Dictionary)[lid]
+		if (ov as Dictionary).get("display_name", null) != null:
+			league["display_name"] = String((ov as Dictionary)["display_name"])
+		if (ov as Dictionary).get("display_name_zh", null) != null:
+			league["display_name_zh"] = String((ov as Dictionary)["display_name_zh"])
+		var opps: Array = (ov as Dictionary).get("opponents", [])
+		if opps.is_empty():
+			continue
+		# generals：按序覆写名字（对手数 = 本层场次，§4.2）
+		var gens: Array = league.get("generals", [])
+		for i in mini(opps.size(), gens.size()):
+			if gens[i] is Dictionary:
+				(gens[i] as Dictionary)["name"] = opponent_name_of(opps[i])
+		# standings.rivals：名字取 generals 前 3（否则排名表显示旧名、对阵卡显示 DLC 名）
+		var standings = league.get("standings", {})
+		if standings is Dictionary:
+			var rivals: Array = (standings as Dictionary).get("rivals", [])
+			for j in mini(3, mini(rivals.size(), opps.size())):
+				if rivals[j] is Dictionary:
+					(rivals[j] as Dictionary)["name"] = opponent_name_of(opps[j])
+	out["_dlc_overlay_applied"] = true
+	return out
+
+
+## 覆盖层对手条目 → 显示名。支持字符串与 {name / name_zh} 两种写法。
+static func opponent_name_of(entry: Variant) -> String:
+	if entry is Dictionary:
+		var d: Dictionary = entry as Dictionary
+		return String(d.get("name", d.get("name_zh", "")))
+	return String(entry)
+
+
+## 第 index 场（0 起）的将军/对手名；DLC 开启时取 Overlay（§4.2 七选帝侯代表等）。
+static func general_name(league_id: String, index: int, data: Dictionary, dlc: Dictionary = {}) -> String:
+	var view: Dictionary = apply_dlc_overrides(data, dlc)
+	var league: Dictionary = (view.get("leagues", {}) as Dictionary).get(league_id, {})
+	var gens: Array = league.get("generals", [])
+	if index < 0 or index >= gens.size() or not (gens[index] is Dictionary):
+		return ""
+	return String((gens[index] as Dictionary).get("name", ""))
+
+
+## 本层全部对手名（按场次顺序）；DLC 开启时是 Overlay 的代表名单。
+static func opponent_names(league_id: String, data: Dictionary, dlc: Dictionary = {}) -> Array:
+	var view: Dictionary = apply_dlc_overrides(data, dlc)
+	var league: Dictionary = (view.get("leagues", {}) as Dictionary).get(league_id, {})
+	var out: Array = []
+	for g in league.get("generals", []):
+		if g is Dictionary:
+			out.append(String((g as Dictionary).get("name", "")))
+	return out
+

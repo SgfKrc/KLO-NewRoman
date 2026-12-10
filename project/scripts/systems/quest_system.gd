@@ -17,6 +17,10 @@ extends RefCounted
 ##   - 声望阈值 reputationRequiredPoints：材料未导出 → reputation_tier() 要求显式传入 thresholds，
 ##     缺省时返回 null tier 并标记 threshold_missing=true
 ##   - 自由任务（非故事）的生成规则、Title/Description 文本
+##
+## DLC-1《魔幻神罗》（§5.3）：apply_dlc_quests() 把 dlc_magna_germania.json 的 quests_override
+## 叙事文案合并进内存副本（只覆写 title/description/faction_label），原版 quests.json 与其数值不动。
+## dlc 为空（DLC 关闭）时原样返回入参，行为与本文件引入 DLC 之前完全一致。
 
 const STATE_AVAILABLE := "available"
 const STATE_ACCEPTED := "accepted"
@@ -97,6 +101,103 @@ static func short_title(q: Dictionary, max_chars: int = 22) -> String:
 	if max_chars > 0 and t.length() > max_chars:
 		return t.substr(0, max_chars - 1) + "…"
 	return t
+
+
+# ────────────────────────────── DLC-1 叙事覆写（§5.3） ──────────────────────────────
+##
+## docs/dlc-magna-germania.md §5.3：四大势力 87 条任务叙事重构（原有数值不变）。
+## 数据：data/dlc_magna_germania.json 的 quests_override 段，经 ContentDB.get_dlc() 取生效视图
+##   （SaveSystem.data.dlc_enabled == "magna_germania" 时才非空）。
+## 约束：只覆写 title / description / faction_label（另补 title_en / arc_zh 供显示与校验）；
+##   难度、金币、圣晶、声望点、所需天数、敌军编成与 story_totals 全部沿用原版——
+##   本段代码没有任何改写这些字段的路径。
+## DLC 关闭（dlc 为空 / 无 quests_override）时**原样返回入参本身**（引用相等），行为与覆写前一致。
+
+## 是否有可合并的任务覆写段（dlc 为空或结构缺失时 false）
+static func has_dlc_quests(dlc: Dictionary) -> bool:
+	var ov = dlc.get("quests_override", {})
+	if not (ov is Dictionary):
+		return false
+	var texts = (ov as Dictionary).get("quests", {})
+	return texts is Dictionary and not (texts as Dictionary).is_empty()
+
+
+## 深拷贝 + 覆写文案；返回的字典带 _dlc_quests_applied / _dlc_quests_count 标记。
+## 只有同时存在于 quests.json 与覆写段的 qid 会被覆写（不缺任务、不多任务）。
+static func apply_dlc_quests(quests_data: Dictionary, dlc: Dictionary) -> Dictionary:
+	if quests_data.is_empty() or not has_dlc_quests(dlc):
+		return quests_data
+	var ov: Dictionary = dlc["quests_override"]
+	var texts: Dictionary = ov.get("quests", {})
+	var factions: Dictionary = ov.get("factions", {})
+	var out: Dictionary = quests_data.duplicate(true)
+	var quests: Dictionary = out.get("quests", {})
+	var applied := 0
+	for qid: String in texts.keys():
+		if qid.begins_with("_") or not quests.has(qid):
+			continue
+		var src = texts[qid]
+		if not (src is Dictionary):
+			continue
+		var q: Dictionary = quests[qid]
+		var title := String((src as Dictionary).get("title_zh", "")).strip_edges()
+		if not title.is_empty():
+			q["title"] = title
+			applied += 1
+		var desc := String((src as Dictionary).get("description_zh", "")).strip_edges()
+		if not desc.is_empty():
+			q["description"] = desc
+		q["title_en"] = String((src as Dictionary).get("title_en", ""))
+		q["faction_label"] = String((src as Dictionary).get("faction_label", ""))
+		q["arc_zh"] = String((src as Dictionary).get("arc_zh", ""))
+		if bool((src as Dictionary).get("inferred", false)):
+			q["dlc_inferred"] = true
+	out["quests"] = quests
+	# types：派系标签（皇家→帝国国教 / 黄金→新教教会 / 荣耀之刃→条顿骑士团 / 暗影→医院骑士团）
+	var types: Dictionary = out.get("types", {})
+	for tid: String in factions.keys():
+		if tid.begins_with("_") or not types.has(tid):
+			continue
+		var f = factions[tid]
+		if not (f is Dictionary):
+			continue
+		var label := String((f as Dictionary).get("label", "")).strip_edges()
+		if label.is_empty():
+			continue
+		var ty: Dictionary = types[tid]
+		ty["faction_label"] = label
+		ty["faction_label_zh"] = String((f as Dictionary).get("label_zh", label))
+		ty["faction_label_en"] = String((f as Dictionary).get("label_en", ""))
+		ty["faction_label_short"] = String((f as Dictionary).get("tab_en", ""))
+	out["types"] = types
+	out["_dlc_quests_applied"] = true
+	out["_dlc_quests_count"] = applied
+	return out
+
+
+## 派系标签：DLC 生效时用覆写标签（帝国国教 / 新教教会 / 条顿骑士团 / 医院骑士团），
+## 否则回落原版 types[*].label_zh（皇家 / 黄金 / 利刃 / 暗影）。
+static func faction_label(data: Dictionary, quest_type: String) -> String:
+	var t: Dictionary = (data.get("types", {}) as Dictionary).get(quest_type, {})
+	var label := String(t.get("faction_label", "")).strip_edges()
+	if not label.is_empty():
+		return label
+	return String(t.get("label_zh", quest_type))
+
+
+## 任务界面页签文本：DLC 生效时「帝国国教 CURIA」，否则原版页签（调用方给 fallback）。
+static func tab_label(data: Dictionary, quest_type: String, fallback: String) -> String:
+	var t: Dictionary = (data.get("types", {}) as Dictionary).get(quest_type, {})
+	var label := String(t.get("faction_label", "")).strip_edges()
+	if label.is_empty():
+		return fallback
+	var short := String(t.get("faction_label_short", "")).strip_edges()
+	return "%s %s" % [label, short] if not short.is_empty() else label
+
+
+## 单条任务的派系标签（DLC 未覆写该条 → 空串，界面自行回落）
+static func quest_faction_label(q: Dictionary) -> String:
+	return String(q.get("faction_label", "")).strip_edges()
 
 
 static func quest_state(state: Dictionary, quest_id: String) -> String:

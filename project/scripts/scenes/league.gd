@@ -10,6 +10,7 @@ extends Control
 ##
 ## 数据：res://data/league.json（4 层 × 4 档奖励 / 20 将军 / 评分公式 / 每层 standings）
 ##       + SaveSystem.data["league"]（场次、胜负、逐场记录 match_results）
+##       + DLC-1 Overlay（data/dlc_magna_germania.json 的 league_overrides；仅 dlc_enabled 命中时生效）
 ## 规则：scripts/systems/league_system.gd（纯逻辑，已单测）；评分/名次由胜负派生，不另存。
 ##
 ## 保留：_on_battle（真实战斗 → GameState.goto_battle_with，回场由 GameState 结算写存档）、
@@ -17,6 +18,7 @@ extends Control
 ## 文档：docs/league-ui.md。
 
 const LeagueSystem := preload("res://scripts/systems/league_system.gd")
+const DlcSystem := preload("res://scripts/systems/dlc_system.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
 const UpgradeFacilitySystem := preload("res://scripts/systems/upgrade_facility_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
@@ -54,6 +56,8 @@ const LEAGUE_ZH := {
 
 var _data: Dictionary = {}
 var _state: Dictionary = {}
+## DLC-1 覆盖层（未启用为空字典 → 所有显示保持原版）
+var _dlc: Dictionary = {}
 var _status: Label
 var _head: Panel
 var _page_root: Control
@@ -66,6 +70,9 @@ func _ready() -> void:
 	if _data.is_empty():
 		_show_fatal("缺少 res://data/league.json")
 		return
+	# DLC-1 Overlay：只读合并层显示名与对手名（DLC 关闭时 apply 原样返回，行为不变）
+	_dlc = _dlc_overlay()
+	_data = LeagueSystem.apply_dlc_overrides(_data, _dlc)
 	_state = _load_state()
 	_build_shell()
 	_consume_battle_result()
@@ -79,6 +86,27 @@ func _load_json(path: String) -> Dictionary:
 		return {}
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
+## 关闭 / 取不到（如单场景启动、测试环境）→ 返回空字典，界面保持原版。
+func _dlc_overlay() -> Dictionary:
+	var cdb := get_node_or_null("/root/ContentDB")
+	if cdb == null or not cdb.has_method("get_dlc"):
+		return {}
+	var dlc = cdb.get_dlc()
+	return dlc if dlc is Dictionary else {}
+
+
+## 层中文名：DLC 开启时优先用 Overlay（§4.2 帝国骑士圈 / 自由市与修会 / 帝国议会诸侯 / 七选帝侯角逐）。
+func _league_zh(lid: String, fallback: String = "") -> String:
+	if not _dlc.is_empty():
+		var lo = _dlc.get("league_overrides", {})
+		if lo is Dictionary and (lo as Dictionary).has(lid):
+			var ov = (lo as Dictionary)[lid]
+			if ov is Dictionary and (ov as Dictionary).get("display_name_zh", null) != null:
+				return String((ov as Dictionary)["display_name_zh"])
+	return String(LEAGUE_ZH.get(lid, fallback))
 
 
 func _load_state() -> Dictionary:
@@ -225,7 +253,7 @@ func _update_header() -> void:
 		return
 	var league := _league()
 	sub.text = "%s · %s · 第 %d / %d 场" % [
-		String(LEAGUE_ZH.get(String(_state["league_id"]), String(league.get("display_name_zh", "")))),
+		_league_zh(String(_state["league_id"]), String(league.get("display_name_zh", ""))),
 		String(league.get("display_name", "")),
 		int(_state.get("current_match", 0)), int(_state.get("total_match", 0)),
 	]
@@ -261,7 +289,7 @@ func _build_window() -> void:
 	var lid := String(_state.get("league_id", "village"))
 	var league := _league()
 	var win_label := UI.label(_page_root, "%s · %s" % [
-		String(LEAGUE_ZH.get(lid, "联赛")), String(league.get("display_name", ""))],
+		_league_zh(lid, "联赛"), String(league.get("display_name", ""))],
 		Vector2(WIN_TITLE.position.x + 18, WIN_TITLE.position.y + 2),
 		600.0, 17, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	win_label.name = "WindowTitle"
@@ -844,14 +872,86 @@ func _finish(rank: int) -> void:
 		return
 	_state = r["state"]
 	_grant(int(r["reward"]["gold"]), int(r["reward"]["kurestal"]))
+	# DLC-1 §4.3：T3（king）第 1 名 = 最终胜利 → 按 imperial_tension 判定加冕决战 Boss。
+	# DLC 关闭时 _dlc 为空 → 这里什么都不做，原版结算行为完全不变。
+	var climax_note := _resolve_climax_if_champion(int(r["rank"]))
 	_save()
 	_page = "match"
 	_render_page()
 	var unlocked := _fire_achievements()
 	var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)
-	_set_status("赛季结算：第 %d 名 → %s，奖励 %d 金 / %d Kurestal%s" % [
+	_set_status("赛季结算：第 %d 名 → %s，奖励 %d 金 / %d Kurestal%s%s" % [
 		int(r["rank"]), "晋级 " + String(r["next_league_id"]) if bool(r["promoted"]) else "留在本层重打",
-		int(r["reward"]["gold"]), int(r["reward"]["kurestal"]), ach_note])
+		int(r["reward"]["gold"]), int(r["reward"]["kurestal"]), ach_note, climax_note])
+
+
+# ══════════════════════════════════════════════════════════════
+# DLC-1 加冕决战 Boss 判定（docs/dlc-magna-germania.md §4.3 / §4.1 Final）
+#
+# 触发：第 4 层「七选帝侯角逐」（league_ids 最后一层，原版 king）第 1 名 —— 即原版「击败国王」
+#       那一步。判定结果写进 SaveSystem.data["climax"]（由 end_game / 终幕读）。
+# 规则：张力 < 0（偏南）→ 北方勃兰登堡为 Boss；> 0（偏北）→ 南方巴伐利亚为 Boss；
+#       == 0 → 设计稿未定，默认回落 south_boss（巴伐利亚）并标 TODO（不随机，保证可测）。
+# DLC 关闭：_dlc 为空 → resolve_climax_boss 返回 ""、climax_boss() 返回 ""，存档不新增键。
+# ══════════════════════════════════════════════════════════════
+
+## 是否处于最终层（league_ids 的最后一层，原版 king）。
+func _is_final_league() -> bool:
+	var ids: Array = _data.get("league_ids", [])
+	if ids.is_empty():
+		return false
+	return String(_state.get("league_id", "")) == String(ids[ids.size() - 1])
+
+
+## 裁决加冕决战 Boss 并写进存档（只写内存，落盘由调用方 _save() 负责）。
+## tension 省略（null）→ 用当前存档 imperial_tension；显式给值时用该值（测试 / 调试用）。
+## 返回 Boss 的选帝侯 id（bavaria / brandenburg）；DLC 关闭或数据缺失 → ""。
+func resolve_climax_boss(tension: Variant = null) -> String:
+	if _dlc.is_empty():
+		return ""
+	var t := int(tension) if tension != null else DlcSystem.tension_of(SaveSystem.data, _dlc)
+	var decision := DlcSystem.climax_decision(_dlc, t)
+	var boss := String(decision.get("boss", ""))
+	if boss.is_empty():
+		return ""
+	SaveSystem.data[DlcSystem.CLIMAX_KEY] = {
+		"boss": boss,
+		"name": String(decision.get("name", "")),
+		"tension": t,
+		"side": String(decision.get("side", "")),
+		"rule": String(decision.get("rule", "")),
+		"todo": String(decision.get("todo", "")),
+		"resolved": true,
+	}
+	return boss
+
+
+## 已判定的加冕决战 Boss（供 end_game / 终幕读取）；未判定时按当前张力现算（不写盘）。
+## DLC 关闭 → ""（原版无加冕决战）。
+func climax_boss() -> String:
+	var saved = SaveSystem.data.get(DlcSystem.CLIMAX_KEY, null)
+	if saved is Dictionary:
+		var boss := String((saved as Dictionary).get("boss", ""))
+		if not boss.is_empty():
+			return boss
+	if _dlc.is_empty():
+		return ""
+	return DlcSystem.climax_boss(_dlc, DlcSystem.tension_of(SaveSystem.data, _dlc))
+
+
+## 最终胜利（T3 第 1 名）时做一次 Boss 判定，返回给状态栏的说明串；其它结果返回 ""。
+func _resolve_climax_if_champion(rank: int) -> String:
+	if rank != 1 or _dlc.is_empty() or not _is_final_league():
+		return ""
+	var boss := resolve_climax_boss()
+	if boss.is_empty():
+		return ""
+	var raw = SaveSystem.data.get(DlcSystem.CLIMAX_KEY, {})
+	var saved: Dictionary = raw if raw is Dictionary else {}
+	var dec := DlcSystem.climax_decision(_dlc, int(saved.get("tension", 0)))
+	return "　加冕决战 Boss：%s（%s，帝国张力 %+d）%s" % [
+		String(dec.get("name", boss)), boss, int(dec.get("tension", 0)),
+		"　TODO：张力为 0 的裁决规则未定" if not String(dec.get("todo", "")).is_empty() else ""]
 
 
 ## 成就事件钩子（AddAchievementCount 语义）：夺冠（最终名次第 1）→ league_won{league, no_loss}。

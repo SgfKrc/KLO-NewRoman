@@ -4,6 +4,10 @@ extends Control
 ## 规则：scripts/systems/quest_system.gd（纯逻辑，已单测）
 ## 缺口：声望阈值（BaseQuest.reputationRequiredPoints）未导出 → 界面显示「未定」而不是编造。
 ##
+## DLC-1《魔幻神罗》（§5.3）：dlc_enabled == "magna_germania" 时，_data 先与 ContentDB.get_dlc()
+## 的 quests_override 文案合并（只换 title/description/faction_label），页签与派系行改显示
+## 帝国国教 / 新教教会 / 条顿骑士团 / 医院骑士团；DLC 关闭时所有显示与原版逐字一致。
+##
 ## 视觉（第二轮还原）：森林副本场景做背景 → 顶部标题条 + 四个派系徽章页签（QuestAtlas 徽章）
 ## → 派系进度/声望行 → 原版表头条带 → 任务卡片（难度/奖励/天数/敌军/状态）→ 底部状态条。
 ## 布局对照见 docs/ui-restore.md；回调、数据读取与上一版完全一致。
@@ -43,9 +47,26 @@ func _ready() -> void:
 	if _data.is_empty():
 		_show_fatal("缺少 res://data/quests.json")
 		return
+	# DLC-1 Overlay：四大势力叙事覆写（§5.3）。DLC 关闭时 apply_dlc_quests 原样返回，行为不变。
+	_data = QuestSystem.apply_dlc_quests(_data, _dlc_overlay())
 	_state = _load_state()
 	_build_ui()
 	_refresh()
+
+
+## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
+## 未启用 / ContentDB 未就绪 → 空字典（界面全部走原版）。
+func _dlc_overlay() -> Dictionary:
+	var cdb := get_node_or_null("/root/ContentDB")
+	if cdb == null or not cdb.has_method("get_dlc"):
+		return {}
+	var dlc = cdb.get_dlc()
+	return dlc if dlc is Dictionary else {}
+
+
+## 页签文本：DLC 生效时用势力标签（帝国国教 CURIA / 新教教会 EVANGEL …），否则原版页签。
+func _tab_text(t: String) -> String:
+	return QuestSystem.tab_label(_data, t, String(TAB_NAMES.get(t, t)))
 
 
 func _load_json(path: String) -> Dictionary:
@@ -105,7 +126,8 @@ func _build_ui() -> void:
 	add_child(tabs)
 	for t: String in TAB_NAMES.keys():
 		var b := Button.new()
-		b.text = String(TAB_NAMES[t])
+		b.text = _tab_text(t)
+		b.name = "Tab_%s" % t
 		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(291, 52)
 		b.size = Vector2(291, 52)
@@ -178,9 +200,14 @@ func _refresh() -> void:
 	var rep: Dictionary = _state["reputation"][_type]
 	var total: int = int(_data["story_totals"][_type])
 	var done: int = int(_state["total_story"][_type])
-	var faction: String = String(_data["types"][_type]["faction"])
+	var types: Dictionary = _data.get("types", {})
+	var type_info: Dictionary = types.get(_type, {})
+	var faction: String = String(type_info.get("faction", ""))
+	# DLC 生效时括号内换成四大势力的英文阵营名（帝国国教 → IMPERIAL CATHOLIC CURIA）
+	var dlc_en: String = String(type_info.get("faction_label_en", "")).strip_edges()
+	var faction_show := dlc_en if not dlc_en.is_empty() else faction
 	_header.text = "%s（%s）　故事任务 %d / %d　声望 %s · %d 点（阈值未导出）" % [
-		TAB_NAMES[_type], faction, done, total,
+		_tab_text(_type), faction_show, done, total,
 		_rep_name(int(rep["tier"])), int(rep["points"]),
 	]
 	_header.add_theme_color_override("font_color", TAB_TINT.get(_type, COLOR_GOLD))
@@ -216,6 +243,7 @@ func _make_row(q: Dictionary, index: int) -> Control:
 	var tint: Color = TAB_TINT.get(_type, COLOR_GOLD)
 
 	var panel := Panel.new()
+	panel.name = "QuestRow%d" % index
 	panel.custom_minimum_size = Vector2(0, 32)
 	panel.add_theme_stylebox_override("panel",
 		UI.nine_box(UI.UI_PLATE, 5,
@@ -231,11 +259,18 @@ func _make_row(q: Dictionary, index: int) -> Control:
 	var has_text := QuestSystem.has_text(q)
 	var name_l := UI.label(box, title, Vector2(42, 3), 200.0, 16,
 		Color(1, 0.97, 0.9) if has_text else Color(0.72, 0.68, 0.82), HORIZONTAL_ALIGNMENT_LEFT, 3)
+	name_l.name = "Title"
 	name_l.size = Vector2(200, 24)
 	name_l.z_index = 3
 	# 完整标题 / 描述 / qid 放 tooltip（悬停可读，不占列表宽度）
-	name_l.tooltip_text = "%s\n\n%s\n\nid: %s" % [
-		QuestSystem.quest_title(q), QuestSystem.quest_description(q), qid]
+	# DLC 生效时补一行「派系标签 · 叙事线」，关闭时该行为空、tooltip 与覆写前一致
+	var dlc_tag := ""
+	var flabel := QuestSystem.quest_faction_label(q)
+	if not flabel.is_empty():
+		var arc := String(q.get("arc_zh", "")).strip_edges()
+		dlc_tag = "\n\n%s（%s）" % [flabel, arc] if not arc.is_empty() else "\n\n%s" % flabel
+	name_l.tooltip_text = "%s\n\n%s%s\n\nid: %s" % [
+		QuestSystem.quest_title(q), QuestSystem.quest_description(q), dlc_tag, qid]
 	panel.tooltip_text = name_l.tooltip_text
 	# 点卡片 → 状态栏显示描述（描述较长，列表里放不下）
 	panel.gui_input.connect(func(ev: InputEvent) -> void:
@@ -353,6 +388,10 @@ func _quick_resolve(won: bool) -> void:
 		if won:
 			SaveSystem.data["gold"] = int(SaveSystem.data.get("gold", 0)) + int(r["reward"]["gold"])
 			SaveSystem.data["kurestal"] = int(SaveSystem.data.get("kurestal", 0)) + int(r["reward"]["kurestal"])
+			# DLC：任务胜利累积南北张力（DLC 关闭时为 no-op）
+			var qtype := String(QuestSystem.get_quest(_data, qid).get("quest_type", ""))
+			if not qtype.is_empty():
+				ContentDB.record_quest_tension(null, qtype, true)
 		_save()
 		var ach_note := _fire_achievements(qid, won)
 		_refresh()

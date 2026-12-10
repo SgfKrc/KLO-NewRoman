@@ -200,6 +200,11 @@ func _default_data() -> Dictionary:
 		"quests": {},         # quest_id -> {state, progress}
 		"achievements": {},   # achievement_id -> bool
 		"settings": {},       # {"bgm": bool, "sfx": bool}
+		# DLC-1 Overlay 开关（docs/dlc-magna-germania.md §6.2）：
+		#   ""               = 原版（默认，行为与 DLC 引入前完全一致）
+		#   "magna_germania" = 《魔幻神罗》覆盖层生效（ContentDB.load_dlc 按此键装载）
+		# 主菜单 / 设置里的切换入口由后续 agent 接；旧档缺此键时按 "" 处理（读侧兜底）。
+		"dlc_enabled": "",
 	}
 
 

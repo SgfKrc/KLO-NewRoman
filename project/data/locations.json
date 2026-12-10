@@ -10,9 +10,13 @@
       "raw/apk/unpacked/PlayerPrefs.decoded.txt TKLEventsManagerSave0（13 个领地运行时状态）",
       "docs/il2cpp-spec.md（BattleType Siege=2、TklEventData、SiegeData）"
     ],
-    "confidence_levels": {"high": "源码字面量直读", "medium": "字段语义推断", "low": "仅间接线索", "todo": "材料中无"}
+    "confidence_levels": {
+      "high": "源码字面量直读",
+      "medium": "字段语义推断",
+      "low": "仅间接线索",
+      "todo": "材料中无"
+    }
   },
-
   "location_type_enum": {
     "VILLAGE": 0,
     "TOWN": 1,
@@ -24,14 +28,23 @@
       "CITY": "§_-6R§.CITY = 2",
       "CAPITAL": "§_-6R§.CAPITAL = 3"
     },
-    "display_names_zh": ["乡镇", "城市", "城市", "城堡"],
+    "display_names_zh": [
+      "乡镇",
+      "城市",
+      "城市",
+      "城堡"
+    ],
     "display_names_source": "§_-6R§.§_-MU§ = [\"乡镇\",\"城市\",\"城市\",\"城堡\"]",
     "display_names_note": "索引 1 与 2 的中文都写作『城市』，原文如此；对应 TOWN / CITY，建议 Godot 侧区分显示为「城镇」「城市」并在 text_zh 里覆盖",
     "_confidence": "high"
   },
-
   "price_table": {
-    "values": [100, 300, 600, 1500],
+    "values": [
+      100,
+      300,
+      600,
+      1500
+    ],
     "index_by": "siegeType（0=VILLAGE, 1=TOWN, 2=CITY, 3=CAPITAL）",
     "symbol": "§_-6R§.§_-AZ§",
     "raw": "this.§_-AZ§ = new Array(100,300,600,1500);",
@@ -39,7 +52,6 @@
     "_confidence": "high",
     "semantics_zh": "每条领地的基础围城/占领价，实际费用见 siege_cost_formula"
   },
-
   "siege_cost_formula": {
     "formula": "siegeCost(type) = Σ_over_selected_units(tier*10 + level*level*100) + price_table[type]",
     "detail": {
@@ -50,22 +62,43 @@
     "_source": "§_-6R§.as:702-780（_loc6_=tier, _loc7_=level；§§push(_loc6_*10) + §§push(_loc7_*_loc7_*100)）",
     "_confidence": "high",
     "example_zh": "带 1 个 T2 Lv3 单位打村庄 = (2*10 + 9*100) + 100 = 1020",
-    "_todo": ["param1 是否就是 siegeType（推测是）", "费用支付货币（Gold？Kurestal？）"]
+    "_todo": [
+      "param1 是否就是 siegeType（推测是）",
+      "费用支付货币（Gold？Kurestal？）"
+    ]
   },
-
   "siege_aux_arrays": {
     "_meta": {
       "purpose": "§_-6R§ 里另两个按 siegeType 索引的数组，用于 §_-K0§ / §_-FK§ 两个函数，受 BattleHQ 设施等级影响（>=2 时 ×1.2）。",
       "confidence": "值 high / 语义 low"
     },
-    "§_-6J§": {"values": [500, 1000, 2000, 5000], "used_by": "§_-K0§", "rule": "if (gameData.d_upgrade_fac_BattleHQ.FacLevel < 2) return arr[type]; else return int(arr[type] * 1.2)"},
-    "§_-ZA§": {"values": [0, 5, 10, 20], "used_by": "§_-FK§", "rule": "if (FacLevel >= 2) return int(arr[type]*1.2); else return arr[type]"},
+    "§_-6J§": {
+      "values": [
+        500,
+        1000,
+        2000,
+        5000
+      ],
+      "used_by": "§_-K0§",
+      "rule": "if (gameData.d_upgrade_fac_BattleHQ.FacLevel < 2) return arr[type]; else return int(arr[type] * 1.2)"
+    },
+    "§_-ZA§": {
+      "values": [
+        0,
+        5,
+        10,
+        20
+      ],
+      "used_by": "§_-FK§",
+      "rule": "if (FacLevel >= 2) return int(arr[type]*1.2); else return arr[type]"
+    },
     "hypothesis_zh": "§_-6J§ 量级（500-5000）像敌方总战力或围城所需兵力；§_-ZA§ 量级（0-20）像天数或额外奖励。语义未确认",
     "_source": "§_-6R§.as:428-550, 1116-1125",
     "_confidence": "low",
-    "_todo": ["确认这两个数组的语义（需追 §_-K0§/§_-FK§ 的调用方）"]
+    "_todo": [
+      "确认这两个数组的语义（需追 §_-K0§/§_-FK§ 的调用方）"
+    ]
   },
-
   "village_01": {
     "id": "village_01",
     "name": "Hilltown 乡",
@@ -73,18 +106,31 @@
     "type": "VILLAGE",
     "type_id": 0,
     "index": 0,
-    "enemy": [3, 2, 25, "围城"],
+    "enemy": [
+      3,
+      2,
+      25,
+      "围城"
+    ],
     "difficulty": 1,
     "required_days": 3,
     "base_price": 100,
     "unlock_condition": "TODO",
-    "yield": {"gold": 400, "kurestal": 2, "training_point": 1,
+    "yield": {
+      "gold": 400,
+      "kurestal": 2,
+      "training_point": 1,
       "_source": "原版实拍 tmp/shots/orig/ingame_siege.png：HILLTOWN 月收益 +400 金 / +2 / +1",
       "_confidence": "inferred-medium（单一实拍来源；原版产出表未导出）",
-      "_inferred": true},
+      "_inferred": true
+    },
     "_source": "§_-6R§.as:227-232 _VillageObj01",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "enemy 数组语义"]
+    "_todo": [
+      "unlock_condition",
+      "enemy 数组语义"
+    ],
+    "bloc": "free"
   },
   "village_02": {
     "id": "village_02",
@@ -93,7 +139,12 @@
     "type": "VILLAGE",
     "type_id": 0,
     "index": 1,
-    "enemy": [3, 3, 30, "围城"],
+    "enemy": [
+      3,
+      3,
+      30,
+      "围城"
+    ],
     "difficulty": 2,
     "required_days": 3,
     "base_price": 100,
@@ -101,7 +152,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:233-238 _VillageObj02",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "north"
   },
   "village_03": {
     "id": "village_03",
@@ -110,7 +165,12 @@
     "type": "VILLAGE",
     "type_id": 0,
     "index": 2,
-    "enemy": [5, 4, 40, "围城"],
+    "enemy": [
+      5,
+      4,
+      40,
+      "围城"
+    ],
     "difficulty": 3,
     "required_days": 3,
     "base_price": 100,
@@ -118,7 +178,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:239-244 _VillageObj03",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "south"
   },
   "village_04": {
     "id": "village_04",
@@ -127,7 +191,12 @@
     "type": "VILLAGE",
     "type_id": 0,
     "index": 3,
-    "enemy": [5, 4, 45, "围城"],
+    "enemy": [
+      5,
+      4,
+      45,
+      "围城"
+    ],
     "difficulty": 3,
     "required_days": 3,
     "base_price": 100,
@@ -135,7 +204,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:245-250 _VillageObj04",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "south"
   },
   "village_05": {
     "id": "village_05",
@@ -144,7 +217,12 @@
     "type": "VILLAGE",
     "type_id": 0,
     "index": 4,
-    "enemy": [5, 1, 59, "围城"],
+    "enemy": [
+      5,
+      1,
+      59,
+      "围城"
+    ],
     "difficulty": 4,
     "required_days": 3,
     "base_price": 100,
@@ -152,7 +230,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:251-257 _VillageObj05",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "north"
   },
   "village_06": {
     "id": "village_06",
@@ -161,7 +243,12 @@
     "type": "VILLAGE",
     "type_id": 0,
     "index": 5,
-    "enemy": [5, 0, 70, "围城"],
+    "enemy": [
+      5,
+      0,
+      70,
+      "围城"
+    ],
     "difficulty": 4,
     "required_days": 3,
     "base_price": 100,
@@ -169,9 +256,12 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:258-264 _VillageObj06",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "south"
   },
-
   "town_01": {
     "id": "town_01",
     "name": "Hollorim",
@@ -179,7 +269,12 @@
     "type": "TOWN",
     "type_id": 1,
     "index": 0,
-    "enemy": [4, 4, 40, "围城"],
+    "enemy": [
+      4,
+      4,
+      40,
+      "围城"
+    ],
     "difficulty": 3,
     "required_days": 3,
     "base_price": 300,
@@ -187,7 +282,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:296-301 _TownObj01",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "free"
   },
   "town_02": {
     "id": "town_02",
@@ -196,7 +295,12 @@
     "type": "TOWN",
     "type_id": 1,
     "index": 1,
-    "enemy": [5, 3, 59, "围城"],
+    "enemy": [
+      5,
+      3,
+      59,
+      "围城"
+    ],
     "difficulty": 4,
     "required_days": 3,
     "base_price": 300,
@@ -204,7 +308,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:302-307 _TownObj02",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "south"
   },
   "town_03": {
     "id": "town_03",
@@ -213,7 +321,12 @@
     "type": "TOWN",
     "type_id": 1,
     "index": 2,
-    "enemy": [5, 4, 90, "围城"],
+    "enemy": [
+      5,
+      4,
+      90,
+      "围城"
+    ],
     "difficulty": 5,
     "required_days": 3,
     "base_price": 300,
@@ -221,7 +334,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:272-278 _TownObj03",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "north"
   },
   "town_04": {
     "id": "town_04",
@@ -230,7 +347,12 @@
     "type": "TOWN",
     "type_id": 1,
     "index": 3,
-    "enemy": [5, 0, 110, "围城"],
+    "enemy": [
+      5,
+      0,
+      110,
+      "围城"
+    ],
     "difficulty": 5,
     "required_days": 3,
     "base_price": 300,
@@ -238,9 +360,12 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:279-285 _TownObj04",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "north"
   },
-
   "city_01": {
     "id": "city_01",
     "name": "Lundene",
@@ -248,7 +373,12 @@
     "type": "CITY",
     "type_id": 2,
     "index": 0,
-    "enemy": [5, 4, 100, "围城"],
+    "enemy": [
+      5,
+      4,
+      100,
+      "围城"
+    ],
     "difficulty": 5,
     "required_days": 5,
     "base_price": 600,
@@ -256,7 +386,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:314-320 _CityObj01",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "north"
   },
   "city_02": {
     "id": "city_02",
@@ -265,7 +399,12 @@
     "type": "CITY",
     "type_id": 2,
     "index": 1,
-    "enemy": [5, 5, 125, "围城"],
+    "enemy": [
+      5,
+      5,
+      125,
+      "围城"
+    ],
     "difficulty": 5,
     "required_days": 5,
     "base_price": 600,
@@ -273,7 +412,11 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:321-327 _CityObj02",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "south"
   },
   "city_03": {
     "id": "city_03",
@@ -282,7 +425,12 @@
     "type": "CITY",
     "type_id": 2,
     "index": 2,
-    "enemy": [5, 2, 130, "围城"],
+    "enemy": [
+      5,
+      2,
+      130,
+      "围城"
+    ],
     "difficulty": 5,
     "required_days": 5,
     "base_price": 600,
@@ -290,9 +438,12 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:328-333 _CityObj03",
     "_confidence": "high",
-    "_todo": ["unlock_condition", "yield"]
+    "_todo": [
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "north"
   },
-
   "capital_01": {
     "id": "capital_01",
     "name": "Caldemount",
@@ -300,7 +451,12 @@
     "type": "CAPITAL",
     "type_id": 3,
     "index": 0,
-    "enemy": [5, 1, 150, "围城"],
+    "enemy": [
+      5,
+      1,
+      150,
+      "围城"
+    ],
     "difficulty": 5,
     "required_days": 6,
     "base_price": 1500,
@@ -308,25 +464,68 @@
     "yield": "TODO",
     "_source": "§_-6R§.as:336-341 §_-Wm§",
     "_confidence": "high",
-    "_todo": ["首都占领后的胜利条件（是否等于 King's League 达成）", "unlock_condition", "yield"]
+    "_todo": [
+      "首都占领后的胜利条件（是否等于 King's League 达成）",
+      "unlock_condition",
+      "yield"
+    ],
+    "bloc": "south"
   },
-
   "enemy_field_semantics": {
     "_meta": {
       "purpose": "领地对象里的 Enemy 数组 [int, int, int, \"围城\"] 语义",
       "confidence": "todo"
     },
     "positions": {
-      "0": {"observed": [3, 4, 5], "guess": "敌方单位数量或波次"},
-      "1": {"observed": [0, 1, 2, 3, 4, 5], "guess": "敌方阵型 ID 或职业类型（0-5 与 UnitGenerator 阵型池编号范围相符）"},
-      "2": {"observed": [25, 30, 40, 45, 59, 70, 90, 100, 110, 125, 130, 150], "guess": "敌方总战力 iStats（与 UnitGenerator.GenerateUnits* 的 iStats 参数对应）"},
-      "3": {"observed": ["围城"], "guess": "战斗类型标签（BattleType.Siege = 2）"}
+      "0": {
+        "observed": [
+          3,
+          4,
+          5
+        ],
+        "guess": "敌方单位数量或波次"
+      },
+      "1": {
+        "observed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "guess": "敌方阵型 ID 或职业类型（0-5 与 UnitGenerator 阵型池编号范围相符）"
+      },
+      "2": {
+        "observed": [
+          25,
+          30,
+          40,
+          45,
+          59,
+          70,
+          90,
+          100,
+          110,
+          125,
+          130,
+          150
+        ],
+        "guess": "敌方总战力 iStats（与 UnitGenerator.GenerateUnits* 的 iStats 参数对应）"
+      },
+      "3": {
+        "observed": [
+          "围城"
+        ],
+        "guess": "战斗类型标签（BattleType.Siege = 2）"
+      }
     },
     "_source": "§_-6R§ 14 个领地对象的 Enemy 字段",
     "_confidence": "low",
-    "_todo": ["三个 int 的确切含义（需对照 UnitGenerator.GenerateUnitsEvent 的参数）"]
+    "_todo": [
+      "三个 int 的确切含义（需对照 UnitGenerator.GenerateUnitsEvent 的参数）"
+    ]
   },
-
   "adjacency_layout": {
     "_meta": {
       "purpose": "§_-6R§ 里四个邻接/汉堡图数组，描述每类领地在世界地图上的连接关系：{no: ?, s: 类型, u: 该类型内的索引}",
@@ -335,37 +534,99 @@
     "village_links": {
       "symbol": "§_-Bd§",
       "value": [
-        {"no": 0, "s": "VILLAGE", "u": 1},
-        {"no": 1, "s": "TOWN", "u": 0},
-        {"no": 2, "s": "TOWN", "u": 1}
+        {
+          "no": 0,
+          "s": "VILLAGE",
+          "u": 1
+        },
+        {
+          "no": 1,
+          "s": "TOWN",
+          "u": 0
+        },
+        {
+          "no": 2,
+          "s": "TOWN",
+          "u": 1
+        }
       ]
     },
     "town_links": {
       "symbol": "§_-07§",
       "value": [
-        {"no": 0, "s": "VILLAGE", "u": 2},
-        {"no": 0, "s": "VILLAGE", "u": 3},
-        {"no": 1, "s": "VILLAGE", "u": 5},
-        {"no": 1, "s": "VILLAGE", "u": 4},
-        {"no": 1, "s": "TOWN", "u": 2},
-        {"no": 1, "s": "CITY", "u": 0},
-        {"no": 2, "s": "TOWN", "u": 3}
+        {
+          "no": 0,
+          "s": "VILLAGE",
+          "u": 2
+        },
+        {
+          "no": 0,
+          "s": "VILLAGE",
+          "u": 3
+        },
+        {
+          "no": 1,
+          "s": "VILLAGE",
+          "u": 5
+        },
+        {
+          "no": 1,
+          "s": "VILLAGE",
+          "u": 4
+        },
+        {
+          "no": 1,
+          "s": "TOWN",
+          "u": 2
+        },
+        {
+          "no": 1,
+          "s": "CITY",
+          "u": 0
+        },
+        {
+          "no": 2,
+          "s": "TOWN",
+          "u": 3
+        }
       ]
     },
     "city_links": {
       "symbol": "§_-58§",
       "value": [
-        {"no": 0, "s": "CITY", "u": 1},
-        {"no": 1, "s": "CITY", "u": 2}
+        {
+          "no": 0,
+          "s": "CITY",
+          "u": 1
+        },
+        {
+          "no": 1,
+          "s": "CITY",
+          "u": 2
+        }
       ]
     },
-    "capital_links": {"symbol": "§_-UX§", "value": []},
-    "all": {"symbol": "§_-AE§", "value": ["§_-Bd§", "§_-07§", "§_-58§", "§_-UX§"]},
+    "capital_links": {
+      "symbol": "§_-UX§",
+      "value": []
+    },
+    "all": {
+      "symbol": "§_-AE§",
+      "value": [
+        "§_-Bd§",
+        "§_-07§",
+        "§_-58§",
+        "§_-UX§"
+      ]
+    },
     "_source": "§_-6R§.as:169-215",
     "_confidence": "medium",
-    "_todo": ["no 字段语义（可能是层级/解锁阶段 0-2）", "连接方向是否有向", "与地图坐标的关系"]
+    "_todo": [
+      "no 字段语义（可能是层级/解锁阶段 0-2）",
+      "连接方向是否有向",
+      "与地图坐标的关系"
+    ]
   },
-
   "runtime_state_save": {
     "_meta": {
       "purpose": "PlayerPrefs 里 13 个领地的运行时状态（TKLEventsManagerSave0），与上面 14 个静态定义差 1",
@@ -375,9 +636,31 @@
     "format": "领地英文名,STATE,int,int,int; 逐个分号分隔",
     "raw_sample": "Hollorim,UNAVAILABLE,0,-1,0;Luogh Village,UNAVAILABLE,0,-1,0;Aldor,UNAVAILABLE,0,-1,0;Cheviot,UNAVAILABLE,0,-1,0;Jemsworth,UNAVAILABLE,0,-1,0;Lundene,UNAVAILABLE,0,-1,0;Kettsford Village,UNAVAILABLE,0,-1,0;Bartarium,UNAVAILABLE,0,-1,0;Gladery,UNAVAILABLE,0,-1,0;Drogus,UNAVAILABLE,0,-1,0;Tevmont,UNAVAILABLE,0,-1,0;Jainesmire,UNAVAILABLE,0,-1,0;Hilltown Hamlet,UNAVAILABLE,0,-1,0;",
     "entries_in_sample": 13,
-    "names_in_save": ["Hollorim", "Luogh Village", "Aldor", "Cheviot", "Jemsworth", "Lundene", "Kettsford Village", "Bartarium", "Gladery", "Drogus", "Tevmont", "Jainesmire", "Hilltown Hamlet"],
-    "missing_from_save": ["Caldemount（首都）"],
-    "fields_guess": ["领地名", "状态（UNAVAILABLE/…）", "?", "?-1", "?"],
+    "names_in_save": [
+      "Hollorim",
+      "Luogh Village",
+      "Aldor",
+      "Cheviot",
+      "Jemsworth",
+      "Lundene",
+      "Kettsford Village",
+      "Bartarium",
+      "Gladery",
+      "Drogus",
+      "Tevmont",
+      "Jainesmire",
+      "Hilltown Hamlet"
+    ],
+    "missing_from_save": [
+      "Caldemount（首都）"
+    ],
+    "fields_guess": [
+      "领地名",
+      "状态（UNAVAILABLE/…）",
+      "?",
+      "?-1",
+      "?"
+    ],
     "_source": "PlayerPrefs.decoded.txt TKLEventsManagerSave0；docs/il2cpp-spec.md TklEventData(eventName/state/siegeDuration/enemySiegeAverageStats/defendBuildingCount)",
     "_confidence": "medium",
     "_todo": [
@@ -387,9 +670,11 @@
       "name_clean 映射：'Hilltown Hamlet' ↔ 'Hilltown 乡'，'Luogh Village' ↔ 'Luogh 村'，'Kettsford Village' ↔ 'Kettsford 村'"
     ]
   },
-
   "siege_point_object": {
-    "_meta": {"purpose": "§_-Qg§ 围城点运行时对象（地图节点用）", "confidence": "high"},
+    "_meta": {
+      "purpose": "§_-Qg§ 围城点运行时对象（地图节点用）",
+      "confidence": "high"
+    },
     "fields": {
       "dotMC": "MovieClip（地图上的点）",
       "siegeType": "int = 0（领地类型）",
@@ -403,16 +688,22 @@
     },
     "_source": "§_-RR§/§_-Qg§.as",
     "_confidence": "high",
-    "_todo": ["siegeState 的取值含义（UNAVAILABLE / UNDER_SIEGE / …）"]
+    "_todo": [
+      "siegeState 的取值含义（UNAVAILABLE / UNDER_SIEGE / …）"
+    ]
   },
-
   "map_phase": {
-    "_meta": {"purpose": "地图阶段（§_-6R§._currentMapPhase）", "confidence": "todo"},
+    "_meta": {
+      "purpose": "地图阶段（§_-6R§._currentMapPhase）",
+      "confidence": "todo"
+    },
     "field": "_currentMapPhase:uint = 0",
     "getter": "returnMapPhase() : uint",
     "known_values": "TODO（未见赋值点，可能由 C# 侧写入）",
     "_source": "§_-6R§.as:562-566",
     "_confidence": "todo",
-    "_todo": ["地图阶段的取值与推进条件（120 天赛季的分段？）"]
+    "_todo": [
+      "地图阶段的取值与推进条件（120 天赛季的分段？）"
+    ]
   }
 }
