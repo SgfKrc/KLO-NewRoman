@@ -269,9 +269,12 @@ func _update_header() -> void:
 	if sub == null:
 		return
 	var league := _league()
-	sub.text = "%s · %s · 第 %d / %d 场" % [
-		_league_zh(String(_state["league_id"]), String(league.get("display_name_zh", ""))),
-		String(league.get("display_name", "")),
+	var zh := _league_zh(String(_state["league_id"]), String(league.get("display_name_zh", "")))
+	var en := String(league.get("display_name", ""))
+	# DLC 覆写只给中文名时 display_name 与 display_name_zh 相同 —— 去重避免「七选帝侯角逐 · 七选帝侯角逐」
+	var name_part := zh if (en.is_empty() or en == zh) else "%s · %s" % [zh, en]
+	sub.text = "%s · 第 %d / %d 场" % [
+		name_part,
 		int(_state.get("current_match", 0)), int(_state.get("total_match", 0)),
 	]
 

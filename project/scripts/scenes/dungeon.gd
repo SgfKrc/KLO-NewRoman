@@ -235,10 +235,13 @@ func _build_ui() -> void:
 		left.add_child(b)
 		_list_buttons[id] = b
 
-	# ---- 中：详情 ----
-	var mid := _panel(body)
+	# ---- 中：详情（ScrollContainer：DLC 长文案可滚动，不撑破布局）----
+	var mid_scroll := ScrollContainer.new()
+	mid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_scroll.custom_minimum_size = Vector2(540, 0)
+	body.add_child(mid_scroll)
+	var mid := _panel(mid_scroll)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.custom_minimum_size = Vector2(540, 0)
 	for key in ["title", "boss", "difficulty", "progress", "match", "speech", "gate", "achievement", "desc", "rule"]:
 		var l := _line(mid)
 		_labels[key] = l

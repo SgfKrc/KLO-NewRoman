@@ -471,13 +471,17 @@ func _materialize_roster(roster: Array) -> Array:
 				float(g.get("int", 0.0)), float(g.get("agi", 0.0))]
 		else:
 			four = [20.0, 20.0, 10.0, 15.0]
-		out.append(_ally_entry(uid, cid, four, level, int(u.get("tier", 1))))
+		var hero_id := ""
+		var uniq = u.get("unique")
+		if uniq is Dictionary:
+			hero_id = String((uniq as Dictionary).get("unit_id", ""))
+		out.append(_ally_entry(uid, cid, four, level, int(u.get("tier", 1)), hero_id))
 		if out.size() >= MAX_FORMATION:
 			break
 	return out
 
 
-func _ally_entry(unit_id: String, class_id: int, four: Array, level: int, tier: int) -> Dictionary:
+func _ally_entry(unit_id: String, class_id: int, four: Array, level: int, tier: int, hero_id: String = "") -> Dictionary:
 	var stats := UnitStats.compute(unit_id, four[0], four[1], four[2], four[3])
 	if stats.is_empty():
 		stats = _fallback_stats()
@@ -493,6 +497,7 @@ func _ally_entry(unit_id: String, class_id: int, four: Array, level: int, tier: 
 		"class_type": class_type,
 		"four": four,
 		"stats": stats,
+		"hero_id": hero_id,
 		"level": maxi(1, level),
 		"tier": maxi(1, tier),
 	}

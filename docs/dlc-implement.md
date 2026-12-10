@@ -1025,3 +1025,252 @@ sig_plauen / sig_valette / sig_jeanne / sig_katrine / sig_gustav`。
    （`training_system.gd`）不读它——效果量口径设计稿没给公式，不编造，只登记。
 10. **十杰在图鉴里不参与完成度**：`ClassDBSystem.completion()` 仍按 47 职业算（十杰单独一行「x/10」），
     避免把 DLC 目标混进原版完成度百分比。
+
+---
+
+# DLC-1 全流程 E2E 验收记录（端到端一条龙 + 场景截图）
+
+> 定位：前七步各交付一段并各配一个单点测试；本步**只加测试与文档**，不加任何玩法逻辑
+> （`project/` 下除 `tests/test_dlc_e2e.gd` 新增外，一个字节未改）。
+> 目的：证明七段能**串起来跑通**（而不是各自在孤立状态下全绿），并在真实渲染下留一份界面证据。
+
+## 1. 本轮交付
+
+| # | 交付物 | 说明 |
+|---|---|---|
+| ① | `project/tests/test_dlc_e2e.gd`（新增，739 行） | 全流程端到端测试，7 段（E1–E7），正向 + 反向各跑一遍 |
+| ② | `tmp/dlc_shot.gd`（新增，临时，不进测试套件） | 场景截图脚本（窗口渲染 1280×720） |
+| ③ | `tmp/shots/dlc/*.png`（8 张） | 主菜单开关态 / T3 对阵 + 排名 / 加冕决战按钮 / D7 剧情锁 + 已解锁 / 终局面板 |
+| ④ | 本文档本节 | 测试结果 / 截图清单 / 发现的问题 |
+
+**测试命令**（与既有 39 个测试同一套）：
+
+```bash
+# 单跑
+Godot_v4.7.2-stable_win64_console.exe --headless --path project --script res://tests/test_dlc_e2e.gd
+# 全量
+bash tmp/run_tests.sh
+```
+
+**结果：40/40 PASS，0 失败**（39 个既有 + 本步 `test_dlc_e2e.gd`）。
+单跑输出：
+
+```
+[TEST] dlc_e2e boot ok (新档原版 → 勾选生效 → 7 选帝侯 / 主菜单开关态)
+[TEST] dlc_e2e league ok (T3 7 场第 1 名 → 张力 -25 判定勃兰登堡 / ClimaxButton)
+[TEST] dlc_e2e climax ok (Final 编成 → apply_battle_result → 回场 resolved → M8)
+[TEST] dlc_e2e endgame ok (+climax_won 触发 / A 级 / 态势总结 / 7 按钮 / M10)
+[TEST] dlc_e2e d7 ok (未加冕剧情锁 → 加冕后解锁 → 6 房真实结算 → M9)
+[TEST] dlc_e2e tension ok (任务 ±2 / 领地 ±2 / free 不变 / ±100 钳制 / Boss 联动)
+[TEST] dlc_e2e dlc_off ok (原版层名/无加冕入口/无新键/D7 不锁/原版终局条件/钩子 no-op)
+[TEST] dlc_e2e ALL PASS
+```
+
+## 2. E2E 七段（都走真实入口，不直接摆结果）
+
+| 段 | 做什么 | 真实入口 | 关键断言 |
+|---|---|---|---|
+| **E1 boot** | 新档默认原版 → 写 `dlc_enabled="magna_germania"` → 覆盖层生效 | `ContentDB.load_dlc()/get_dlc()/is_dlc_enabled()`、`main_menu.tscn` | 新档 `get_dlc()=={}`、`climax_boss()==""`；开启后 `_meta.dlc_id` / 7 选帝侯按 seat 升序 / `endgame_climax.final_dungeon_id=dungeon7` / starting_year 1617；未知 id 不生效；主菜单 `DlcToggle` 文案「开启/未启用」+ `DlcHint` 提示行切换 |
+| **E2 league** | T3（king）7 场全胜 → 第 1 名 → 场景结算 → Boss 判定 | `LeagueSystem.new_season/resolve_match/finish_season/is_season_complete` + `league.tscn._finish(1)` | 7 场打满 → `rank=1` / `promoted` / `TotalLeaguePassed=1` / `CompleteOneLeague` / `league_repeat+1`；层名覆写「七选帝侯角逐」；7 支代表军团（Kronberg…蒂利伯爵）；张力 -25（偏南）→ `save[climax].boss=brandenburg`；`ClimaxButton` 文案「加冕决战」 |
+| **E3 climax** | 加冕决战真实战斗上下文 → 结算 → 回场 → M8 | `league._build_climax_context()` → `GameState.apply_battle_result(true)`（source=climax）→ 重建 `league.tscn` 走 `_consume_battle_result` | 来源 climax / 5 体敌军 / `meta.climax_boss` / 回场场景 league；`climax_won=true`、`climax.won=true`、回场后补 `resolved/name/tension/side/last_result`；`M8` 达成；已胜后入口关闭、主按钮变 `EndGameButton`「前往终局面板」 |
+| **E4 endgame** | 快照 → 触发判定 → 评级 → 态势总结 → 面板 | `EndGameSystem.build_snapshot/should_trigger/compute` + `DlcSystem.climax_summary` + `end_game.tscn` | 快照带 `climax_won/dlc_enabled`；原版两条条件 + `climax_won` 才触发，缺它 `unmet=["climax_won"]`；构造档 A 级 = 9000 分（系统层与场景 `_result` 一致）；态势总结张力 -25/south/南 4 票 57%/加冕已胜/「和约已死，帝国一分为二」；7 按钮 + `DlcSituationText` + 定格占位 TODO；`M10` 解锁 + `civil_war_lock`/`civil_war_chapter=eve_of_civil_war` |
+| **E5 d7** | 剧情锁 → 解锁 → 6 房通关 → M9 | `dungeon.tscn._select/_story_locked/_on_unlock` + `GameState.apply_battle_result(true)`（source=dungeon）×6 | 未加冕：`_story_locked=true`，`_on_battle`/`_on_unlock` 均被拦（状态栏「剧情锁」）；加冕后：`_story_locked=false` → 解锁进度 0 → 6 房逐房真实结算 → `progress 6/6` == room_number → 通关；重进场景触发 `gutenberg_dungeon` → `M9`「布拉格掷出窗外」 |
+| **E6 tension** | 任务胜利 / 领地占领两条真实回写链路 → 张力 | `GameState._writeback_quest → ContentDB.record_quest_tension`、`_writeback_siege → record_territory_tension` | royal（南）胜利 -2；golden（北）胜利 +2 回 0；任务失败不计；攻占 city_03（north）+2 且写 `locations`；village_01（free）不变；99→+100（applied +1、clamped）、顶格再记 applied 0 / `at_limit`、-99→-100；张力 ±100 与 Boss 联动（+100→bavaria / -100→brandenburg / 0→bavaria+TODO） |
+| **E7 dlc_off** | 同一套流程逐段回原版 | 同上，`dlc_enabled=""` | 层名仍是 `King's League`；结算第 1 名仍写 `last_rank=1`/`TotalLeaguePassed=1` 但**不建** `ClimaxButton`、`climax`/`climax_won` 键都不产生、`climax_won()=false`；D7 仍是 `Truth And Dare`、无 `dlc_story_lock_zh`、不被锁；原版 2 条件即触发终局（且 `climax_won=true` 也不能绕过原版条件）；张力钩子 `ok=false/reason=dlc_disabled` 且 save 不被改；任务胜利仍按原版发金、不写 `imperial_tension` |
+
+> 说明：E7 的「原版」断言用的是**同一批场景与系统入口**，只把 `dlc_enabled` 置空——
+> 这比另写一套原版断言更能证明「开关只切覆盖层、不改流程」。
+
+## 3. 截图清单（`tmp/shots/dlc/`）
+
+截图脚本 `tmp/dlc_shot.gd`，**必须窗口渲染**（原因见 §4 问题 ⑤）：
+
+```bash
+Godot_v4.7.2-stable_win64_console.exe --path project \
+    --script F:/sgfd8314/klo_remake/tmp/dlc_shot.gd --resolution 1280x720
+```
+
+| 文件 | 内容 | 证据 |
+|---|---|---|
+| `01_main_menu_dlc_off.png` | 主菜单存档区 · DLC 未启用（灰色按钮 + 「原版内容」提示行） | 对照态 |
+| `02_main_menu_dlc_on.png` | 主菜单存档区 · DLC 已启用（橙色按钮「魔幻神罗 DLC：开启」+ 覆盖层提示行） | §6.2 开关入口 |
+| `03_league_t3_match.png` | 联赛 T3 对阵页：标题「七选帝侯角逐」、第 4 场 vs 安哈尔特、3 胜 0 负金冠格、评分 1300 | §4.1 T3 |
+| `04_league_t3_ranking.png` | T3 排名表：玩家第 1（1300）、FÜRSTENBERG / KRONBERG / METTERNICH（Overlay 对手名） | §4.2 |
+| `05_climax_button.png` | SEASON END + 7 格全金冠 + 主按钮「加冕决战」+ 状态栏「加冕决战 Boss：格奥尔格·威廉·冯·霍亨索伦（brandenburg，帝国张力 -25）」 | §4.3 / §4.1 Final |
+| `06_d7_story_locked.png` | D7「布拉格皇城炼金地宫」6 室 / ★5 / 暗影摄政克雷格 / 声望门槛「剧情锁 — 未达成：需先赢下加冕决战」 | §5.6 剧情锁 |
+| `07_d7_unlocked.png` | 同一层加冕后：「（已达成：加冕大选帝侯）」+ 左栏「布拉格皇城炼金地宫 [房间 0/6]」 | §5.6 |
+| `08_endgame_panel.png` | 终局面板 A 级 SCORE 9000 / 帝国分裂态势（张力 +40 极北、南 4 票 57% / 北 3 票 42%、加冕已胜、和约已死、锁于内战前夜）/ 定格插画两封通牒 + TODO / 7 按钮（4 个禁用） | §5.4 |
+
+> **时点说明**：拍摄时定格插画美术素材尚未接入（`DlcSystem.climax_summary().freeze.image == ""`，
+> 面板按「暗化背景 + 两封最后通牒 + TODO」占位渲染）。拍摄后并行任务产出了
+> `project/assets/intro/dlc_freeze_eve.png`；截至本记录写入时 `end_game.gd` 尚未引用它
+> （`grep dlc_freeze_eve project/` 无命中），所以 `08_*` 仍是占位态——素材接入后此张需重拍。
+
+## 4. 发现的问题（按影响排序；均未在 `project/` 内修，超出本步文件所有权）
+
+1. **【注释过时·中】`league.gd:840` 说「GameState 尚无 `climax` 的回写分支 → 会走 `_writeback_training`」，
+   但 `game_state.gd:690` 已有 `_writeback_climax`。**
+   E3 实测证伪：`apply_battle_result(true)`（source=climax）返回
+   `note="加冕决战胜利——大选帝侯已加冕"`、`gold/kurestal/rep_points` 全为 0（没有 +50 训练场奖励），
+   `save.climax_won=true`。**建议**：删掉这段注记（纯注释，无功能影响）。
+   同类的还有 `content_db.gd:185`「本轮只提供接口，quest.gd / siege.gd 待接」——
+   实际 `game_state.gd:618/646` 与 `quest.gd:394` 都已接线，E6 走真实链路验证通过。
+
+2. **【界面文案·中】联赛窗口标题重复：DLC 开启时显示「七选帝侯角逐 · 七选帝侯角逐」。**
+   原因：`league.gd:_build_window` 拼 `"%s · %s" % [_league_zh(lid), league.display_name]`，
+   而 `apply_dlc_overrides` 把 `display_name` 与 `display_name_zh` **都**覆写成同一串中文
+   （`dlc_magna_germania.json` 的 `league_overrides.*.display_name_todo` 明确写了「德文 / 英文显示名未给」）。
+   原版是「国王 · King's League」（中文 · 英文），DLC 下就退化成两段相同中文。
+   **建议**（二选一，都不改数值）：① 给 `league_overrides[*].display_name` 填德文名
+   （如 `Kurfürstenkollegium`）；② 窗口标题拼接前去重（`zh == display_name` 时只显示一次）。
+   证据：`03/04/05_*.png` 三张截图的窗口标题栏。
+
+3. **【界面布局·中】D7 详情长文案在 720p 下溢出视口，底部按钮行被裁掉一半。**
+   `dungeon.gd` 的 `_build_ui` 用 `VBoxContainer` 自动布局，DLC 的
+   `boss_defeat_speech`（约 250 字）+ `dungeon_desc`（约 140 字）把中栏撑高，
+   底部 5 个按钮（`解锁本层 / 进入战斗 / 解锁全部 7 层 / 回到初始档 / 返回主菜单`）被推到 720 之外。
+   原版 D7 英文文案短，不触发。**建议**：中栏详情套 `ScrollContainer`，
+   或底部按钮行改用锚点（`PRESET_BOTTOM_FULL`）。证据：`06/07_*.png` 底部。
+
+4. **【口径说明·低】T3 排名表只有 4 行，而 §4.2 有 7 支代表军团。**
+   `apply_dlc_overrides` 只同步 `standings.rivals[j]` 的**前 3 名**（原版 `Ranking` 4 席结构：
+   玩家 + 3 对手），所以排名表只见 FÜRSTENBERG / KRONBERG / METTERNICH，第 4–7 场代表
+   （安哈尔特 / 萨克森亲卫 / 霍亨索伦红鹰 / 蒂利伯爵）只在**对阵卡**逐场出现。
+   这不是缺数据（对阵页 7 场全对得上），但「七选帝侯角逐」的榜上只看到 3 席容易被误读为没做完。
+   **建议**：排名页加一行注记「本层 7 场 = 七支代表军团；榜单沿用原版 4 席」。
+
+5. **【工具限制·低】`--headless` 无法出场景截图。**
+   dummy 渲染驱动下 `RenderingServer.frame_post_draw` 永不触发、
+   `get_texture().get_image()` 拿不到帧（实测探针脚本直接挂死到超时）。
+   **结论**：截图脚本沿用既有 `tmp/*_shot.gd` 的做法（窗口渲染 + `--resolution 1280x720`），
+   本文 §3 的复现命令即以此为准；测试本身仍是 `--headless`（不出图，只断言）。
+
+6. **【记录项·低】加冕胜利后若玩家**不回联赛场景**，`save[climax]` 只有 `boss/won` 两个字段。**
+   `GameState._writeback_climax` 只写这两项；`resolved / name / tension / side / last_result`
+   由回场时 `league._on_climax_settled → DlcSystem.record_climax_result` 补齐。
+   影响可控：`climax_summary` 对 `resolved` 的判定是「climax 字典非空」，`name` 缺省走
+   `climax_boss_name(dlc, boss)` 兜底，`tension` 缺省用当前存档张力 → 终局面板照常显示；
+   只有「获胜当时的张力快照」可能被当前张力覆盖。E3 已断言回场路径补齐了全部字段。
+
+## 5. 端到端不变量（E7 反向断言的原文，可直接复跑）
+
+1. `dlc_enabled=""` → `get_dlc()=={}`、`is_dlc_enabled()==false`、`climax_boss()==""`、`dlc_requirements(false)==[]`。
+2. T3 第 1 名结算：仍写 `finished/last_rank=1/TotalLeaguePassed=1`，但**不产生** `climax`、`climax_won`
+   两个键，不建 `ClimaxButton`（主按钮仍是 `BattleButton`），层名仍是 `King's League`。
+3. D7 仍是 `Truth And Dare`，无 `dlc_story_lock_zh` 字段，`_story_locked()` 恒 false。
+4. 终局：`should_trigger` 只认原版两条；`climax_won=true` 但原版条件不满足时**不触发**（原版口径）。
+5. 张力钩子：`record_quest_tension(save, ...)` → `{ok:false, reason:"dlc_disabled"}` 且 save 不被改写；
+   真实任务胜利链路（`apply_battle_result`）不产生 `imperial_tension` 键，但照常发金。
+6. 原版数据文件（`league.json` / `dungeon.json` / `locations.json` / `end_game.json`）一个字节未变
+   ——本步没有写任何 `project/data/*`。
+
+---
+
+# 并行步：§5.4 内战前夜「定格插画」+ 终局 7 按钮改进（`dlc-freeze-art`）
+
+> 设计依据：`docs/dlc-magna-germania.md` §5.4（南北两军于白山原野对峙、第一发火炮引信燃至尽头未炸响 →
+> 定格插画 + 两封最后通牒 → 终局面板）；用户拍板「定格插画 + 两封最后通牒」。
+> 文件所有权：`project/assets/intro/dlc_freeze_eve.png`（新增）、`scripts/scenes/end_game.gd`（插画 / 按钮部分）、
+> `docs/dlc-implement.md`（本段）、`tmp/`（生成与截图脚本）。**`scripts/systems/dlc_system.gd` 与其他
+> scenes / systems / autoload 一个字节未动**（`climax_summary().freeze.image` 仍是空串，见 §4）。
+
+## 1. 交付物
+
+| 文件 | 说明 |
+|---|---|
+| `project/assets/intro/dlc_freeze_eve.png` | **新增** 1280×720 / 1.28 MB，§5.4 定格插画（本 DLC 原创） |
+| `project/assets/intro/dlc_freeze_eve.png.import` | Godot 4.7 导入器生成（与同目录其它素材一致） |
+| `tmp/gen_dlc_freeze.py` | 生成脚本（Python + numpy + PIL，确定性种子 20261210，可复跑） |
+| `tmp/dlc_freeze_shot.gd` | 截图脚本（真实场景实例化 + 平台入口点击） |
+| `tmp/shots/dlc_freeze/01_endgame_dlc_freeze.png` | DLC 终局面板实拍（1280×720） |
+| `tmp/shots/dlc_freeze/02_endgame_dlc_btn_hint.png` | 点「玩第一代」→ 状态行提示实拍 |
+| `tmp/shots/dlc_freeze/03_freeze_art_full.png` | 插画本体在 1280×720 窗口内的目检图 |
+| `tmp/shots/dlc_freeze/_crop_freeze_block.png` | 定格区块 2× 特写（插画横幅 + 两封火漆通牒） |
+| `tmp/shots/freeze/_full.png` / `_crop_inapp.png` | 生成期预览（原图 / 终局面板显示尺寸 352×198） |
+
+## 2. 插画生成本身（构图与参数，可复现）
+
+`python tmp/gen_dlc_freeze.py` → 写 `project/assets/intro/dlc_freeze_eve.png`。
+
+- **天幕**：竖向渐变 `(0.028,0.015,0.050)` → 地平线暖雾 `(0.235,0.128,0.166)`；两层低频雾噪叠加成紫色云带；
+  190 颗星（亮度随高度衰减）。
+- **白山原野**：三条 numpy 掩膜山脊（最远脊 / 白山主丘 / 近脊），**不透明遮挡**而非加法（否则天幕会被染成
+  "霓虹灯线"）；山顶雪冠用**混色**（`paint_ridge(snow=…)`）而不是加法亮线；丘顶 1.15× 的星形猎苑 / 小教堂剪影。
+- **两道以太光柱**：南白蓝 `x=330`（核 `(0.60,0.79,1.0)` / 晕 `(0.22,0.40,0.85)`）、北黑红 `x=958`
+  （核 `(1.0,0.55,0.42)` / 晕 `(0.60,0.10,0.06)`）；细核 + 宽晕 + 极宽雾晕 + 4 条断续细丝 + 3 道斜射光，
+  底部带地面光池。
+- **两军剪影**：中景横列 `army_line()`（3 排小兵 + 前排大兵 + 长矛簇 + 小三色旗），南 `x 10→470`
+  （外缘 h≈38 → 内缘 h≈19，地面 y 566→512），北镜像 `x 1270→810`；面朝中央、中间留出空地。
+- **战旗**：南白蓝巴伐利亚菱格旗（lozenge，飘动边 + 燕尾破损）2 面；北黑底红鹰战旗（双翼 5 羽 + 鹰喙 +
+  尾羽 + 金球）2 面。
+- **焦点**：中景火炮 `(640, 512)`（轮圈 + 辐条 + 昂起炮管），引信燃至尽头：`FX,FY` 处一根短引信 + 三层
+  径向余烬光 + 4 粒**悬停火星**——"定格在炸响前一瞬"。
+- **烽火**：北侧远山两台三脚火盆（火舌三层 + 火星 + 上升烟柱 + 暖光晕）。
+- **收尾**：雪原纹理、亮部 bloom（模糊后加回 0.55）、暗角、胶片颗粒 σ=0.013。
+- 法线：不追求写实，元素可读 + 氛围；全部程序化绘制，无外部素材 / 无字体 / 无版权依赖。
+
+导入：`Godot --headless --path project --import` 生成 `.import` 与 `.godot/imported/*.ctex`（首次必须跑一次，
+否则运行时 `ResourceLoader.exists()` 为 false，界面走文字占位——不崩）。
+
+## 3. 接入终局面板（`scripts/scenes/end_game.gd`）
+
+- 新增 `FREEZE_IMAGE := "res://assets/intro/dlc_freeze_eve.png"` 与 `FREEZE_STRIP_H := 132.0`。
+- `_build_ui_dlc()` 的定格区块改为 `_build_freeze_block(Rect2(452, 108, 780, 240))`：
+  - **有素材**：`Control`（`DlcFreezeClip`，`clip_contents`）内放 `TextureRect`（`DlcFreezeImage`，宽 780、
+    高按 16:9 缩放 ≈ 439），竖直**取景到 60% 高度**（地平线 / 两军 / 火炮一带），即 132px 高的电影横幅；
+    上 / 下各叠一层 `UI.vgradient` 压暗，保证标题与画面说明压在图上仍可读。
+  - **无素材**（文件缺失 / 未导入 / load 失败）：不建 clip / TextureRect，只留标题 / 画面说明 /
+    `DlcFreezeTodo`（此时显示 DlcSystem 的 `todo_zh`，含 "TODO"）——**界面不崩**。
+  - 两封最后通牒换成**羊皮纸卡 + 火漆印**：`_notice_card()`（StyleBoxFlat 纸底 + 棕色边线 + 圆形火漆，
+    南 `#BFD9F2/#5C8FD6`、北 `#C0392B/#7C1B12`），正文 `Label` 名仍是 `DlcFreezeSouthNote` /
+    `DlcFreezeNorthNote`（既有测试与外部引用不变）。
+  - `DlcFreezeTodo` 在**有素材时**显示 `"插画素材：dlc_freeze_eve.png · 1280×720 · 本 DLC 原创"`
+    （来源 / 尺寸 / 原创标注），无素材时回落到 `freeze.todo_zh`。
+- 右侧统计明细面板随之下移：`(452, 308, 780, 320)` → `(452, 356, 780, 272)`，明细 11 行 11px + 阈值说明
+  10px，仍在面板内。
+- 数据仍全部来自 `DlcSystem.climax_summary()`；本段只做渲染与文案拼接，**不写盘、不改逻辑**。
+
+## 4. 为什么不改 `dlc_system.gd`（`freeze.image` 仍为空串）
+
+`climax_summary()` 属另一文件所有权，本步**未动**；`freeze.image` 保持 `""`，由场景侧
+`_freeze_texture()` 自行判定与加载。`tests/test_dlc_e2e.gd` 的既有断言已接受
+「`DlcFreezeTodo` 含 `插画` 或 `TODO`」两态，因此**无需**改 `dlc_system.gd` 也能通过。
+若后续要让 `climax_summary()` 直接回填资源路径（纯逻辑可单测），只改一行：`"image": "res://assets/intro/dlc_freeze_eve.png"`，
+并让场景优先读它——本步不改，避免与 `dlc-freeze-*` 其它分支的文件所有权冲突。
+
+## 5. 终局 7 按钮：4 个平台入口不再 disabled
+
+`DLC_BUTTONS` 里给 `gen1 / more / premium / submit` 加 `"gated"` 标记（**不置灰**），`_build_dlc_buttons()`
+统一 `pressed.connect(_on_dlc_button)`；样式用 `plain`（次级）与 3 个真实去向的 `primary` 区分，tooltip 保留。
+
+- 点击反馈：状态行 `"「玩第一代」需要 KONGREGATE 游戏页，本版未接入（原版走 IAP / 商城 / 平台排行榜；
+  §5.4 遗留，非故障）"`（`more`=商店/外链、`premium`=IAP 内购、`submit`=KONGREGATE/排行榜，文案随按钮）。
+- 面板构建时先给一条常驻说明：`"平台入口说明：玩第一代 / 更多 / 付费 / 提交分数 需要 KONGREGATE · 商店 ·
+  IAP 服务，本版未接入（点击查看）"`。
+- 继续 / 再玩 / 制作组 行为不变（`_on_finish` / `goto_menu` / `goto_credits`）。
+
+## 6. 测试（同步改动 + 结果）
+
+`tests/test_dlc_climax.gd` **仅两处断言**随行为变化（其余 7 个按钮的 id / 文案断言原样保留）：
+
+1. `expect_disabled = [false,false,true,true,true,false,true]` → 改为断言 7 个按钮**全部可点**；
+   并新增：`DlcBtn_gen1.pressed.emit()` 后状态行含 `KONGREGATE` 与 `本版未接入`（可点 + 有反馈的证据）。
+2. `DlcFreezeTodo` 断言 `"TODO"` → 断言含 `"插画"`（素材来源行）；并新增
+   `DlcFreezeImage is TextureRect 且 texture != null`（真素材已接入）。
+
+结果：`tmp/run_tests.sh` → **TOTAL pass=40 fail=0**（39 个基线 + 并行新增 `test_dlc_e2e.gd`，0 失败；
+`test_dlc_climax` / `test_dlc_e2e` 均 ALL PASS）。
+
+## 7. 遗留与 TODO
+
+1. **插画非写实**：程序化剪影 + 体积光，意在氛围与构图；若后续要原版风格的厚涂卡片，替换同名 PNG 即可
+   （`FREEZE_IMAGE` 路径不变，尺寸建议保持 1280×720）。
+2. **终局面板只显示 60% 高度的横幅**（132px 高、780 宽）：天上光柱与地面两军不能同时全幅展示，是版面
+   （右侧 780×240 区块 + 两封通牒）决定的；全幅 1280×720 见 `tmp/shots/freeze/_full.png` 与游戏内资产本身。
+3. **无多分辨率 / 无压缩纹理**：单张 1.28 MB PNG（生成时带噪点，PNG 压不小）；若后续要 APK 体积优化，
+   可加 640×360 版本或改 WebP（需同步 `.import`）。
+4. **缺素材回退未单测**：`ResourceLoader.exists()` 为 false 的分支只做了代码审查（不建 clip、
+   `DlcFreezeTodo` 回 TODO 文案）；要单测需临时移走素材或注入路径，本步不做（避免动其他测试的资产）。
+5. **左侧评级卡「正式结算」文案两行**贴到态势面板上沿（既有排版，本步未改）；如需收紧可把 `state` 字号
+   13→12 或卡片 240→252。
+6. **平台入口仍是"说明"**：不接 IAP / 排行榜，本步只把"点了没反应"改成"点了有说明"，不做假动作。

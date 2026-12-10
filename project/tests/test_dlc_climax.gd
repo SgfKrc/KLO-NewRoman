@@ -554,13 +554,17 @@ func _test_endgame_panel() -> void:
 	_eq(str(row.get_child_count()), "7", "DLC 开：应有 7 个按钮（§5.4）")
 	var expect_ids := ["continue", "again", "gen1", "more", "premium", "credits", "submit"]
 	var expect_labels := ["继续", "再玩", "玩第一代", "更多", "付费", "制作组", "提交分数"]
-	var expect_disabled := [false, false, true, true, true, false, true]
 	for i in 7:
 		var b = eg.find_child("DlcBtn_%s" % expect_ids[i], true, false)
 		assert(b is Button, "缺按钮 DlcBtn_%s" % expect_ids[i])
 		_eq(String((b as Button).text), String(expect_labels[i]), "按钮 %d 文案" % (i + 1))
-		assert(bool((b as Button).disabled) == bool(expect_disabled[i]),
-			"按钮「%s」可点状态应为 %s（按需实现可点部分）" % [expect_labels[i], str(expect_disabled[i])])
+		assert(not (b as Button).disabled,
+			"按钮「%s」应可点（平台入口改为状态行说明，不再置灰）" % expect_labels[i])
+	# 平台入口可点且有反馈：「玩第一代」→ 状态行说明 KONGREGATE/商店/IAP 未接入
+	var gen1 = eg.find_child("DlcBtn_gen1", true, false)
+	gen1.pressed.emit()
+	_has(String((eg.get("_status") as Label).text), "KONGREGATE", "点「玩第一代」应提示平台服务未接入")
+	_has(String((eg.get("_status") as Label).text), "本版未接入", "状态行应说明本版未接入该服务")
 
 	# 帝国分裂态势总结
 	var sit = eg.find_child("DlcSituationText", true, false)
@@ -584,8 +588,12 @@ func _test_endgame_panel() -> void:
 	_has(String((n_note as Label).text), "红鹰火漆", "北方通牒 = 红鹰火漆")
 	_has(String((n_note as Label).text), "和约已死", "北方通牒文本")
 	var todo = eg.find_child("DlcFreezeTodo", true, false)
-	assert(todo is Label, "缺 DlcFreezeTodo（TODO 插画标注）")
-	_has(String((todo as Label).text), "TODO", "定格插画应标 TODO（美术素材未产出）")
+	assert(todo is Label, "缺 DlcFreezeTodo（插画来源标注）")
+	_has(String((todo as Label).text), "插画", "DlcFreezeTodo 应标注插画来源（或 TODO 占位）")
+	# §5.4 定格插画：真素材已接入 → DlcFreezeImage 带贴图（缺文件时该节点不存在、界面回落为文字）
+	var img = eg.find_child("DlcFreezeImage", true, false)
+	assert(img is TextureRect, "定格插画应接入真素材（DlcFreezeImage）")
+	assert((img as TextureRect).texture != null, "定格插画贴图不应为空")
 
 	# M10「三十年风暴前夜」（endgame_a_rank，rank=A 才触发）+ 存档锁定
 	var ast: Dictionary = save.data.get("achievements_state", {})
@@ -622,7 +630,7 @@ func _test_endgame_panel() -> void:
 	_has(cstate, "加冕决战尚未获胜", "未加冕时明确缺 climax_won")
 	eg.queue_free()
 	await create_timer(0.12).timeout
-	print("[TEST] dlc_climax endgame_panel ok (态势总结 / 定格占位 / 7 按钮 / M10 / 关闭不变)")
+	print("[TEST] dlc_climax endgame_panel ok (态势总结 / 定格插画 / 7 按钮可点 / M10 / 关闭不变)")
 
 
 # ══════════════════════════════════════════════════════════════

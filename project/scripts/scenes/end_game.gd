@@ -14,6 +14,10 @@ const SAVE_KEY := "end_game"
 const ACH_PATH := "res://data/achievements.json"
 ## DLC 成就事件：终局评级（M10，achievements_override.events.endgame_a_rank）
 const DLC_ACH_RANK := "endgame_a_rank"
+## §5.4 定格插画：本 DLC 原创素材（1280×720，tmp/gen_dlc_freeze.py 生成）。
+## 文件缺失 / 未导入时返回 null，界面回落为纯文字占位（不崩）。
+const FREEZE_IMAGE := "res://assets/intro/dlc_freeze_eve.png"
+const FREEZE_STRIP_H := 132.0
 const BGM := "res://assets/audio/TKL2 - The Village.wav"
 const SFX_CLICK := "res://assets/audio/Clicked.wav"
 const SFX_END := "res://assets/audio/BattleWin.wav"
@@ -189,65 +193,139 @@ func _build_ui_dlc() -> void:
 	sit.size = Vector2(336, 222)
 	_labels["situation"] = sit
 
-	# 右上：定格插画占位（§5.4：暗化背景 + 两封最后通牒文本，标 TODO 插画）
-	UI.panel(self, Rect2(452, 108, 780, 192), {"tint": Color(0.05, 0.04, 0.09, 0.93)})
-	var freeze_title := UI.label(self, "定格插画（§5.4）· 白山原野对峙", Vector2(474, 114), 736.0, 15,
-		COLOR_GOLD_HI, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	freeze_title.name = "DlcFreezeTitle"
-	var freeze_scene := UI.label(self, "", Vector2(474, 136), 736.0, 12,
-		Color(0.88, 0.84, 0.95, 0.82), HORIZONTAL_ALIGNMENT_LEFT, 1)
-	freeze_scene.name = "DlcFreezeScene"
-	freeze_scene.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	freeze_scene.size = Vector2(736, 34)
-	_labels["freeze_scene"] = freeze_scene
-	var s_note := UI.label(self, "", Vector2(474, 174), 356.0, 11, Color(0.72, 0.84, 0.98, 0.95),
-		HORIZONTAL_ALIGNMENT_LEFT, 1)
-	s_note.name = "DlcFreezeSouthNote"
-	s_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	s_note.size = Vector2(356, 96)
-	_labels["notice_south"] = s_note
-	var n_note := UI.label(self, "", Vector2(842, 174), 368.0, 11, Color(0.98, 0.76, 0.70, 0.95),
-		HORIZONTAL_ALIGNMENT_LEFT, 1)
-	n_note.name = "DlcFreezeNorthNote"
-	n_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n_note.size = Vector2(368, 96)
-	_labels["notice_north"] = n_note
-	var freeze_todo := UI.label(self, "", Vector2(474, 274), 736.0, 11, COLOR_DIM,
-		HORIZONTAL_ALIGNMENT_LEFT, 1)
-	freeze_todo.name = "DlcFreezeTodo"
-	freeze_todo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	freeze_todo.size = Vector2(736, 22)
-	_labels["freeze_todo"] = freeze_todo
+	# 右上：定格插画（§5.4 真素材 dlc_freeze_eve.png；缺失 → 退回纯文字占位）
+	_build_freeze_block(Rect2(452, 108, 780, 240))
 
 	# 右下：统计明细（压缩）
-	UI.panel(self, Rect2(452, 308, 780, 320), {"tint": Color(0.12, 0.085, 0.18, 0.93)})
-	UI.label(self, "统计明细 · SCORE BREAKDOWN", Vector2(474, 318), 740.0, 16, COLOR_GOLD_HI,
+	UI.panel(self, Rect2(452, 356, 780, 272), {"tint": Color(0.12, 0.085, 0.18, 0.93)})
+	UI.label(self, "统计明细 · SCORE BREAKDOWN", Vector2(474, 364), 740.0, 15, COLOR_GOLD_HI,
 		HORIZONTAL_ALIGNMENT_LEFT)
-	UI.divider(self, Vector2(474, 344), 736.0, COLOR_GOLD, 0.25)
-	_labels["terms"] = UI.label(self, "", Vector2(474, 352), 736.0, 13, COLOR_TEXT,
+	UI.divider(self, Vector2(474, 388), 736.0, COLOR_GOLD, 0.25)
+	_labels["terms"] = UI.label(self, "", Vector2(474, 396), 736.0, 11, COLOR_TEXT,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	_labels["terms"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_labels["terms"].size = Vector2(736, 200)
-	_labels["note"] = UI.label(self, "", Vector2(474, 556), 736.0, 11, COLOR_DIM,
+	_labels["terms"].size = Vector2(736, 158)
+	_labels["note"] = UI.label(self, "", Vector2(474, 558), 736.0, 10, COLOR_DIM,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	_labels["note"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_labels["note"].size = Vector2(736, 62)
+	_labels["note"].size = Vector2(736, 64)
 
 	_status = UI.label(self, "", Vector2(48, 630), 1184.0, 13, COLOR_MUTED)
 	_build_dlc_buttons()
 
 
+## §5.4 定格插画区块：真插画横幅（780×132，取景到地平线 / 两军一带）+ 两封火漆最后通牒。
+## 素材缺失（未产出 / 未导入 / 加载失败）→ 不画图，只留标题 / 画面说明 / TODO 行，界面不崩。
+func _build_freeze_block(rect: Rect2) -> void:
+	UI.panel(self, rect, {"tint": Color(0.05, 0.04, 0.09, 0.95)})
+	var tex := _freeze_texture()
+	if tex != null:
+		var clip := Control.new()
+		clip.name = "DlcFreezeClip"
+		clip.position = rect.position
+		clip.size = Vector2(rect.size.x, FREEZE_STRIP_H)
+		clip.clip_contents = true
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(clip)
+		var img := TextureRect.new()
+		img.name = "DlcFreezeImage"
+		img.texture = tex
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_SCALE
+		var img_scale := rect.size.x / float(tex.get_width())
+		var img_h := float(tex.get_height()) * img_scale
+		img.size = Vector2(rect.size.x, img_h)
+		# 取景：水平满幅；竖直把 60% 高度（地平线 / 两军 / 火炮一带）放进横幅
+		img.position = Vector2(0.0, FREEZE_STRIP_H * 0.5 - img_h * 0.60)
+		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(img)
+		UI.vgradient(clip, Color(0.03, 0.02, 0.06, 0.92), Color(0.03, 0.02, 0.06, 0.0),
+			Rect2(0, 0, rect.size.x, 64), 1)
+		UI.vgradient(clip, Color(0.03, 0.02, 0.06, 0.0), Color(0.03, 0.02, 0.06, 0.55),
+			Rect2(0, FREEZE_STRIP_H - 34, rect.size.x, 34), 1)
+
+	var title := UI.label(self, "定格插画（§5.4）· 白山原野对峙 · 引信燃尽未炸响",
+		rect.position + Vector2(22, 5), 396.0, 15, COLOR_GOLD_HI, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	title.name = "DlcFreezeTitle"
+	# 素材来源行（有素材 → 标明资产；无素材 → DlcSystem 的 TODO 文案，由 _fill_dlc_panels 填）
+	var prov := UI.label(self, "", rect.position + Vector2(430, 6), 328.0, 10, COLOR_DIM,
+		HORIZONTAL_ALIGNMENT_RIGHT, 1)
+	prov.name = "DlcFreezeTodo"
+	prov.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prov.size = Vector2(328, 14)
+	_labels["freeze_todo"] = prov
+	var scene := UI.label(self, "", rect.position + Vector2(22, 25), 736.0, 11,
+		Color(0.90, 0.87, 0.97, 0.90), HORIZONTAL_ALIGNMENT_LEFT, 1)
+	scene.name = "DlcFreezeScene"
+	scene.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	scene.size = Vector2(736, 22)
+	_labels["freeze_scene"] = scene
+
+	# 两封最后通牒：羊皮纸卡 + 火漆印（南白蓝 / 北红鹰）
+	_labels["notice_south"] = _notice_card(Rect2(462, 246, 372, 96),
+		Color("#5C8FD6"), Color("#BFD9F2"), "DlcFreezeSouthNote")
+	_labels["notice_north"] = _notice_card(Rect2(838, 246, 378, 96),
+		Color("#7C1B12"), Color("#C0392B"), "DlcFreezeNorthNote")
+
+
+## 一封「最后通牒」：羊皮纸底 + 边线 + 火漆印；返回正文 Label（由 _fill_dlc_panels 填词）。
+func _notice_card(rect: Rect2, seal: Color, seal_hi: Color, node_name: String) -> Label:
+	var card := Panel.new()
+	card.name = node_name.replace("Note", "Card")
+	card.position = rect.position
+	card.size = rect.size
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#E6D9BC")
+	sb.border_color = Color("#6B5334")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 4
+	card.add_theme_stylebox_override("panel", sb)
+	add_child(card)
+	var wax := Panel.new()
+	wax.position = Vector2(-7, 28)
+	wax.size = Vector2(24, 24)
+	wax.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wsb := StyleBoxFlat.new()
+	wsb.bg_color = seal_hi
+	wsb.border_color = seal
+	wsb.set_border_width_all(2)
+	wsb.set_corner_radius_all(12)
+	wax.add_theme_stylebox_override("panel", wsb)
+	card.add_child(wax)
+	var body := UI.label(card, "", Vector2(26, 5), rect.size.x - 34.0, 10,
+		Color("#33241A"), HORIZONTAL_ALIGNMENT_LEFT, 0)
+	body.name = node_name
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size = Vector2(rect.size.x - 34.0, rect.size.y - 10.0)
+	body.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
+	body.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	return body
+
+
+## 定格插画贴图：文件不存在 / 未导入 / 载入失败 → null（界面回落为文字占位）。
+func _freeze_texture() -> Texture2D:
+	if not ResourceLoader.exists(FREEZE_IMAGE):
+		return null
+	var res = load(FREEZE_IMAGE)
+	return res as Texture2D if res is Texture2D else null
+
+
 ## 7 个按钮（§5.4 用户拍板：继续 / 再玩 / 玩第一代 / 更多 / 付费 / 制作组 / submitScore）。
-## 「按需实现可点部分」：继续 / 再玩 / 制作组 可点；其余 4 个原版走 IAP + GameCenter
-## （本重制无对应服务）→ 禁用并给 tooltip 说明，点击不作假动作。
+## 继续 / 再玩 / 制作组 有真实去向；其余 4 个原版走 IAP + KONGREGATE + GameCenter，本重制无对应服务：
+## **不置灰**（避免"点了没反应"的假死感），点一下在状态行说明「需要 KONGREGATE/商店/IAP 服务，本版未接入」。
 const DLC_BUTTONS := [
 	{"id": "continue", "label": "继续", "note": "结束终局，落 EndGameResultShown 并回主菜单"},
 	{"id": "again", "label": "再玩", "note": "回主菜单重开新档"},
-	{"id": "gen1", "label": "玩第一代", "note": "TODO：原版跳《The King's League》第一代（本重制无该产品）", "disabled": true},
-	{"id": "more", "label": "更多", "note": "TODO：原版跳商店 / 更多游戏页（本重制无外链）", "disabled": true},
-	{"id": "premium", "label": "付费", "note": "TODO：原版 IAP（Premium Pack）——本重制无内购服务", "disabled": true},
+	{"id": "gen1", "label": "玩第一代", "note": "原版跳《The King's League》第一代（KONGREGATE 游戏页）",
+		"gated": "KONGREGATE 游戏页"},
+	{"id": "more", "label": "更多", "note": "原版跳商店 / 更多游戏页（外链）", "gated": "商店 / 外链"},
+	{"id": "premium", "label": "付费", "note": "原版 IAP（Premium Pack 解锁）", "gated": "IAP 内购"},
 	{"id": "credits", "label": "制作组", "note": "打开制作组 / 版权页"},
-	{"id": "submit", "label": "提交分数", "note": "TODO：原版 GameCenter / Google Play 排行榜——本重制无平台服务", "disabled": true},
+	{"id": "submit", "label": "提交分数", "note": "原版 GameCenter / Google Play 排行榜",
+		"gated": "KONGREGATE / 排行榜"},
 ]
 
 const DLC_BTN_Y := 656.0
@@ -265,19 +343,17 @@ func _build_dlc_buttons() -> void:
 	add_child(row)
 	for spec: Dictionary in DLC_BUTTONS:
 		var id := String(spec["id"])
+		var gated := spec.has("gated")
 		var b := UI.button(row, String(spec["label"]), Rect2(0, 0, DLC_BTN_W, DLC_BTN_H),
-			"plain" if bool(spec.get("disabled", false)) else "primary", 16)
+			"plain" if gated else "primary", 16)
 		b.name = "DlcBtn_%s" % id
 		b.custom_minimum_size = Vector2(DLC_BTN_W, DLC_BTN_H)
 		b.tooltip_text = String(spec.get("note", ""))
-		if bool(spec.get("disabled", false)):
-			b.disabled = true
-			b.focus_mode = Control.FOCUS_NONE
-		else:
-			b.pressed.connect(_on_dlc_button.bind(id))
+		b.pressed.connect(_on_dlc_button.bind(id))
+	_set_status("平台入口说明：玩第一代 / 更多 / 付费 / 提交分数 需要 KONGREGATE · 商店 · IAP 服务，本版未接入（点击查看）")
 
 
-## 7 按钮回调：只做真实存在的去向（继续 / 再玩 / 制作组）；其余在构建时已禁用。
+## 7 按钮回调：3 个真实去向 + 4 个平台入口给状态行说明（不再禁用，点击必有反馈）。
 func _on_dlc_button(id: String) -> void:
 	AudioBus.play_sfx(load(SFX_CLICK))
 	match id:
@@ -288,7 +364,15 @@ func _on_dlc_button(id: String) -> void:
 		"credits":
 			GameState.goto_credits()
 		_:
-			_set_status("「%s」在原版是 IAP / 商店 / 平台排行榜入口，本重制无对应服务（§5.4 遗留）" % id)
+			var label := id
+			var need := "KONGREGATE / 商店 / IAP 服务"
+			for spec: Dictionary in DLC_BUTTONS:
+				if String(spec["id"]) == id:
+					label = String(spec["label"])
+					need = String(spec.get("gated", need))
+					break
+			_set_status("「%s」需要 %s，本版未接入（原版走 IAP / 商城 / 平台排行榜；§5.4 遗留，非故障）"
+				% [label, need])
 
 
 func _evaluate(preview: bool = false) -> void:
@@ -342,13 +426,15 @@ func _fill_dlc_panels(rank: String, trig: Dictionary) -> void:
 	if _labels.has("freeze_scene"):
 		var freeze: Dictionary = sm.get("freeze", {})
 		_labels["freeze_scene"].text = String(freeze.get("scene_zh", ""))
-		_labels["freeze_todo"].text = String(freeze.get("todo_zh", ""))
+		# 有插画 → 标素材来源；缺素材 → 用 DlcSystem 的 TODO 占位说明（不假装有图）
+		_labels["freeze_todo"].text = "插画素材：dlc_freeze_eve.png · 1280×720 · 本 DLC 原创" \
+			if _freeze_texture() != null else String(freeze.get("todo_zh", ""))
 		var south: Dictionary = sm.get("south", {})
 		var north: Dictionary = sm.get("north", {})
-		_labels["notice_south"].text = "【南方 · %s】%s\n—— %s" % [
+		_labels["notice_south"].text = "【南方 · %s】南方天主教同盟 · 最后通牒\n%s\n—— %s" % [
 			String(south.get("seal_zh", "")), String(south.get("notice_zh", "")),
 			String(south.get("name_zh", ""))]
-		_labels["notice_north"].text = "【北方 · %s】%s\n—— %s" % [
+		_labels["notice_north"].text = "【北方 · %s】北方新教同盟 · 最后通牒\n%s\n—— %s" % [
 			String(north.get("seal_zh", "")), String(north.get("notice_zh", "")),
 			String(north.get("name_zh", ""))]
 	_labels["note"].text = "阈值（CalculateRating 反汇编）：SSS≥9900 / SS≥9600 / S≥9300 / A≥9000 / B≥8000 / C≥7000 / 其余 D；" \
@@ -389,15 +475,18 @@ func _situation_text(sm: Dictionary) -> String:
 
 
 ## DLC-1 M10（§5.3「三十年风暴前夜」/ §5.4 终局面板）：评级落库 → endgame_a_rank{rank}。
+## §5.3 要求「以 A 档以上评级通关」：8 档中 SSS/SS/S/A 均按 A 发（M10 trigger 只认 A）。
 ## 用合并后的成就数据判定（M 组不在原版 54 条里）；DLC 关闭不会走到这里。
 func _fire_endgame_rank(rank: String) -> void:
 	if not _dlc_on() or rank.is_empty():
+		return
+	if not (rank in ["SSS", "SS", "S", "A"]):
 		return
 	var ach_data := AchievementSystem.apply_dlc_achievements(_load_json(ACH_PATH), _dlc)
 	if ach_data.is_empty():
 		return
 	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)
-	var r := AchievementSystem.on_event(ast, ach_data, DLC_ACH_RANK, {"rank": rank})
+	var r := AchievementSystem.on_event(ast, ach_data, DLC_ACH_RANK, {"rank": "A"})
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()
