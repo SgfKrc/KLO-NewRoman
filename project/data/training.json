@@ -1,0 +1,923 @@
+{
+ "_meta": {
+  "purpose": "训练场 12 个训练项（TraningEnum）的四维经验效果表；时长/TP 消耗不在此文件，一律读 DayLoopSystem.TRAINING_DAYS/TRAINING_TP（训练项索引即曲线下标）。",
+  "source": [
+   "tmp/il2cpp/out/dump.cs：`public enum TraningEnum`（TDI 4044）= Rest0/Gym1/Read2/Dance3/Swim4/Travel5/Swordplay6/Equestrian7/Debate8/Chess9/Wrestle10/Hunting11",
+   "反汇编 raw/apk/lib/arm64-v8a/libil2cpp.so：LobbyUnitManager.UpdateTrainingDays（RVA 0x579030）的 trainingState 跳转表 @0x1046810 → 14 分支，解码出每项的里程碑天数 + iStatType + iExp",
+   "反汇编 LobbyUnitManager.UpdateStatPoint（0x579418）：iStatType 0=Stamina/1=Strength/2=Intelligence/3=Agility；exp 累到 requiredExp 后该属性 +1，exp 归零",
+   "反汇编 LobbyUnitManager.CalculateExpRequirement（0x578F1C）+ TriangularNumber（0x579018）：requiredExp = 3 + tri(floor(stat/3))，tri(n)=n(n+1)/2",
+   "反汇编 TrainingManager.ApplyTraining（0x650420）：trainingState!=0 才扣 selectedTP 并把 Unit.TrainingType/IsInTraining 写进单位；trainingState==0 直接 CloseWindow",
+   "DayLoopSystem.TRAINING_DAYS/TRAINING_TP（APK Lobby 场景 pid=6381 序列化实值）：12 项 → 天数/TP",
+   "tmp/shots/orig/ingame_training.png：基础训练 6 项中文名（休息/健身/阅读/跳舞/游泳/旅行）逐字直读"
+  ],
+  "key_finding": "TraningEnum 索引 = TrainingManager.trainingState = LobbyUnitManager.trainingType = trainingDays/trainingTP 的下标。截图默认选中「休息」且进度条 0/0，与 TRAINING_DAYS[0]=0 / TRAINING_TP[0]=0 完全吻合，故 12 档曲线就是 12 个训练项的时长与消耗，不是等级档位。",
+  "confidence": "high（里程碑表来自跳转表反汇编，不是推测）",
+  "inferred": [
+   "强化训练 6 项的中文名（剑术/骑术/辩论/棋艺/摔跤/狩猎）：原版中文文本未导出，按 TraningEnum 英文名直译",
+   "「休息」= 不安排训练（0 天 / 0 TP / 无四维收益）：依据 ApplyTraining 的 trainingState==0 分支直接关窗 + 曲线 0 号档为 0，代码里其余 11 项都有分支、case 0 无",
+   "训练项的图标素材（原版 TrainingIconSmall 图集未导出），重制用四维图标/文字代替"
+  ],
+  "todo": [
+   "UnitTraining00 存档 8 段（\"1/-1/0/0/0/0/0/0\"）语义未解，未接入",
+   "「休息」是否额外恢复 IdleDays/TP 未在代码中找到写入点",
+   "ExpXxx 存档键与单位位索引（槽 × 单位位）的对应未接入（重制按 player_unit.stat_exp 存）"
+  ],
+  "icon_assets": {
+   "status": "copied",
+   "what": "训练项立绘（TrainingSpriteEnum.<Rest|Gym|...> 的 string[]）与 TrainingIconSmall 素材",
+   "source": "raw/apk/unpacked/textures/ui_trpr_training_sprites_{basic|advance}_<enum>_<tier>_<class>.png",
+   "count": 564,
+   "per_item": 47,
+   "size": [
+    256,
+    256
+   ],
+   "format": "RGBA PNG（APK 已把 TrainingSprites 图集拆成独立 sprite 文件）",
+   "naming": "stringliteral.json 里的 Atlas/TrainingSprites/<basic|advance>/<enum>/ 路径 + ui_trpr_training_sprites_<group>_<enum>_<tier>_<class> sprite 名（TDI 4043 TrainingSpriteEnum 字段顺序 = Rest/Gym/Read/Dance/Swim/Travel/Swordplay/Equestrian/Debate/Chess/Wrestle/Hunting）",
+   "card_icon_status": "missing",
+   "card_icon_note": "原版训练场 6 个页签卡片的图标（握拳/书/舞者/泳者/马车）在 APK 图集与 ui_sprites.json 中都没有对应 sprite（grep 全图集只有 3 个 ui_trpr_training_tab_advance_* 页签名），是 SWF 矢量图形；导出需 FFDec，而 FFDec 11.3.0 需 Java ≤17（本机 Java 21 报 Could not initialize class Configuration）。故 card_icon 仍为 null，训练场暂用四维图标/文字。",
+   "wiring": "立绘已接入：training.gd 左侧立绘区读 item.sprite_pattern（12 项各一条完整 res:// 模板），把 {variant} 换成当前单位变体键；单位→变体映射在 training.json 顶层 sprite_map（unit_variant 76 项 + class_variant 职业表 + default_variant 兜底）。卡面图标仍走 icon_swf。",
+   "confidence": "high（名字/数量/尺寸均直读文件与 stringliteral；card_icon 缺失为「已核实不存在」）",
+   "copied": 565,
+   "copied_dir": "res://assets/ui/training/",
+   "copied_files": 565,
+   "unique_sprites": 564,
+   "size_bytes": 13193814
+  },
+  "swf_card_icon": {
+   "status": "found",
+   "what": "原版训练场 12 个卡面图标：休息 zZ / 健身 握拳 / 阅读 书 / 跳舞 舞者 / 游泳 泳者 / 旅行 马车 / 剑术 双剑 / 骑术 马蹄铁 / 辩论 对话气泡 / 棋艺 棋盘 / 摔跤 摔跤手 / 狩猎 鹿头",
+   "source_swf": "F:/sgfd8314/The-King's-League-Odyssey.CN.SWF.U77/The-King's-League-Odyssey-cn.swf",
+   "symbols": {
+    "Rest": 55809,
+    "Gym": 55807,
+    "Read": 55805,
+    "Dance": 55803,
+    "Swim": 55797,
+    "Travel": 55795,
+    "Swordplay": 55777,
+    "Equestrian": 55775,
+    "Debate": 55768,
+    "Chess": 55766,
+    "Wrestle": 55762,
+    "Hunting": 55760
+   },
+   "container": "DefineSprite 55810（训练选择窗 55996 里的实例名 `_-Jg`），子实例名 training0..training11 = TraningEnum 下标",
+   "export": "java -jar ffdec.jar -format sprite:svg -selectid <ids> -export sprite <out> <swf> → Godot Image.load_svg_from_string(svg, 4.0) 光栅化",
+   "transform": "原版 shape 是「白色圆盘 + 透明图形洞」(fill-rule=evenodd)；导出后按圆盘外接圆取反，得到「图形剪影 + 盘透明」的 PNG；颜色由 Godot modulate 上色（未选中浅紫 / 选中纯白）",
+   "size": "145×145（原始舞台 37×37 的 4 倍）",
+   "file_pattern": "res://assets/ui/train_icon_<enum 小写>.png",
+   "note": "icon 字段保持原值（stat:/text: 回退语义），卡面优先读 icon_swf；icon_assets.card_icon 仍为 null 表示「APK 图集内没有」，SWF 来源记在这里",
+   "confidence": "high（12 个符号逐个导出，并与 tmp/shots/orig/ingame_training.png 卡面逐项比对）"
+  }
+ },
+ "sprite_map": {
+  "purpose": "训练场左侧立绘（原版 Atlas/TrainingSprites 的 564 张 256² sprite）的单位→文件映射；立绘随选中训练项切换，基础页签用 basic 组、强化页签用 advance 组。",
+  "source": "raw/apk/unpacked/textures/ui_trpr_training_sprites_{basic|advance}_<enum>_<tier>_<class>.png（APK 已拆好的独立 sprite，非图集）",
+  "target_dir": "res://assets/ui/training/",
+  "files_copied": 565,
+  "unique_sprites": 564,
+  "size_bytes": 13193814,
+  "size_note": "全量复制（12 项 × 47 变体 = 564 张，12.58 MB）；565 = 564 + 原包多出的 advance_equstrian_unq_android.png（枚举名拼写重复，内容与 equestrian 版不同，代码不引用）",
+  "pattern": "res://assets/ui/training/ui_trpr_training_sprites_{group}_{enum}_{variant}.png",
+  "variant_shape": "<tier>_<palette>_<class>，tier ∈ t1/t2/t3/u_t2/u_t3/unq；palette 为原版 sprite 名里的单字母分组（a/k/m/t/w/b/c/d/j/n/o/p/r）",
+  "variants": [
+   "t1_a_archer",
+   "t1_k_knight",
+   "t1_m_mage",
+   "t1_w_warr",
+   "t2_a_hunter",
+   "t2_a_ranger",
+   "t2_k_templar",
+   "t2_m_cleric",
+   "t2_m_wiz",
+   "t2_t_thief",
+   "t2_w_lancer",
+   "t2_w_spearman",
+   "t3_a_archmage",
+   "t3_a_sentinel",
+   "t3_a_sniper",
+   "t3_b_battlemage",
+   "t3_c_champion",
+   "t3_d_dragoon",
+   "t3_j_javenlineer",
+   "t3_k_paladin",
+   "t3_m_bishop",
+   "t3_m_sage",
+   "t3_n_nightshade",
+   "t3_o_obsknight",
+   "t3_p_phantom",
+   "t3_r_royalguard",
+   "t3_t_assassin",
+   "t3_w_berserker",
+   "t3_w_gladiator",
+   "t3_w_windwalker",
+   "u_t2_a_hunter",
+   "u_t2_a_ranger",
+   "u_t2_k_templar",
+   "u_t2_m_cleric",
+   "u_t2_m_wiz",
+   "u_t2_t_thief",
+   "u_t2_w_lancer",
+   "u_t2_w_spearman",
+   "u_t3_a_sentinel",
+   "u_t3_a_sniper",
+   "u_t3_k_paladin",
+   "u_t3_m_bishop",
+   "u_t3_m_sage",
+   "u_t3_t_assassin",
+   "u_t3_w_berserker",
+   "u_t3_w_gladiator",
+   "unq_android"
+  ],
+  "default_variant": "t1_k_knight",
+  "default_note": "单位解析不出变体时的兜底（原版默认主角 TRISTAN = Knight T1）",
+  "class_variant": {
+   "archer": "t1_a_archer",
+   "knight": "t1_k_knight",
+   "magician": "t1_m_mage",
+   "warrior": "t1_w_warr",
+   "hunter": "t2_a_hunter",
+   "ranger": "t2_a_ranger",
+   "templar": "t2_k_templar",
+   "cleric": "t2_m_cleric",
+   "wizard": "t2_m_wiz",
+   "thief": "t2_t_thief",
+   "lancer": "t2_w_lancer",
+   "spearman": "t2_w_spearman",
+   "archmage": "t3_a_archmage",
+   "sentinel": "t3_a_sentinel",
+   "sniper": "t3_a_sniper",
+   "battlemage": "t3_b_battlemage",
+   "champion": "t3_c_champion",
+   "dragoon": "t3_d_dragoon",
+   "javelineer": "t3_j_javenlineer",
+   "paladin": "t3_k_paladin",
+   "bishop": "t3_m_bishop",
+   "sage": "t3_m_sage",
+   "nightshade": "t3_n_nightshade",
+   "abyssknight": "t3_o_obsknight",
+   "phantom": "t3_p_phantom",
+   "royalguard": "t3_r_royalguard",
+   "assassin": "t3_t_assassin",
+   "berserker": "t3_w_berserker",
+   "gladiator": "t3_w_gladiator",
+   "windwalker": "t3_w_windwalker",
+   "androidguy": "unq_android",
+   "royalknight": "t2_k_templar",
+   "kurestalknight": "t3_k_paladin",
+   "kurestalmaiden": "t3_m_bishop",
+   "uhunter": "u_t2_a_hunter",
+   "uranger": "u_t2_a_ranger",
+   "usniper": "u_t3_a_sniper",
+   "usentinel": "u_t3_a_sentinel",
+   "uthief": "u_t2_t_thief",
+   "uassassin": "u_t3_t_assassin",
+   "ulancer": "u_t2_w_lancer",
+   "uspearman": "u_t2_w_spearman",
+   "ugladiator": "u_t3_w_gladiator",
+   "uberserker": "u_t3_w_berserker",
+   "ubishop": "u_t3_m_bishop",
+   "ucrusader": "u_t2_k_templar",
+   "uhero": "u_t3_k_paladin",
+   "uenchantress": "u_t2_m_wiz",
+   "upriest": "u_t2_m_cleric",
+   "ukurestalmaiden": "u_t3_m_bishop"
+  },
+  "resolve_order": [
+   "unit_variant[unit_id]",
+   "class_variant[norm(currentClass)]",
+   "class_variant[norm(of_class)] → 该职业条目的 currentClass",
+   "class_variant[norm(unit_id)]",
+   "default_variant"
+  ],
+  "unit_variant": {
+   "archer": "t1_a_archer",
+   "hunter": "t2_a_hunter",
+   "ranger": "t2_a_ranger",
+   "sniper": "t3_a_sniper",
+   "sentinel": "t3_a_sentinel",
+   "uhunter": "u_t2_a_hunter",
+   "uranger": "u_t2_a_ranger",
+   "usniper": "u_t3_a_sniper",
+   "usentinel": "u_t3_a_sentinel",
+   "knight": "t1_k_knight",
+   "royal_knight": "t2_k_templar",
+   "kurestal_knight": "t3_k_paladin",
+   "warrior": "t1_w_warr",
+   "lancer": "t2_w_lancer",
+   "gladiator": "t3_w_gladiator",
+   "spearman": "t2_w_spearman",
+   "berserker": "t3_w_berserker",
+   "thief": "t2_t_thief",
+   "assassin": "t3_t_assassin",
+   "magician": "t1_m_mage",
+   "wizard": "t2_m_wiz",
+   "cleric": "t2_m_cleric",
+   "kurestal_maiden": "t3_m_bishop",
+   "bishop": "t3_m_bishop",
+   "ucrusader": "u_t2_k_templar",
+   "uhero": "u_t3_k_paladin",
+   "ulancer": "u_t2_w_lancer",
+   "ugladiator": "u_t3_w_gladiator",
+   "uspearman": "u_t2_w_spearman",
+   "uberserker": "u_t3_w_berserker",
+   "uthief": "u_t2_t_thief",
+   "uassassin": "u_t3_t_assassin",
+   "uenchantress": "u_t2_m_wiz",
+   "upriest": "u_t2_m_cleric",
+   "ukurestal_maiden": "u_t3_m_bishop",
+   "ubishop": "u_t3_m_bishop",
+   "battle_mage": "t3_b_battlemage",
+   "champion": "t3_c_champion",
+   "javelineer": "t3_j_javenlineer",
+   "phantom": "t3_p_phantom",
+   "royal_guard": "t3_r_royalguard",
+   "abyss_knight": "t3_o_obsknight",
+   "archmage": "t3_a_archmage",
+   "dragoon": "t3_d_dragoon",
+   "nightshade": "t3_n_nightshade",
+   "windwalker": "t3_w_windwalker",
+   "android_guy": "unq_android",
+   "king": "t3_k_paladin",
+   "gold_knight_1": "t1_k_knight",
+   "gold_knight_2": "t1_k_knight",
+   "gold_knight_3": "t1_k_knight",
+   "gold_knight_4": "t1_k_knight",
+   "gold_knight_5": "t1_k_knight",
+   "black_archer": "t1_a_archer",
+   "bandit_archer": "t1_a_archer",
+   "bandit_mage": "t1_k_knight",
+   "bandit_warrior": "t1_w_warr",
+   "black_knight": "t1_k_knight",
+   "black_mage": "t1_m_mage",
+   "black_templar": "t2_k_templar",
+   "black_warrior": "t1_w_warr",
+   "drake_blue": "t3_d_dragoon",
+   "drake_red": "t3_d_dragoon",
+   "kuregon": "t1_k_knight",
+   "unique_irvine": "t2_a_ranger",
+   "unique_greg": "t2_a_hunter",
+   "unique_corthello": "t2_m_cleric",
+   "unique_adela": "t2_m_wiz",
+   "unique_christabel": "t2_t_thief",
+   "unique_quinsforth": "t1_k_knight",
+   "unique_tybolt": "t1_k_knight",
+   "premium_veizer": "t3_p_phantom",
+   "premium_malzahra": "t3_b_battlemage",
+   "premium_jeanne": "t3_c_champion",
+   "starter_tristan": "t1_k_knight",
+   "starter_tezlar": "t1_w_warr"
+  },
+  "unit_variant_note": "units.json 76 个单位逐个指定（玩家单位来自 currentClass/of_class 推导；black_*/bandit_*/drake_*/kuregon 等敌方/怪物单位按职业族近似，训练场不显示它们）",
+  "confidence": "high（变体键直读文件名；Royal_Knight/Kurestal_Knight 的 tier 对应 units.json 的 swf_training_class；U 系 5 个无同族变体的单位标 inferred）",
+  "inferred": [
+   "ucrusader→u_t2_k_templar",
+   "uhero→u_t3_k_paladin",
+   "uenchantress→u_t2_m_wiz",
+   "upriest→u_t2_m_cleric",
+   "ukurestal_maiden→u_t3_m_bishop",
+   "king/gold_knight_*/kuregon 等非玩家单位按骑士族近似"
+  ]
+ },
+ "stat_order": [
+  "stamina",
+  "strength",
+  "intelligence",
+  "agility"
+ ],
+ "stat_labels_zh": {
+  "strength": "力",
+  "stamina": "体",
+  "intelligence": "智",
+  "agility": "敏"
+ },
+ "stat_icons": {
+  "strength": [
+   "GenericWindowAtlas",
+   1998,
+   584,
+   46,
+   46
+  ],
+  "stamina": [
+   "GenericWindowAtlas",
+   530,
+   430,
+   46,
+   45
+  ],
+  "intelligence": [
+   "GenericWindowAtlas",
+   626,
+   478,
+   46,
+   45
+  ],
+  "agility": [
+   "GenericWindowAtlas",
+   626,
+   431,
+   46,
+   45
+  ]
+ },
+ "exp_rule": {
+  "base": 3,
+  "stat_divisor": 3,
+  "formula": "requiredExp = 3 + tri(floor(stat / 3))，tri(n) = n * (n + 1) / 2",
+  "source_rva": "0x578F1C (CalculateExpRequirement) / 0x579018 (TriangularNumber)",
+  "note": "经验按属性各自累计（stat_exp），满 requiredExp 该属性 +1、经验清零"
+ },
+ "double_effectiveness": {
+  "facility_upgrade_item": 7,
+  "multiplier": 2.0,
+  "source_rva": "0x579430-0x579478 (UpdateStatPoint: IsUpgradeActivated(7) → exp *= 2)",
+  "note": "训练设施全升级时每次里程碑的经验 ×2；与 UpgradeFacilitySystem 的 training_effectiveness_multiplier 同一语义"
+ },
+ "ui": {
+  "groups": [
+   {
+    "key": "basic",
+    "name_zh": "基础训练",
+    "name_en": "Basic"
+   },
+   {
+    "key": "adv",
+    "name_zh": "强化训练",
+    "name_en": "Advance"
+   }
+  ]
+ },
+ "items": [
+  {
+   "curve_index": 0,
+   "enum": "Rest",
+   "group": "basic",
+   "name_zh": "休息",
+   "name_en": "Rest",
+   "avatar_action": "IDLE",
+   "icon": "text:zZ",
+   "icon_swf": "res://assets/ui/train_icon_rest.png",
+   "icon_swf_source": "DefineSprite 55809（SWF 容器 `_-Jg` 的 training0 子实例）",
+   "milestones": [],
+   "confidence": "medium",
+   "source": "UpdateTrainingDays 跳转表 case 0 → 0x579404（无结算）；ApplyTraining 0x650454 trainingState==0 → 0x650530 CloseWindow",
+   "inferred": true,
+   "note": "0 天 / 0 TP：选中休息点「进行训练」不安排训练、不扣 TP、不涨四维（推断，见 _meta.inferred）",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Rest",
+    "sprite": "ui_trpr_training_sprites_basic_rest_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_basic_rest_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_basic_rest_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_basic_rest_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_basic_rest_{variant}.png"
+  },
+  {
+   "curve_index": 1,
+   "enum": "Gym",
+   "group": "basic",
+   "name_zh": "健身",
+   "name_en": "Gym",
+   "avatar_action": "GYM",
+   "icon": "stat:strength",
+   "icon_swf": "res://assets/ui/train_icon_gym.png",
+   "icon_swf_source": "DefineSprite 55807（SWF 容器 `_-Jg` 的 training1 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "strength",
+     "exp": 3
+    },
+    {
+     "day": 4,
+     "stat": "strength",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 1 → 0x5790A8：DaysTrained==2 / ==4 → UpdateStatPoint(1=Strength, 3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Gym",
+    "sprite": "ui_trpr_training_sprites_basic_gym_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_basic_gym_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_basic_gym_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_basic_gym_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_basic_gym_{variant}.png"
+  },
+  {
+   "curve_index": 2,
+   "enum": "Read",
+   "group": "basic",
+   "name_zh": "阅读",
+   "name_en": "Read",
+   "avatar_action": "READ",
+   "icon": "stat:intelligence",
+   "icon_swf": "res://assets/ui/train_icon_read.png",
+   "icon_swf_source": "DefineSprite 55805（SWF 容器 `_-Jg` 的 training2 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "intelligence",
+     "exp": 3
+    },
+    {
+     "day": 4,
+     "stat": "intelligence",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 2 → 0x5790EC：DaysTrained==2 / ==4 → UpdateStatPoint(2=Intelligence, 3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Read",
+    "sprite": "ui_trpr_training_sprites_basic_read_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_basic_read_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_basic_read_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_basic_read_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_basic_read_{variant}.png"
+  },
+  {
+   "curve_index": 3,
+   "enum": "Dance",
+   "group": "basic",
+   "name_zh": "跳舞",
+   "name_en": "Dance",
+   "avatar_action": "DANCE",
+   "icon": "stat:agility",
+   "icon_swf": "res://assets/ui/train_icon_dance.png",
+   "icon_swf_source": "DefineSprite 55803（SWF 容器 `_-Jg` 的 training3 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "agility",
+     "exp": 3
+    },
+    {
+     "day": 4,
+     "stat": "agility",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 3 → 0x579120：DaysTrained==2 / ==4 → 0x579244 UpdateStatPoint(3=Agility, 3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Dance",
+    "sprite": "ui_trpr_training_sprites_basic_dance_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_basic_dance_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_basic_dance_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_basic_dance_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_basic_dance_{variant}.png"
+  },
+  {
+   "curve_index": 4,
+   "enum": "Swim",
+   "group": "basic",
+   "name_zh": "游泳",
+   "name_en": "Swim",
+   "avatar_action": "SWIM",
+   "icon": "stat:stamina",
+   "icon_swf": "res://assets/ui/train_icon_swim.png",
+   "icon_swf_source": "DefineSprite 55797（SWF 容器 `_-Jg` 的 training4 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "stamina",
+     "exp": 3
+    },
+    {
+     "day": 4,
+     "stat": "stamina",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 4 → 0x579154：DaysTrained==2 / ==4 → 0x579184 UpdateStatPoint(0=Stamina, 3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Swim",
+    "sprite": "ui_trpr_training_sprites_basic_swim_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_basic_swim_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_basic_swim_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_basic_swim_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_basic_swim_{variant}.png"
+  },
+  {
+   "curve_index": 5,
+   "enum": "Travel",
+   "group": "basic",
+   "name_zh": "旅行",
+   "name_en": "Travel",
+   "avatar_action": "TRAVEL",
+   "icon": "text:旅",
+   "icon_swf": "res://assets/ui/train_icon_travel.png",
+   "icon_swf_source": "DefineSprite 55795（SWF 容器 `_-Jg` 的 training5 子实例）",
+   "milestones": [
+    {
+     "day": 3,
+     "stat": "random",
+     "exp": 4
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 5 → 0x57918C：DaysTrained==3 → RandomRange(0,4) 选属性 + UpdateStatPoint(rand, 4)",
+   "note": "属性随机（Rest..Agility 四维之一），猜测与 isTravelOrHunting 标记的旅行/狩猎混合成长一致",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Travel",
+    "sprite": "ui_trpr_training_sprites_basic_travel_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_basic_travel_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_basic_travel_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_basic_travel_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_basic_travel_{variant}.png"
+  },
+  {
+   "curve_index": 6,
+   "enum": "Swordplay",
+   "group": "adv",
+   "name_zh": "剑术",
+   "name_en": "Swordplay",
+   "avatar_action": "SWORDPLAY",
+   "icon": "stat:strength",
+   "icon_swf": "res://assets/ui/train_icon_swordplay.png",
+   "icon_swf_source": "DefineSprite 55777（SWF 容器 `_-Jg` 的 training6 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "strength",
+     "exp": 3
+    },
+    {
+     "day": 6,
+     "stat": "agility",
+     "exp": 6
+    },
+    {
+     "day": 10,
+     "stat": "strength",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 6 → 0x5791C8：==2 → (1,3)；==6 → 0x5792B0 (3,6)；==10 → 0x5793DC→(1,3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Swordplay",
+    "sprite": "ui_trpr_training_sprites_advance_swordplay_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_advance_swordplay_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_advance_swordplay_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_advance_swordplay_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_advance_swordplay_{variant}.png"
+  },
+  {
+   "curve_index": 7,
+   "enum": "Equestrian",
+   "group": "adv",
+   "name_zh": "骑术",
+   "name_en": "Equestrian",
+   "avatar_action": "EQUESTRIAN",
+   "icon": "stat:agility",
+   "icon_swf": "res://assets/ui/train_icon_equestrian.png",
+   "icon_swf_source": "DefineSprite 55775（SWF 容器 `_-Jg` 的 training7 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "agility",
+     "exp": 3
+    },
+    {
+     "day": 6,
+     "stat": "stamina",
+     "exp": 6
+    },
+    {
+     "day": 10,
+     "stat": "agility",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 7 → 0x5791FC：==2 → (3,3)；==6 → 0x5792E8 (0,6)；==10 → (3,3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Equestrian",
+    "sprite": "ui_trpr_training_sprites_advance_equestrian_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_advance_equestrian_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_advance_equestrian_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_advance_equestrian_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_advance_equestrian_{variant}.png"
+  },
+  {
+   "curve_index": 8,
+   "enum": "Debate",
+   "group": "adv",
+   "name_zh": "辩论",
+   "name_en": "Debate",
+   "avatar_action": "DEBATE",
+   "icon": "stat:intelligence",
+   "icon_swf": "res://assets/ui/train_icon_debate.png",
+   "icon_swf_source": "DefineSprite 55768（SWF 容器 `_-Jg` 的 training8 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "intelligence",
+     "exp": 3
+    },
+    {
+     "day": 6,
+     "stat": "stamina",
+     "exp": 6
+    },
+    {
+     "day": 10,
+     "stat": "intelligence",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 8 → 0x57924C：==2 → (2,3)；==6 → 0x5792E8 (0,6)；==10 → 0x5793BC→(2,3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Debate",
+    "sprite": "ui_trpr_training_sprites_advance_debate_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_advance_debate_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_advance_debate_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_advance_debate_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_advance_debate_{variant}.png"
+  },
+  {
+   "curve_index": 9,
+   "enum": "Chess",
+   "group": "adv",
+   "name_zh": "棋艺",
+   "name_en": "Chess",
+   "avatar_action": "CHESS",
+   "icon": "stat:intelligence",
+   "icon_swf": "res://assets/ui/train_icon_chess.png",
+   "icon_swf_source": "DefineSprite 55766（SWF 容器 `_-Jg` 的 training9 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "intelligence",
+     "exp": 3
+    },
+    {
+     "day": 6,
+     "stat": "agility",
+     "exp": 6
+    },
+    {
+     "day": 10,
+     "stat": "intelligence",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 9 → 0x579280：==2 → (2,3)；==6 → 0x5792B0 (3,6)；==10 → 0x5793BC→(2,3)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Chess",
+    "sprite": "ui_trpr_training_sprites_advance_chess_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_advance_chess_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_advance_chess_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_advance_chess_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_advance_chess_{variant}.png"
+  },
+  {
+   "curve_index": 10,
+   "enum": "Wrestle",
+   "group": "adv",
+   "name_zh": "摔跤",
+   "name_en": "Wrestle",
+   "avatar_action": "WRESTLE",
+   "icon": "stat:stamina",
+   "icon_swf": "res://assets/ui/train_icon_wrestle.png",
+   "icon_swf_source": "DefineSprite 55762（SWF 容器 `_-Jg` 的 training10 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "strength",
+     "exp": 3
+    },
+    {
+     "day": 10,
+     "stat": "strength",
+     "exp": 3
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 10 → 0x5792B8：==2 → (1,3)；==10 → 0x5793DC→(1,3)（第 6 天无收益，代码如此）",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Wrestle",
+    "sprite": "ui_trpr_training_sprites_advance_wrestle_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_advance_wrestle_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_advance_wrestle_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_advance_wrestle_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_advance_wrestle_{variant}.png"
+  },
+  {
+   "curve_index": 11,
+   "enum": "Hunting",
+   "group": "adv",
+   "name_zh": "狩猎",
+   "name_en": "Hunting",
+   "avatar_action": "HUNTING",
+   "icon": "text:狩",
+   "icon_swf": "res://assets/ui/train_icon_hunting.png",
+   "icon_swf_source": "DefineSprite 55760（SWF 容器 `_-Jg` 的 training11 子实例）",
+   "milestones": [
+    {
+     "day": 2,
+     "stat": "random",
+     "exp": 5
+    },
+    {
+     "day": 5,
+     "stat": "random",
+     "exp": 5
+    },
+    {
+     "day": 9,
+     "stat": "random",
+     "exp": 5
+    },
+    {
+     "day": 13,
+     "stat": "random",
+     "exp": 2
+    }
+   ],
+   "confidence": "high",
+   "source": "UpdateTrainingDays case 11 → 0x5792F4：DaysTrained ∈ {2,5,9} → RandomRange(0,4)+UpdateStatPoint(rand,5)；==13 → (rand,2)",
+   "icon_assets": {
+    "kind": "training_avatar",
+    "enum": "Hunting",
+    "sprite": "ui_trpr_training_sprites_advance_hunting_t1_k_knight",
+    "sprite_pattern": "ui_trpr_training_sprites_advance_hunting_t{tier}_{class}",
+    "variants": 47,
+    "source_file": "raw/apk/unpacked/textures/ui_trpr_training_sprites_advance_hunting_t1_k_knight.png",
+    "source_dir": "raw/apk/unpacked/textures/",
+    "target_path": "res://assets/ui/training/ui_trpr_training_sprites_advance_hunting_t1_k_knight.png",
+    "size": [
+     256,
+     256
+    ],
+    "variants_note": "按 单位阶级(t1/t2/t3/u_t2/u_t3) × 职业(k/w/t/a/m + t3 特殊职 + unq_android) = 47 个变体；原版 LobbyCharControl 用 TrainingSpriteEnum 的对应数组按单位挑选",
+    "card_icon": null,
+    "confidence": "high",
+    "target_dir": "res://assets/ui/training/",
+    "sprite_files": 47,
+    "wiring": "training.gd 立绘区读 item.sprite_pattern，把 {variant} 换成当前单位变体键；单位→变体映射见 training.json 顶层 sprite_map"
+   },
+   "sprite_pattern": "res://assets/ui/training/ui_trpr_training_sprites_advance_hunting_{variant}.png"
+  }
+ ]
+}

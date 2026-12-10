@@ -1,0 +1,315 @@
+{
+  "_meta": {
+    "purpose": "存档 schema。字段名以 il2cpp 的 PrefsName（约 130 个 key）为准，实例值以 PlayerPrefs.decoded.txt 实解结果为准。",
+    "version": "0.2-draft",
+    "sources": [
+      "docs/il2cpp-spec.md §3.3（PrefsName 关键 key、SaveLoadManager 流程、Temp/Actual 双份、GameSlot 分槽）",
+      "raw/apk/unpacked/PlayerPrefs.decoded.txt（本次实解 980 个键值对 + 全部字符串值）",
+      "raw/apk/unpacked/PlayerPrefs.decoded.txt 的 AchManagerSave*（108 条成就全文）"
+    ],
+    "parse_method": "原文按 ' ;; ' 切段，每段正则 '^(.*?) :: (.*?) :: (System\\.Int32|System\\.String|System\\.Single)$'（re.S 允许值内含换行）。980 段全部匹配成功，0 失败。",
+    "count_discrepancy": {
+      "this_parse": 980,
+      "apk_analysis_md": 964,
+      "delta": 16,
+      "type_counts": {"Int32": 584, "String": 382, "Single": 14},
+      "apk_analysis_type_counts": {"Int32": 580, "String": 370, "Single": 14},
+      "note_zh": "差异集中在含换行的 String 值（成就文本 10 行、Unit 串）与少数 Int32；本次用 re.S 多行匹配，逐段 100% 命中，以本次为准确认。"
+    },
+    "confidence_levels": {"high": "spec 明确或键名/类型直读", "medium": "由键名语义推断", "low": "仅形态猜测", "todo": "材料中无"}
+  },
+
+  "slot_model": {
+    "description_zh": "Unity PlayerPrefs 平铺 key，多存档槽通过 key 后缀区分；不存在嵌套槽结构。",
+    "slot_count": 2,
+    "slot_index_style": "0/1 后缀（Gold0/Gold1、Unit00/Unit10、SlotOccupied0/1）",
+    "exception_1based": ["PlayerNameSaveGameSlot1", "PlayerNameSaveGameSlot2", "PlayerFlagSaveGameSlot1", "PlayerFlagSaveGameSlot2", "DifficultyGameSlot1", "DifficultyGameSlot2"],
+    "exception_note": "这几个用 1/2 而不是 0/1，说明 C# 侧是另一条命名路径；Godot 侧建议统一为 0/1 内部索引，导出时再拼原名",
+    "global_keys_no_slot": ["GameSlot", "MusicEnabled", "MusicVolume", "SoundEnabled", "SoundVolume", "PlayerCapturedBuilding", "PlayerExploreDungeon"],
+    "_source": "PlayerPrefs 键名形态 + il2cpp-spec §3.3（SaveToSlot(slot)）",
+    "_confidence": "high",
+    "_todo": ["GameSlot 与实际槽后缀的换算关系（GameSlot=0 时是否对应 Gold0）"]
+  },
+
+  "temp_actual_model": {
+    "description_zh": "几乎每个槽内字段都有 Actual 与 Temp 两份（Temp 前缀）。SaveLoadManager.SaveTempData → SaveActualData → SaveToSlot。这是原版的事务/回滚设计，Godot 侧建议照搬。",
+    "pairs": {"Gold": "TempGold", "Kurestal": "TempKurestal", "Unit": "TempUnit", "ClassDBSave": "TempClassDBSave", "TKLEventsManagerSave": "TempTKLEventsManagerSave", "Achievement": "TempAchManagerSave", "TutorialShown": "TempTutorialShown"},
+    "rule_zh": "临时键命名统一是 'Temp' + 原名；PlayerPrefs 里 108 个成就与 22 个教程键都成对出现",
+    "_source": "il2cpp-spec §3.3；PlayerPrefs 键名",
+    "_confidence": "high",
+    "_todo": ["TempDataExist 的具体语义（提交完成标记？）"]
+  },
+
+  "families": {
+    "slot_and_meta": {
+      "keys": ["GameSlot", "SlotOccupied0", "SlotOccupied1", "GameRecordExist0", "GameRecordExist1", "TempDataExist0", "TempDataExist1", "PlayerNameSaveGameSlot1", "PlayerNameSaveGameSlot2", "PlayerFlagSaveGameSlot1", "PlayerFlagSaveGameSlot2", "DifficultyGameSlot1", "DifficultyGameSlot2", "BackgroundId0", "BackgroundId1"],
+      "types": {"GameSlot": "Int32", "SlotOccupied*": "Int32", "GameRecordExist*": "Int32", "TempDataExist*": "Int32", "PlayerNameSaveGameSlot*": "String", "PlayerFlagSaveGameSlot*": "String", "DifficultyGameSlot*": "Int32", "BackgroundId*": "Int32"},
+      "sample": {"GameSlot": 0, "SlotOccupied0": 1, "SlotOccupied1": 1, "GameRecordExist0": 1, "GameRecordExist1": 1, "TempDataExist0": 0, "PlayerNameSaveGameSlot1": "KURECHII", "PlayerNameSaveGameSlot2": "KURECHII", "PlayerFlagSaveGameSlot1": "1", "PlayerFlagSaveGameSlot2": "1", "DifficultyGameSlot1": 0, "DifficultyGameSlot2": 0, "BackgroundId0": 0},
+      "semantics_zh": "GameSlot=当前槽；PlayerName=玩家名；PlayerFlag=旗帜/纹章选择（String，样本为 '1'）；DifficultyGameSlot=难度（0=Normal，il2cpp 提到 Normal/Hard/Insane）",
+      "_confidence": "high",
+      "_todo": ["PlayerFlagSaveGameSlot 的值域（'1' 是索引还是位图）", "DifficultySetting 枚举值 0/1/2 是否对应 Normal/Hard/Insane"]
+    },
+
+    "currency": {
+      "keys": ["Gold0", "Gold1", "TempGold0", "TempGold1", "Kurestal0", "Kurestal1", "TempKurestal0", "TempKurestal1", "TP0", "TP1", "TempTP0", "TempTP1", "FullTP0", "FullTP1", "TempFullTP0", "TempFullTP1"],
+      "types": "Int32（全部）",
+      "sample": {"Gold0": 62000, "Gold1": 2000, "Kurestal0": 1500, "Kurestal1": 0, "TP0": 15, "TP1": 11, "FullTP0": 15, "FullTP1": 15},
+      "semantics_zh": "Gold=金币（升设施）；Kurestal=库雷斯塔（升士兵与技能，进阶 T1→T2 花 20、T2→T3 花 50）；TP=行动点（当前/上限 FullTP，全整型 Int32）。【上限模型 high】基础上限 15（GoldManager..ctor @0x5B0610 iBasedFullTP=0xf；PlayerPrefs 实值 FullTP0=FullTP1=15；Ruffle 实拍 15/15）+ 训练设施 TRAINING_1/TRAINING_2 的 +3/+6（累加，GetMaxTP @0x5B1A98 两次 IncreaseMaxTP）+ 联赛层 iTPIncrement=[1,1,2,3] 累计（1/2/4/7，按 LeagueManager.league 层数求和）；新游戏初始 TP=15=上限（AddDefaulValue @0x5B1814 set_iTP(0xf)）；TP 按月刷新、不按日恢复。",
+      "_confidence": "high",
+      "tp_cap_model": {
+        "base_full_tp": 15,
+        "training_bonus": {"TRAINING_1": 3, "TRAINING_2": 6, "note": "两项累加，满级 +9（旧版文档的「覆盖式 3→6」是错的）"},
+        "league_increment": [1, 1, 2, 3],
+        "league_increment_cumulative": [1, 2, 4, 7],
+        "new_game_tp": 15,
+        "refresh": "monthly",
+        "evidence": [
+          "libil2cpp.so GoldManager..ctor @0x5B0610: mov w8,#0xf; str w8,[x19,#0x5c] → iBasedFullTP = 15",
+          "libil2cpp.so GoldManager.AddDefaulValue @0x5B1814: set_iTP(0xf) 且 iFullTP = 15（新游戏满 TP）",
+          "libil2cpp.so GoldManager.GetMaxTP @0x5B1A98: IsUpgradeActivated(4)→IncreaseMaxTP(3)、(5)→IncreaseMaxTP(6)，再按 LeagueManager.league 累加 iTPIncrement[]",
+          "GoldManager..ctor 的 InitializeArray 元数据 blob @0x2EFDE6（global-metadata.dat）: iTPIncrement = [1,1,2,3]",
+          "raw/apk/unpacked/PlayerPrefs.decoded.txt: FullTP0=15, FullTP1=15, TP0=15",
+          "tmp/shots/orig/ingame_main_lobby.png 顶栏 15/15"
+        ],
+        "godot": "DayLoopSystem.TP_BASE_FULL=15 / training_tp_bonus() / league_tp_bonus() / full_tp_max()",
+        "_confidence": "high"
+      },
+      "_todo": ["TP 只有月刷新（未找到按日恢复的调用点；旧的「每日恢复量」问题已关闭）", "Kurestal 获取途径与产出速率"]
+    },
+
+    "date": {
+      "keys": ["CurrentDate0", "CurrentDate1", "TempCurrentDate0", "TempCurrentDate1", "BattleDate0", "BattleDate1"],
+      "types": {"CurrentDate*": "String", "BattleDate*": "String"},
+      "sample": {"CurrentDate0": "1810/2/1/1/28/True", "CurrentDate1": "1810/1/3/1/14/True", "BattleDate0": "", "BattleDate1": ""},
+      "format_guess": "年/月/日/第几赛季?/天数/布尔",
+      "semantics_zh": "CurrentDate 是游戏内日期 + 进度；BattleDate 为空表示还没有排定比赛",
+      "_confidence": "medium",
+      "_todo": ["6 段格式各段的确切含义（第 4 段恒为 1，第 5 段 28/14 像赛季内天数，第 6 段 True）"]
+    },
+
+    "league": {
+      "keys": ["League0", "League1", "PrevLeague", "LeagueStatus0Village", "LeagueStatus0City", "LeagueStatus0Capital", "LeagueStatus0King", "LeagueStatus1Village", "LeagueStatus1City", "LeagueStatus1Capital", "LeagueStatus1King", "RepeatLeagueStatus0Village0", "RepeatLeagueStatus0City0", "RepeatLeagueStatus0Capital0", "RepeatLeagueStatus0King0", "RepeatLeagueStatus1Village0", "RepeatLeagueStatus1City0", "RepeatLeagueStatus1Capital0", "RepeatLeagueStatus1King0", "LeagueComplete0", "LeagueComplete1", "LeagueRepeat0", "LeagueRepeat1", "TotalLeaguePassed0", "TotalLeaguePassed1", "LastLeagueRewarded0", "LastLeagueRewarded1", "CompleteOneLeague0", "CompleteOneLeague1", "CurrentMatch0", "CurrentMatch1", "TempCurrentMatch0", "TempCurrentMatch1", "TotalMatch0", "TotalMatch1", "TempTotalMatch0", "TempTotalMatch1", "DaysLeftToBattle"],
+      "types": "Int32 / String",
+      "sample": {"League0": 0, "LeagueStatus0Village": "1/0/0", "LeagueStatus1Village": "0/0/0", "LeagueComplete0": 0, "TotalMatch0": 3, "CurrentMatch0": 1, "RepeatLeagueStatus0*": ""},
+      "semantics_zh": "League=当前联赛层级（Village→King's League）；LeagueStatus{slot}{Village|City|Capital|King}=该层级进度（'胜/负/? ' 三段）；RepeatLeagueStatus=重打进度；il2cpp LeagueManager 常量 daysB4Match=28、playerRanking=1",
+      "_confidence": "medium",
+      "_todo": ["LeagueStatus 三段各字段含义", "League 层级编号 0 起点对应哪个联赛", "DaysLeftToBattle 在样本里未出现（spec 有、PlayerPrefs 无）"]
+    },
+
+    "battle": {
+      "keys": ["BattleType0", "BattleType1", "BattleUnit0", "BattleUnit1", "BattleDays0", "BattleDays1", "BackFromBattle0", "BackFromBattle1", "BackFromBattlethon", "TotalLostConsecutively0", "TotalLostConsecutively1", "TempTotalLostConsecutively0", "TempTotalLostConsecutively1"],
+      "types": "Int32 / String",
+      "sample": {"BattleType0": 0, "BattleUnit0": "2/1", "BattleDays0": 0, "BackFromBattle0": 1, "BackFromBattle1": 0, "TotalLostConsecutively0": 0},
+      "semantics_zh": "BattleType 对应 BattleType 枚举（League0/Quest1/Siege2/Lancer3/Dragon4/King5/Dungeon6/Battlethon7）；BattleUnit='上阵单位索引/阵型 ID'；BackFromBattle 标记是否从战斗返回",
+      "_confidence": "medium",
+      "_todo": ["BattleUnit 的 '2/1' 两段含义", "BackFromBattlethon=-1 的特殊含义"]
+    },
+
+    "units": {
+      "keys": ["Unit00", "Unit01", "Unit10", "Unit11", "TempUnit00..11", "UnitTraining00..12", "TempUnitTraining00..02", "TotalUnits0", "TotalUnits1", "TotalRecruitedUnits0", "TotalRecruitedUnits1", "TempTotalUnits0", "TempTotalUnits1", "TempTotalRecruitedUnits0", "TempTotalRecruitedUnits1"],
+      "types": {"Unit*": "String（斜杠分隔 18 段）", "UnitTraining*": "String（斜杠分隔 8 段）", "TotalUnits*": "Int32"},
+      "sample": {
+        "Unit00": "1/0/17/Knight/TRISTAN/1/10/15/9/10/1200/3/False/0/0/0/5/8/",
+        "Unit01": "2/43/2/Warrior/TEZLAR/1/18/26/16/20/9999/3/False/0/0/0/0/3/",
+        "UnitTraining00": "1/-1/0/0/0/0/0/0",
+        "TotalUnits0": 2
+      },
+      "field_map_guess": {
+        "1": {"guess": "PkId", "_confidence": "high"},
+        "2": {"guess": "Id（职业枚举或 ID）", "_confidence": "medium"},
+        "3": {"guess": "SortingId", "_confidence": "medium"},
+        "4": {"guess": "职业/Id 名字（Knight / Warrior）", "_confidence": "high"},
+        "5": {"guess": "Name（单位名，大写）", "_confidence": "high"},
+        "6": {"guess": "Level", "_confidence": "high"},
+        "7": {"guess": "STR 或 STR/STA 之一", "_confidence": "low"},
+        "8": {"guess": "AGI/STA 之一", "_confidence": "low"},
+        "9": {"guess": "INT 之一", "_confidence": "low"},
+        "10": {"guess": "STA 之一", "_confidence": "low"},
+        "11": {"guess": "Salary（1200 / 9999）", "_confidence": "high"},
+        "12": {"guess": "Rarity（3）", "_confidence": "high"},
+        "13": {"guess": "Upgraded（False）", "_confidence": "high"},
+        "14": {"guess": "IsInTraining（0）", "_confidence": "medium"},
+        "15": {"guess": "DaysTrained（0）", "_confidence": "medium"},
+        "16": {"guess": "TrainingType（0）", "_confidence": "medium"},
+        "17": {"guess": "IdleDays（5/0）", "_confidence": "low"},
+        "18": {"guess": "未知（8/3）", "_confidence": "todo"}
+      },
+      "units_per_slot": 2,
+      "note_zh": "只有 Unit00/01 与 Unit10/11 四个键 → 每个存档槽 2 个上阵单位位（不是整支队伍），与 TotalUnits=2 一致；整队单位可能序列化在别处（QuestDetails / BattleUnit 相关 String）",
+      "_source": "PlayerPrefs Unit00/01 + il2cpp-spec §3.2 Unit 字段表",
+      "_confidence": "medium",
+      "_todo": ["7-10 段到 STR/STA/INT/AGI 的精确顺序（对比 §_-CS§ 的 Tristan 构造 STR10 AGI10 INT8 STA14 与存档 10/15/9/10 不吻合，说明已被训练改动）", "第 18 段含义", "整队单位列表存哪里"]
+    },
+
+    "exp_and_training": {
+      "keys": ["ExpStrength00/01/02", "ExpAgility00/01/02", "ExpIntelligence00/01/02", "ExpStamina00/01/02", "ExpStrength1x / ExpAgility1x / ExpIntelligence1x / ExpStamina1x", "Temp 同构 12 个"],
+      "types": "Int32",
+      "count": 24,
+      "sample": {"ExpStrength00": 0},
+      "semantics_zh": "每个槽 3 个单位位的四维经验值（0/1/2 = 单位位索引；前缀 0/1 = 槽）",
+      "_confidence": "high",
+      "_todo": ["经验→属性点的换算公式"]
+    },
+
+    "recruit": {
+      "keys": [
+        "RecUnitsVillage0/1", "RecUnitsForest0/1", "RecUnitsMountain0/1", "RecUnitsCity0/1",
+        "RecNumKnight{Vill,Forr,Moun,City}0/1", "RecNumArcher{Vill,Forr,Moun,City}0/1", "RecNumWarrior{...}0/1", "RecNumMage{...}0/1", "RecNumThief{...}0/1",
+        "RecRecruitmentDays0/1", "RecBaseRecruitmentDays0/1", "RecRecruitmentPlace0/1", "RecRecruitmentPlaceRLC0/1", "RecDaysLeftRLC0/1", "RecIsAvailableRLC0/1", "RecIsSearching0/1", "RecIsTutorialShownRLC0/1", "RecUniCharacterFound0/1", "RecUnitsFound0/1", "RecUnitsFoundRLC0/1", "RecUnitsY2Added0/1", "RecUnitsY3Added0/1"
+      ],
+      "types": {"RecUnits*": "String（20 段斜杠）", "RecNum*": "String", "Rec*Days*": "Single", "Rec*Place*": "Int32", "RecIs*/RecUni*": "Int32"},
+      "sample": {
+        "RecUnitsVillage0": "3/3/3/3/3/3/3/3/3/3/3/3/3/3/10/10/10/10/10/10",
+        "RecUnitsForest0": "3/3/3/3/3/3/10/10/10/10/10/10/10/10/10/10/10/10/10/10",
+        "RecUnitsMountain0": "3/3/10/10/10/10/15/15/15/15/15/15/15/15/15/15/15/15/15/15",
+        "RecUnitsCity0": "0/0/0/0/0/3/3/3/3/3/8/10/10/10/10/10/15/15/15/15/15",
+        "RecRecruitmentDays0": 0.0, "RecBaseRecruitmentDays0": 0.0, "RecRecruitmentPlace0": -1, "RecIsSearching0": 0
+      },
+      "semantics_zh": "RecUnits{领地类型} = 该招募点当前可招募的 20 个候选槽位的兵源数量；RecNum{职业}{领地类型} = 该职业在该类型领地的可招募数（样本全空串 = 尚未填充）",
+      "rec_units_length": 20,
+      "_confidence": "medium",
+      "_todo": [
+        "RecUnits* 的 20 段是否 = 4 档 × 5 职业（与 RecNum* 的 5 职业 × 4 领地结构对应）",
+        "RecNum* 为空串时是否代表 0 还是『未初始化』",
+        "RecBaseRecruitmentDays 与 RecRecruitmentDays 的关系（基础/剩余天数？）",
+        "RLC 后缀含义（Real-Life Cash？Relic？）"
+      ]
+    },
+
+    "advancement": {
+      "keys": ["UpgradeKnight", "UpgradeWarrior", "UpgradeThief", "UpgradeArcher", "UpgradeMagician", "UpgradeClassSave0/1", "TempUpgradeClassSave0/1", "UpgradeFacilitySave0/1", "TempUpgradeFacilitySave0/1", "ClassDBSave0/1", "TempClassDBSave0/1"],
+      "types": "String",
+      "sample": {
+        "UpgradeArcher": "0/0/0/0/0",
+        "UpgradeClassSave0": "ROGUE_SKILL_3_B,False,ROGUE_SKILL_3_A,False,False|WARRIOR_SKILL_4_B,...（25 组）",
+        "UpgradeFacilitySave0": "-1,-1,-1,-1",
+        "ClassDBSave0": "Knight,True;Warrior,False;...（47 项）"
+      },
+      "semantics_zh": "UpgradeXxx = 该职业线的进阶/技能选择（五段）；UpgradeClassSave = {职业}_SKILL_{1-5}_{A|B} 的解锁表；UpgradeFacilitySave = 4 个设施等级；ClassDBSave = 47 个职业的解锁布尔",
+      "upgrade_class_save_entries": 25,
+      "facility_count": 4,
+      "_confidence": "high",
+      "_todo": ["UpgradeXxx 五段各代表什么（5 个决策点？）", "UpgradeClassSave 里 CLASS 名只有 KNIGHT/WARRIOR/MAGICIAN/ARCHER/ROGUE（ROGUE 是否等于 Thief）", "UpgradeFacilitySave 的 4 个设施名（Administration/Training Facility/Battle HQ/Quest？参考成就描述）"]
+    },
+
+    "quest": {
+      "keys": ["QuestStoryPkid*（174 个键）", "QuestReputation00-03 / 10-13", "QuestReputationPoint00-03 / 10-13", "QuestTotalStory00-03 / 10-13", "QuestEventEnable0/1", "QuestEventPkid0/1", "QuestEventQuestId0/1", "CompletedQuest0/1", "TempCompletedQuest0/1", "QuestMonth", "TempQuestMonth", "TKLRecordForAllGeneratedQuests0/1"],
+      "types": {"QuestStoryPkid*": "Int32", "QuestTotalStory*": "Int32", "其他": "Int32 / String"},
+      "sample": {
+        "QuestStoryPkid0220": 0,
+        "QuestReputation00": 1,
+        "QuestReputationPoint00": 0,
+        "QuestTotalStory00": 7,
+        "QuestTotalStory01": 24,
+        "QuestTotalStory02": 27,
+        "QuestTotalStory03": 29,
+        "CompletedQuest0": 0,
+        "TKLRecordForAllGeneratedQuests0": "1,2:1,14:1,16:0,1"
+      },
+      "quest_pkid_node_count": 174,
+      "quest_pkid_unique_ids": 160,
+      "quest_pkid_zero_padding_note": "键名有 3 位与 4 位零填充两种写法（QuestStoryPkid0220 与 QuestStoryPkid220 并存），int() 后只有 160 个唯一 id",
+      "quest_id_range": [0, 1328],
+      "semantics_zh": "QuestStoryPkid{id} = 该故事任务的完成标记（样本全 0）；QuestReputation{slot}{4 类档案}=声望档；QuestTotalStory=各档案已解锁故事任务总数（7/24/27/29 递增）",
+      "_confidence": "medium",
+      "_todo": ["174 个 pkid 与 Quest 表的对应（Quest 数据在 QuestRoyal.InitializeData 里硬编码）", "QuestReputation 四段对应哪 4 个档案（Royal/Golden/Blade/Shadow?）", "QuestTotalStory 的 7/24/27/29 是否为累计上限"]
+    },
+
+    "achievement": {
+      "keys": ["AchManagerSave{slot}{code}（108 个）", "TempAchManagerSave{...}（108 个）"],
+      "types": "String（10 行换行分隔）",
+      "count": 108,
+      "field_layout": ["achievementName", "code", "description", "achievementCount", "achievementGoalCount", "isAchieved", "achievementPoint", "type", "achievedTime", "token"],
+      "sample_raw": "Decathon\\nB1\\nHave a winning streak of 10 in the Battlethon.\\n0\\n1\\nFalse\\n10\\nOne_time\\n1/1/0001 12:00:00 AM\\nCgkIkt-e9J0YEAIQPw",
+      "sample_parsed": {"name": "Decathon", "code": "B1", "desc": "Have a winning streak of 10 in the Battlethon.", "count": 0, "goal": 1, "isAchieved": false, "points": 10, "type": "One_time", "achievedTime": "1/1/0001 12:00:00 AM", "token": "CgkIkt-e9J0YEAIQPw"},
+      "type_values_seen": ["One_time"],
+      "extension_note": "第 10 行 token 形如 Google Play Games 成就 ID（CgkI…），说明成就与 GPGS 绑定；il2cpp 侧 AchievementModel.type 有 One_time/Session/Accumulative",
+      "semantics_zh": "108 条成就的完整英文文案已提取（见 text_zh.json 的 achievements 段）",
+      "_source": "PlayerPrefs AchManagerSave*；il2cpp-spec §3.4 AchievementModel",
+      "_confidence": "high",
+      "_todo": ["token 的 GPGS 映射是否需要在移植中保留", "成就点数总计与赛季奖励的关系"]
+    },
+
+    "tutorial": {
+      "keys": ["TutorialShown{Achievement,ClassAdv,ClassDB,ConTraining,LevelUp,LevelUp2,LowTP,Quest,Siege,UpClass,UpFacilities}0/1"],
+      "types": "Int32",
+      "tutorial_count": 11,
+      "keys_total": 22,
+      "sample": {"TutorialShownLevelUp0": 0, "TutorialShownLevelUp20": 0, "TutorialShownConTraining0": 1},
+      "semantics_zh": "11 个一次性教程弹窗的已展示标记，每个槽 2 份（0/1）",
+      "_confidence": "high",
+      "_todo": ["LevelUp 与 LevelUp2 的区别（二次升级？）"]
+    },
+
+    "siege_and_events": {
+      "keys": ["SiegeManagerSave0/1", "TempSiegeManagerSave0/1", "TKLEventsManagerSave0/1", "TempTKLEventsManagerSave0/1", "EventDragonCompleted0/1", "EventKingCompleted0/1", "EventLancerCompleted0/1", "EventLancerRewardGiven0/1"],
+      "types": {"SiegeManagerSave*": "Int32", "TKLEventsManagerSave*": "String（13 领地逐个分号）", "Event*": "Int32"},
+      "sample": {"SiegeManagerSave0": 0, "TKLEventsManagerSave0": "Hollorim,UNAVAILABLE,0,-1,0;...", "EventDragonCompleted0": 0},
+      "semantics_zh": "TKLEventsManagerSave = 13 个领地的月度事件/围城状态（详见 locations.json 的 runtime_state_save）；Event*=特殊战役完成标记（Dragon/King/Lancer）",
+      "_confidence": "medium",
+      "_todo": ["SiegeManagerSave 单值语义（当前围城 ID？）", "TklEventGroup 的事件分组结构"]
+    },
+
+    "dungeon": {
+      "keys": ["DungeonManagerSave0/1", "TempDungeonManagerSave0/1", "PlayerCapturedBuilding", "PlayerExploreDungeon"],
+      "types": {"DungeonManagerSave*": "String", "PlayerCapturedBuilding": "Int32", "PlayerExploreDungeon": "Int32"},
+      "sample": {"DungeonManagerSave0": "Dungeon1;-1|Dungeon2;-1|Dungeon3;-1|Dungeon4;-1|Dungeon5;-1|Dungeon6;-1|Dungeon7;-1", "PlayerCapturedBuilding": -1, "PlayerExploreDungeon": -1},
+      "semantics_zh": "7 个地牢，每个 'DungeonN;进度值'，-1 = 未进入",
+      "dungeon_count": 7,
+      "_confidence": "high",
+      "_todo": ["进度值的定义（层数？冷却天数？）", "PlayerCapturedBuilding 的用途"]
+    },
+
+    "unique_units": {
+      "keys": ["Uni{AndroidGuy,BossBattleMage,BossChampion,BossJavelineer,BossPhantom,BossRoyalGuard,Cleric,Hunter,Lancer,Ranger,Sage,Spearman,Thief}{Completed,Days}0/1", "UniLancerRecruited0/1", "UniSpearmanRecruited0/1"],
+      "types": "Int32",
+      "unique_unit_count": 13,
+      "keys_total": 54,
+      "sample": {"UniRangerCompleted0": 0, "UniRangerDays0": 0, "UniLancerRecruited0": 0},
+      "known_units": {"Cleric": "Corthello", "Hunter": "Greg", "Ranger": "Irvine", "Thief": "Christabel", "Sage": "TODO", "Spearman": "TODO", "Lancer": "TODO", "BossBattleMage": "Malzahra", "BossChampion": "Jeanne", "BossPhantom": "Veizer", "BossRoyalGuard": "TODO", "BossJavelineer": "TODO", "AndroidGuy": "TODO"},
+      "semantics_zh": "13 个『唯一单位』的解锁/等待状态：Completed=已招募，Days=还需等待天数；Lancer/Spearman 另有 Recruited 标记（特殊活动）",
+      "_source": "PlayerPrefs Uni*；il2cpp-spec §3.3（Uni*Completed）",
+      "_confidence": "high",
+      "_todo": ["Sage/Spearman/Lancer/BossRoyalGuard/BossJavelineer/AndroidGuy 对应的名字（SWF §_-CS§ 只给了 9 个命名实例）"]
+    },
+
+    "settings": {
+      "keys": ["MusicEnabled", "MusicVolume", "SoundEnabled", "SoundVolume", "GameSpeedCtrlSave0/1", "TempGameSpeedCtrlSave0/1", "IsMenuMusicOff"],
+      "types": {"MusicEnabled": "Int32", "MusicVolume": "Single", "SoundEnabled": "Int32", "SoundVolume": "Single", "GameSpeedCtrlSave*": "Single", "IsMenuMusicOff": "bool?"},
+      "sample": {"MusicEnabled": 1, "MusicVolume": 0.5, "SoundEnabled": 1, "SoundVolume": 0.5, "GameSpeedCtrlSave0": 3.0},
+      "semantics_zh": "音频开关与音量（0-1），战斗速度控制（3.0）",
+      "note_zh": "IsMenuMusicOff 只在 il2cpp-spec 提到，本次 PlayerPrefs 解析未见",
+      "_confidence": "high",
+      "_todo": ["GameSpeedCtrlSave 的取值范围（x1/x2/x3?）"]
+    },
+
+    "misc": {
+      "keys": ["MapLocation0/1", "TempMapLocation0/1", "RateUsShown0/1", "RateUsShown2nd0/1", "TempRateUsShown0/1", "TempRateUsShown2nd0/1", "MonthlyTipsMsg0/1", "TempMonthlyTipsMsg0/1", "bMSelection0/1", "TempbMSelection0/1", "PlayerChoice0/1", "TempPlayerChoice0/1", "BattlethonMatchNumber 0/1", "LastBattlethonMonth0/1", "BackFromBattlethon"],
+      "types": {"MapLocation*": "String（'0.000/0.000/0.000'）", "其他": "Int32"},
+      "sample": {"MapLocation0": "0.000/0.000/0.000", "RateUsShown0": 0, "MonthlyTipsMsg0": 0, "bMSelection0": 0, "PlayerChoice0": 0, "LastBattlethonMonth0": 0, "BackFromBattlethon": -1},
+      "semantics_zh": "MapLocation=地图相机位置（3 float）；RateUsShown=评分弹窗；MonthlyTipsMsg=月度提示；bMSelection=黑市选择；PlayerChoice=剧情选项；BattlethonMatchNumber=竞技场场次",
+      "note_zh": "『BattlethonMatchNumber 0』键名内含空格，是原版真实键名（拼写错误），移植时建议改名并做迁移映射",
+      "_confidence": "medium",
+      "_todo": ["bMSelection 的完整含义（black Market selection？）", "PlayerChoice 与剧情分支的关系"]
+    }
+  },
+
+  "godot_recommendation": {
+    "save_file": "user://save_slot_{n}.json",
+    "structure": {
+      "meta": {"version": 1, "klo_origin": "swf-1.0.0", "slot": 0},
+      "global": {"music_enabled": true, "music_volume": 0.5, "sound_enabled": true, "sound_volume": 0.5, "game_speed": 3.0},
+      "slot": {
+        "player_name": "KURECHII", "flag": 1, "difficulty": 0,
+        "gold": 62000, "kurestal": 1500, "tp": 15, "full_tp": 15,
+        "date": {"year": 1810, "month": 2, "day": 1, "day_of_season": 28},
+        "league": {"current": 0, "status_village": [1, 0, 0], "complete": 0},
+        "units": [], "recruit": {}, "quest": {}, "achievement": {}, "tutorial": {}, "siege": {}, "dungeon": {}
+      },
+      "_temp": {"note_zh": "可选：照搬原版 Temp/Actual 双份做崩溃回滚；若用 AtomicWriter 则可省"}
+    },
+    "migration_note_zh": "保留原版键名（如 BattlethonMatchNumber 的空格）作为 legacy_key 字段，便于读旧档",
+    "_confidence": "low",
+    "_todo": ["Godot 侧最终 schema 由 lead 定，这里只给结构建议"]
+  }
+}

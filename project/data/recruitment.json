@@ -1,0 +1,927 @@
+{
+ "_meta": {
+  "purpose": "招募：地点天数/费用/解锁、候选池（按地点 × 开局年）、候选抽取、等级、工资、稀有度、独特角色、存档键",
+  "version": "2.0",
+  "sources": [
+   "RecruitmentAtlas 卡面烘焙文字：5 D -500 / 8 D -800 / 9 D -1200 / 10 D -1500；锁定卡面 UPGRADE ADMIN OFFICE LV1/LV2（沿用 docs/restore-recruit.md，high）",
+   "dump.cs `RecruitmentControl`（TDI 4333）：unitsIn{Village,Forest,Mountain,City} + Y2/Y3 四组 int[]、unitsTutorial int[3]、unique* 13 个 int、numOfUnitIn{Place} 4 个 int、InitializeUnitList/UnitRandomrizer/AddUniqueCharacter",
+   "RecruitmentControl..ctor(RVA 0x5FD1D8) 的 InitializeArray 常量块（global-metadata 里 $ArrayType=$field- 的默认值，按 metadata offset 直读）：unitsIn* 数组逐元素导出，与 save_schema 的 RecUnits* 实存样本逐位一致（连 city 那 21 段\"不一致\"都一样）",
+   "反汇编 RecruitmentControl.InitializeUnitList(0x5FF4A4)：arr[i] = Random.Range(from,to)；LateUpdate(0x5FF584) 按地点调 UnitRandomrizer(numOfUnitIn{Place}, {place}List)",
+   "反汇编 RecruitmentControl.UnitRandomrizer(0x5FFDA0)：n=min(numOfUnit, pool.Count)；随机取\"下标\"去重（去重的是 index 不是值）→ 池里重复值当权重，结果允许同职业重复；再减去 AddUniqueCharacter() 的个数",
+   "反汇编 RecruitmentControl.AddYear2Units(0x5FEFC4)/AddYear3Units(0x5FF234)：把 unitsIn*Y2/Y3 逐个追加进 villageList/forestList/mountainList/cityList（无判重 → 追加后同名值权重叠加）",
+   "dump.cs `UnitEnum`（TDI 4048）：Knight=0 … AndroidGuy=46（候选池里的数字就是它）",
+   "反汇编 RecruitmentListControl.GetLevel(0x6091D4)：等级由游戏年月与职业 tier 推（见 rules.level_rule）；class→tier 两张常量表 0x1047380(3/4/5) + 0x1047440(1/2/3)，与 data/units.json 的 47 个 tier 逐条一致（0 处冲突）",
+   "反汇编 RecruitmentListControl.GetSalary(0x60941C) + Initialization 内联同式(0x606E68-0x606E9C)：salary = (rarity*level + level^2 + Random.Range(1,4))*100 + tier*1000",
+   "反汇编 RecruitmentListControl.UpdateProfie 尾部(0x60A230-0x60A30C)：从单位详情串 Split 出 [name, dialogue, iType, iRarity, dialogueId]，iRarity 是逐单位字段，不由等级推导",
+   "dump.cs `RarityEnum`（TDI 4041）：Common=0/Uncommon=1/Rare=2/Unique=3；`ColorName.RarityCommon=20 / RarityUncommon=21 / RarityRare=22 / RarityUnique=23`",
+   "RecruitmentListControl.rarityName(0x2B0)/rarityColour(0x3C8) 是 Inspector 序列化数组（全库扫描无写入点）→ 名称/颜色仍未导出",
+   "反汇编 RecruitmentListControl.Recruit(0x60F070)：Gold < unit.Salary 就报错，够则扣该单位工资 → 招募付款 = 工资",
+   "save_schema recruit family：RecUnits{Place}/RecNum{Class}{Place}/RecUnitsFound/RecRecruitmentDays/RecBaseRecruitmentDays/RecIsSearching/RecUniCharacterFound/TotalRecruitedUnits",
+   "RecruitmentControl..ctor 0x5FD57C-0x5FD5A0：`mov x9,#0x300000003; movk x9,#0x2e` + `stp x9,x8,[x19,#0xd0]` → uniqueAndroidGuy=0x2E(46)、numOfUnitInVillage=3、numOfUnitInForest=4、numOfUnitInMountain=4、`str w9(#5),[x19,#0xe0]` → numOfUnitInCity=5（本轮修正：先前误读为 46/4/4/5）"
+  ],
+  "_confidence": "high(池/数量/抽取/等级/工资/tier/稀有度枚举) · todo(稀有度名称与颜色、unique 数值语义) · unique 机制 high / 数值 todo",
+  "corrections": [
+   "旧版把 RecUnits{Place} 当成\"当前候选的等级列表\"（20~21 槽、city 前 5 个 0 当空槽）——错：它是该地点的可招募物种池（UnitEnum id），与 ctor 常量逐位相同；0 = Knight，不是空槽。",
+   "旧版槽位→职业用 slot % 5——错：原版是从地点池里按随机下标无放回抽 n 个，n = min(numOfUnitIn{Place}, 池长)。",
+   "旧版按等级区间猜稀有度（rarity_inferred/rarity_assumed）——原版没有这种规则，稀有度是每个单位记录里的字段。",
+   "旧版 salary/recruit_cost 记 null——本轮解出工资公式，且\"招募付款 = 工资\"。",
+   "numOfUnitInVillage 的正确值是 0xD4 段 = 3（0xD0 段是 uniqueAndroidGuy=46）；候选数 = min(3/4/4/5, 池长) → 村 3、林 4、山 4、城 5。"
+  ],
+  "_todo": [
+   "稀有度名称 rarityName[] / 颜色 rarityColour[]（Inspector 序列化，无代码初值）→ 界面只能显示 #0",
+   "unique* 的 13 个 int 语义未定（15/18 各出现 3 次，不是 UnitEnum id）；只登记，不参与规则",
+   "搜索完成\"当天\"的精确时序（RecruitmentDays 是 float，原版靠日历日事件倒计时）",
+   "Y2/Y3 池的触发点（AddYear2Units/AddYear3Units 的调用方）",
+   "编队上限（roster capacity）仍未导出"
+  ]
+ },
+ "unit_enum": {
+  "0": "knight",
+  "1": "royal_knight",
+  "2": "kurestal_knight",
+  "3": "warrior",
+  "4": "lancer",
+  "5": "gladiator",
+  "6": "spearman",
+  "7": "berserker",
+  "8": "thief",
+  "9": "assassin",
+  "10": "archer",
+  "11": "hunter",
+  "12": "ranger",
+  "13": "sniper",
+  "14": "sentinel",
+  "15": "magician",
+  "16": "wizard",
+  "17": "cleric",
+  "18": "kurestal_maiden",
+  "19": "bishop",
+  "20": "ucrusader",
+  "21": "uhero",
+  "22": "ulancer",
+  "23": "ugladiator",
+  "24": "uspearman",
+  "25": "uberserker",
+  "26": "uthief",
+  "27": "uassassin",
+  "28": "uhunter",
+  "29": "uranger",
+  "30": "usniper",
+  "31": "usentinel",
+  "32": "uenchantress",
+  "33": "upriest",
+  "34": "ukurestal_maiden",
+  "35": "ubishop",
+  "36": "battle_mage",
+  "37": "champion",
+  "38": "javelineer",
+  "39": "phantom",
+  "40": "royal_guard",
+  "41": "abyss_knight",
+  "42": "archmage",
+  "43": "dragoon",
+  "44": "nightshade",
+  "45": "windwalker",
+  "46": "android_guy"
+ },
+ "unit_enum_note": "dump.cs UnitEnum（TDI 4048）逐条；候选池与存档里的数字就是这里的 id",
+ "class_tier": {
+  "0": 1,
+  "1": 2,
+  "2": 3,
+  "3": 1,
+  "4": 2,
+  "5": 3,
+  "6": 2,
+  "7": 3,
+  "8": 2,
+  "9": 3,
+  "10": 1,
+  "11": 2,
+  "12": 2,
+  "13": 3,
+  "14": 3,
+  "15": 1,
+  "16": 2,
+  "17": 2,
+  "18": 3,
+  "19": 3,
+  "20": 2,
+  "21": 3,
+  "22": 2,
+  "23": 3,
+  "24": 2,
+  "25": 3,
+  "26": 2,
+  "27": 3,
+  "28": 2,
+  "29": 2,
+  "30": 3,
+  "31": 3,
+  "32": 2,
+  "33": 2,
+  "34": 3,
+  "35": 3,
+  "36": 3,
+  "37": 3,
+  "38": 3,
+  "39": 3,
+  "40": 3,
+  "41": 3,
+  "42": 3,
+  "43": 3,
+  "44": 3,
+  "45": 3,
+  "46": 3
+ },
+ "class_tier_note": "由 RecruitmentListControl.GetLevel 的两张常量表推导：0x1047380[id]∈{3,4,5} → 0x1047440 给 tier{1,2,3}；与 data/units.json 的 47 个 tier 完全一致",
+ "class_order": [
+  "knight",
+  "archer",
+  "warrior",
+  "magi",
+  "thief"
+ ],
+ "class_order_note": "UI 五职业 tab 顺序（沿用）；已不是槽位映射规则，见 rules.candidate_draw",
+ "unit_enum_id": {
+  "knight": 0,
+  "archer": 10,
+  "warrior": 3,
+  "magi": 15,
+  "thief": 8
+ },
+ "unit_enum_id_note": "五职业的 UnitEnum id，用于 UI tab 与 GetStats 的 class_id 入参",
+ "rarity": {
+  "enum": {
+   "common": 0,
+   "uncommon": 1,
+   "rare": 2,
+   "unique": 3
+  },
+  "count": 4,
+  "base_sp": [
+   10,
+   11,
+   13,
+   15
+  ],
+  "names": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "colors": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "color_name_enum": {
+   "RarityCommon": 20,
+   "RarityUncommon": 21,
+   "RarityRare": 22,
+   "RarityUnique": 23
+  },
+  "level_rule": null,
+  "level_rule_note": "原版没有\"等级 → 稀有度\"的规则：GetLevel(0x6091D4) 只按游戏年月推等级；iRarity 来自单位记录（UpdateProfie 0x60A2D0 从详情串第 4 段 Parse）。本工程不再按等级猜稀有度。",
+  "value_source": "Unit.Rarity（dump.cs Unit 0x38）→ 界面 rarityName[rarity] / rarityColour[rarity]",
+  "_confidence": "high(枚举/base_sp/来源) · todo(名称/颜色)",
+  "_source": "RarityEnum TDI 4041 / ColorName Rarity*=20..23 / rarityBaseSP 见 docs/unit-generation.md §3"
+ },
+ "rules": {
+  "search_window_days": 7,
+  "search_window_confidence": "medium",
+  "search_window_source": "教程文案「The recruitment results are in. Recruit any units of your liking from the list within 7 days.」",
+  "candidate_draw": "从地点池按\"随机下标、无放回\"抽 n 个，n = min(numOfUnitIn{Place}, 池长)；池内重复值 = 权重（结果允许同职业重复）",
+  "candidate_draw_note": "UnitRandomrizer(0x5FFDA0)：Random.Range(0, pool.Count) 取下标，用 List.Contains(下标) 去重",
+  "unique_rule": "AddUniqueCharacter() 先按地点把已激活的独特角色塞进候选（每次最多 1 个，顺序检查 isUni*Enable，命中后该开关置 false）；普通候选再抽 n-u 个（u = 本次投放的 unique 数，0 或 1）",
+  "salary_formula": "salary = (rarity * level + level * level + Random.Range(1, 4)) * 100 + tier * 1000",
+  "salary_random": "Random.Range(1,4) 取 1..3（Unity int Range 上界开区间）",
+  "salary_note": "每次重建列表都会重掷 rand 部分（原版如此，同一单位工资在 ±300 内浮动）；tier 来自 class_tier",
+  "salary_source": "GetSalary@0x60941C 与 Initialization 0x606E68-0x606E9C 的同式内联",
+  "recruit_cost": "salary",
+  "recruit_cost_note": "Recruit(0x60F070)：Gold < unit.Salary 就报错，够则扣该单位工资（原版没有额外招募费）",
+  "recruit_cost_confidence": "high",
+  "level_rule": {
+   "type": "date_and_class_tier",
+   "default_year": 1810,
+   "default_month": 1,
+   "base_by_year": {
+    "1810": 1,
+    "1811": 3,
+    "1812": 5
+   },
+   "month_threshold": 6,
+   "month_bonus": 1,
+   "fallback_base": 6,
+   "tier_floor": {
+    "2": 5,
+    "3": 5
+   },
+   "formula": "base = base_by_year[year] + (month > 6 ? 1 : 0)（未知年份 → 6）；tier∈{2,3} 时 level = max(base, 5)",
+   "source": "GetLevel@0x6091D4：Split(CalendarManager.GetDate()) 取 [0]=年、[1]=月，与 0x712/0x713/0x714 = 1810/1811/1812 比较；tier 来自 class_tier",
+   "_confidence": "high（年份常量与月份比较都直读；日期串格式见 save_schema CurrentDate0 = \"1810/2/1/1/28/True\"）"
+  },
+  "candidate_slots": null,
+  "candidate_slots_note": "没有固定\"20 槽\"：数量由 numOfUnitIn{Place} 与池长决定（见 places[].call_count）",
+  "roster_capacity": null,
+  "roster_capacity_note": "原版 TotalUnits 上限与设施相关，未导出 → null 表示不限制",
+  "facility_adapter": "facilities = {admin:-1..3, ...}，与 UpgradeFacilitySystem.new_state 同构（count=-1 未升级，LV=count+1）",
+  "unique_rule_source": "RecruitmentControl.AddUniqueCharacter(0x5FFF80) + LateUpdate(0x5FF584) 的 UnitRandomrizer 调用"
+ },
+ "places": [
+  {
+   "id": "urban",
+   "sprite_key": "urban",
+   "name_en": "Village",
+   "name_zh": "乡镇",
+   "unit_category_note": "图集精灵名用 urban（ui_recruitment_recruitpage_scene_urban）",
+   "days": 5,
+   "gold": 500,
+   "unlock": null,
+   "unlock_note": "village 恒开放（图集只有 unlocked_urban_*，没有 locked_urban）",
+   "scene_texture": "res://assets/scenes/recruitment_urban.png",
+   "scene_fallback": "res://assets/scenes/village.png",
+   "pool": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "pool_add_year2": [
+    4,
+    4,
+    6,
+    6,
+    8
+   ],
+   "pool_add_year3": [
+    8,
+    4,
+    4,
+    6,
+    6
+   ],
+   "pool_names": {
+    "warrior": 14,
+    "archer": 6
+   },
+   "call_count": 3,
+   "candidate_count_formula": "n = min(call_count, pool_size)；Y2/Y3 追加后重算（原版 n 从 numOfUnitIn{Place} 起，Unique 占位时再减）",
+   "pool_save_key": "RecUnitsVillage",
+   "rec_units_raw": "3/3/3/3/3/3/3/3/3/3/3/3/3/3/10/10/10/10/10/10",
+   "_confidence": "high(days,gold) / high(pool,call_count) / high(raw 与存档样本一致)",
+   "_source": "ctor 常量块 0x5FD1D8（unitsIn*/numOfUnitIn*）+ save_schema 样本交叉",
+   "unique_fields": [
+    "uniqueClericVillage"
+   ]
+  },
+  {
+   "id": "forest",
+   "sprite_key": "forest",
+   "name_en": "Forest",
+   "name_zh": "森林",
+   "days": 8,
+   "gold": 800,
+   "unlock": {
+    "facility": "admin",
+    "count_min": 0,
+    "label": "LV1"
+   },
+   "unlock_note": "锁定卡面文案 “UPGRADE ADMIN OFFICE LV1”",
+   "scene_texture": "res://assets/scenes/recruitment_forest.png",
+   "scene_fallback": "res://assets/scenes/quest_forest.png",
+   "pool": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "pool_add_year2": [
+    8,
+    11,
+    11,
+    12,
+    12,
+    15,
+    15
+   ],
+   "pool_add_year3": [
+    8,
+    11,
+    11,
+    12,
+    12,
+    15,
+    15
+   ],
+   "pool_names": {
+    "warrior": 6,
+    "archer": 14
+   },
+   "call_count": 4,
+   "candidate_count_formula": "n = min(call_count, pool_size)；Y2/Y3 追加后重算（原版 n 从 numOfUnitIn{Place} 起，Unique 占位时再减）",
+   "pool_save_key": "RecUnitsForest",
+   "rec_units_raw": "3/3/3/3/3/3/10/10/10/10/10/10/10/10/10/10/10/10/10/10",
+   "_confidence": "high(days,gold) / high(pool,call_count) / high(raw 与存档样本一致)",
+   "_source": "ctor 常量块 0x5FD1D8（unitsIn*/numOfUnitIn*）+ save_schema 样本交叉",
+   "unique_fields": [
+    "uniqueLancerForest",
+    "uniqueSpearmanForest",
+    "uniqueHunterForest",
+    "uniquePhantom"
+   ]
+  },
+  {
+   "id": "mountain",
+   "sprite_key": "mountain",
+   "name_en": "Mountain",
+   "name_zh": "山地",
+   "days": 9,
+   "gold": 1200,
+   "unlock": {
+    "facility": "admin",
+    "count_min": 0,
+    "label": "LV1"
+   },
+   "unlock_note": "锁定卡面文案 “UPGRADE ADMIN OFFICE LV1”",
+   "scene_texture": "res://assets/scenes/recruitment_mountain.png",
+   "scene_fallback": "res://assets/scenes/quest_cavern.png",
+   "pool": [
+    3,
+    3,
+    10,
+    10,
+    10,
+    10,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15
+   ],
+   "pool_add_year2": [
+    8,
+    16,
+    16,
+    17,
+    17
+   ],
+   "pool_add_year3": [
+    16,
+    16,
+    17,
+    17
+   ],
+   "pool_names": {
+    "warrior": 2,
+    "archer": 4,
+    "magician": 14
+   },
+   "call_count": 4,
+   "candidate_count_formula": "n = min(call_count, pool_size)；Y2/Y3 追加后重算（原版 n 从 numOfUnitIn{Place} 起，Unique 占位时再减）",
+   "pool_save_key": "RecUnitsMountain",
+   "rec_units_raw": "3/3/10/10/10/10/15/15/15/15/15/15/15/15/15/15/15/15/15/15",
+   "_confidence": "high(days,gold) / high(pool,call_count) / high(raw 与存档样本一致)",
+   "_source": "ctor 常量块 0x5FD1D8（unitsIn*/numOfUnitIn*）+ save_schema 样本交叉",
+   "unique_fields": [
+    "uniqueSageMountain",
+    "uniqueBattleMage",
+    "uniqueJavelineer"
+   ]
+  },
+  {
+   "id": "city",
+   "sprite_key": "city",
+   "name_en": "City",
+   "name_zh": "城市",
+   "days": 10,
+   "gold": 1500,
+   "unlock": {
+    "facility": "admin",
+    "count_min": 1,
+    "label": "LV2"
+   },
+   "unlock_note": "锁定卡面文案 “UPGRADE ADMIN OFFICE LV2”",
+   "scene_texture": "res://assets/scenes/recruitment_city.png",
+   "scene_fallback": "res://assets/scenes/city.png",
+   "pool": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3,
+    3,
+    3,
+    8,
+    10,
+    10,
+    10,
+    10,
+    10,
+    15,
+    15,
+    15,
+    15,
+    15
+   ],
+   "pool_add_year2": [
+    1,
+    1,
+    4,
+    4,
+    6,
+    6
+   ],
+   "pool_add_year3": [
+    1,
+    4,
+    6,
+    8,
+    11,
+    12,
+    16,
+    17
+   ],
+   "pool_names": {
+    "knight": 5,
+    "warrior": 5,
+    "thief": 1,
+    "archer": 5,
+    "magician": 5
+   },
+   "call_count": 5,
+   "candidate_count_formula": "n = min(call_count, pool_size)；Y2/Y3 追加后重算（原版 n 从 numOfUnitIn{Place} 起，Unique 占位时再减）",
+   "pool_save_key": "RecUnitsCity",
+   "rec_units_raw": "0/0/0/0/0/3/3/3/3/3/8/10/10/10/10/10/15/15/15/15/15",
+   "_confidence": "high(days,gold) / high(pool,call_count) / high(raw 与存档样本一致)",
+   "_source": "ctor 常量块 0x5FD1D8（unitsIn*/numOfUnitIn*）+ save_schema 样本交叉",
+   "unique_fields": [
+    "uniqueRangerCity",
+    "uniqueThiefCity",
+    "uniqueChampion",
+    "uniqueRoyalGuard",
+    "uniqueAndroidGuy"
+   ]
+  }
+ ],
+ "unique_units": {
+  "_note": "RecruitmentControl 的 13 个 unique* int（ctor 常量 0xA0..0xD0）+ 13 个 isUni*Enable 静态开关；AddUniqueCharacter(0x5FFF80) 按 recruitmentPlace 分发，开关为真就把该角色塞进候选。ctor_value 语义未定（15/18 各出现 3 次，不是 UnitEnum id）→ 只登记",
+  "_confidence": "high(字段名/开关名/取值) · todo(ctor_value 含义、unique 角色与 unit_id 的对应)",
+  "list": [
+   {
+    "place": "urban",
+    "field": "uniqueClericVillage",
+    "unit_id": "unique_corthello",
+    "display": "Corthello the Cleric",
+    "ctor_value": 15,
+    "enable_flag": "isUniClericVilEnable",
+    "of_class": "cleric",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueClericVillage"
+   },
+   {
+    "place": "forest",
+    "field": "uniqueLancerForest",
+    "unit_id": "unique_quinsforth",
+    "display": "Quinsforth the Lancer",
+    "ctor_value": 18,
+    "enable_flag": "isUniLancerForEnable",
+    "of_class": "knight",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueLancerForest"
+   },
+   {
+    "place": "forest",
+    "field": "uniqueSpearmanForest",
+    "unit_id": "unique_tybolt",
+    "display": "Tybolt the Spearman",
+    "ctor_value": 17,
+    "enable_flag": "isUniSpearmanForEnable",
+    "of_class": "knight",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueSpearmanForest"
+   },
+   {
+    "place": "forest",
+    "field": "uniqueHunterForest",
+    "unit_id": "unique_greg",
+    "display": "Haerick the Hunter",
+    "note": "units.json 无 haerick 条目（未导出）",
+    "ctor_value": 18,
+    "enable_flag": "isUniHunterForEnable",
+    "of_class": "hunter",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueHunterForest"
+   },
+   {
+    "place": "forest",
+    "field": "uniquePhantom",
+    "unit_id": "premium_veizer",
+    "display": "Phantom",
+    "ctor_value": 13,
+    "enable_flag": "isUniPhantomEnable",
+    "of_class": "phantom",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniquePhantom"
+   },
+   {
+    "place": "mountain",
+    "field": "uniqueSageMountain",
+    "unit_id": "unique_adela",
+    "display": "Adela the Sage / Enchantress",
+    "ctor_value": 24,
+    "enable_flag": "isUniSageMouEnable",
+    "of_class": "wizard",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueSageMountain"
+   },
+   {
+    "place": "mountain",
+    "field": "uniqueBattleMage",
+    "unit_id": "premium_malzahra",
+    "display": "Malzahra the Battle Mage",
+    "ctor_value": 22,
+    "enable_flag": "isUniBattleMageEnable",
+    "of_class": "battle_mage",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueBattleMage"
+   },
+   {
+    "place": "mountain",
+    "field": "uniqueJavelineer",
+    "unit_id": null,
+    "display": "Katrine the Javelineer",
+    "ctor_value": 18,
+    "enable_flag": "isUniJavelineerEnable",
+    "_unit_id_confidence": "todo（units.json 无对应命名实例）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueJavelineer"
+   },
+   {
+    "place": "city",
+    "field": "uniqueRangerCity",
+    "unit_id": "unique_irvine",
+    "display": "Irvine the Ranger",
+    "ctor_value": 15,
+    "enable_flag": "isUniRangerCityEnable",
+    "of_class": "ranger",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueRangerCity"
+   },
+   {
+    "place": "city",
+    "field": "uniqueThiefCity",
+    "unit_id": "unique_christabel",
+    "display": "Christabel the Thief",
+    "ctor_value": 20,
+    "enable_flag": "isUniThiefCityEnable",
+    "of_class": "thief",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueThiefCity"
+   },
+   {
+    "place": "city",
+    "field": "uniqueChampion",
+    "unit_id": "premium_jeanne",
+    "display": "Champion",
+    "ctor_value": 15,
+    "enable_flag": "isUniChampionEnable",
+    "of_class": "champion",
+    "_unit_id_confidence": "medium（units.json 的 of_class 与本字段职业名对应；premium_jeanne↔uniqueChampion 由 SWF 56550 的 Jeanne 剧情文案交叉）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueChampion"
+   },
+   {
+    "place": "city",
+    "field": "uniqueRoyalGuard",
+    "unit_id": null,
+    "display": "Royal Guard",
+    "ctor_value": 21,
+    "enable_flag": "isUniRoyalGuardEnable",
+    "_unit_id_confidence": "todo（units.json 无对应命名实例）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueRoyalGuard"
+   },
+   {
+    "place": "city",
+    "field": "uniqueAndroidGuy",
+    "unit_id": "android_guy",
+    "display": "Androknight",
+    "ctor_value": 46,
+    "enable_flag": "isUniAndroidGuyEnable",
+    "of_class": "android_guy",
+    "_unit_id_confidence": "medium（units.json of_class 与字段职业名对应）",
+    "rarity": 3,
+    "rarity_confidence": "medium（字段名 isUni*/成就 R15/R16 'Recruit 5/10 Unique Characters' 佐证；未逐条读 Unit.Rarity）",
+    "activation_days": null,
+    "activation_days_confidence": "todo（EventUniqueCharManager.eventDurationDay 是 Inspector 序列化 int，未导出）",
+    "_place_field": "uniqueAndroidGuy"
+   }
+  ],
+  "contract": "独一无二角色每次搜索结果里最多出现 1 个（RecUniCharacterFound 为 bool 型 Int32）",
+  "mechanism": {
+   "_source": "反汇编 EventUniqueCharManager.OnDayPassed(0x59EA64) / Activate*(0x59E5CC..0x59D1F0) / DisableRecruitedUniCha(0x5A30AC) / RecruitmentControl.AddUniqueCharacter(0x5FFF80) / EventLancerSpearmanChecking(0x6008B0)",
+   "activation": "每个 unique 有独立静态 DayCount（iLancerDayCount 0x28 / iSpearmanDayCount 0x2C / iSageDayCount 0x30 / iClericDayCount 0x34 / iRangerDayCount 0x38 / iHunterDayCount 0x3C / iThiefDayCount 0x40 / iBattleMageDayCount 0x50 / iChampionDayCount 0x54 / iJavelineerDayCount 0x58 / iPhantomDayCount 0x5C / iRoyalGuardDayCount 0x60 / iAndroidGuyDayCount 0x64）。OnDayPassed(iDay) 把 iDay 累加进去，累计 ≥ eventDurationDay(0xDC) 时调用 ActivateXxx() 把 RecruitmentControl.isUniXxxEnable 置 true",
+   "placement": "RecruitmentControl.AddUniqueCharacter()：读 recruitmentPlace(0xC) 做 4 路跳转（place+5/越界回退的 csel 结构），逐条检查该地点 unique 的 isUni*Enable（cctor 0x602E7C 全部初始化为 false），第一个为真者把该 unique 的 int 常量（0xA0..0xD0）加入候选列表，随后 strb wzr 把该开关置 false → 每次搜索结果最多 1 个 unique",
+   "max_per_search": 1,
+   "disable_after_recruit": "EventUniqueCharManager.DisableRecruitedUniCha(id)（0x5A30AC）按 UniqueCharacter 枚举（Lancer=0…AndroidGuy=12）关闭已招募角色的开关，并把链上下一个打开",
+   "lancer_spearman_extra": "EventLancerSpearmanChecking()（0x6008B0）：Random.Range(0,100) <= 5 才投放（5%），且要求 isGenTutorialUnits 为真、isLancerRecruited/isSpearmanRecruited 为假",
+   "event_duration_day": null,
+   "event_duration_day_confidence": "todo（eventDurationDay 0xDC / eventInterval 0xE0 为 Inspector 序列化 int，UnityPy 取不到）",
+   "_confidence": "high（机制/顺序/一次性/5% 概率均来自反汇编）· todo（eventDurationDay、各 unique 的 int 常量语义）",
+   "_todo": [
+    "eventDurationDay/eventInterval 数值未导出 → 重制里 activation_days=null，界面显示『等待原版事件』",
+    "unique* 的 int 常量（0xA0..0xD0，值 13/15/17/18/20/21/22/24/46）语义未定：不是 UnitEnum id，只登记",
+    "iSageWaitingDays/iSageWaitingDaysReq（0xE8/0xEC）与 isSageWaitingForActivation 的 Sage 二次等待逻辑未完全还原"
+   ]
+  }
+ },
+ "sprites": {
+  "_meta": {
+   "atlas": "res://assets/ui/RecruitmentAtlas.png",
+   "size": [
+    2048,
+    1024
+   ],
+   "origin": "top-left（Unity UIAtlas 内的 Rect 已是 top-left 语义，已用 GenericWindowAtlas 的 ui_classicons_small_* 逐张裁切验证）",
+   "source": "raw/apk/assets/bin/Data/3519eddda6348469881acfb85e9e1f84 内 UIAtlas MonoBehaviour 原始字节解析（name + 4f rect），30 张全部读出"
+  },
+  "selection": {
+   "urban": {
+    "idle": [
+     0,
+     49,
+     480,
+     243
+    ],
+    "selected": [
+     0,
+     293,
+     480,
+     243
+    ],
+    "locked": null
+   },
+   "forest": {
+    "idle": [
+     962,
+     781,
+     480,
+     243
+    ],
+    "selected": [
+     0,
+     537,
+     480,
+     243
+    ],
+    "locked": [
+     962,
+     538,
+     480,
+     242
+    ]
+   },
+   "mountain": {
+    "idle": [
+     0,
+     781,
+     480,
+     243
+    ],
+    "selected": [
+     481,
+     781,
+     480,
+     243
+    ],
+    "locked": [
+     481,
+     294,
+     481,
+     242
+    ]
+   },
+   "city": {
+    "idle": [
+     1443,
+     781,
+     480,
+     243
+    ],
+    "selected": [
+     481,
+     537,
+     480,
+     243
+    ],
+    "locked": [
+     481,
+     51,
+     480,
+     242
+    ]
+   }
+  },
+  "recruit_btn": {
+   "idle": [
+    963,
+    371,
+    271,
+    166
+   ],
+   "rover": [
+    1443,
+    614,
+    271,
+    166
+   ],
+   "unav": [
+    1235,
+    371,
+    271,
+    166
+   ]
+  },
+  "unit_tab": {
+   "idle": [
+    673,
+    4,
+    192,
+    46
+   ],
+   "active": [
+    481,
+    2,
+    191,
+    48
+   ]
+  },
+  "stats_icon": {
+   "str": [
+    1022,
+    313,
+    57,
+    57
+   ],
+   "vit": [
+    963,
+    313,
+    58,
+    57
+   ],
+   "int": [
+    1443,
+    555,
+    58,
+    58
+   ],
+   "agi": [
+    1502,
+    556,
+    58,
+    57
+   ]
+  },
+  "name_bar": [
+   1350,
+   35,
+   305,
+   108
+  ],
+  "speechbubble": {
+   "big": [
+    962,
+    144,
+    397,
+    149
+   ],
+   "med": [
+    962,
+    8,
+    387,
+    135
+   ]
+  },
+  "misc": {
+   "black_bar": [
+    1090,
+    320,
+    2,
+    50
+   ],
+   "to_generate_bar": [
+    1080,
+    316,
+    4,
+    4
+   ]
+  }
+ },
+ "save_keys": {
+  "_note": "对齐 PrefsName 键名（槽位后缀 0/1），本系统状态可序列化成同构字典。",
+  "place": "RecRecruitmentPlace",
+  "days_left": "RecRecruitmentDays",
+  "base_days": "RecBaseRecruitmentDays",
+  "searching": "RecIsSearching",
+  "units": "RecUnits{Place}",
+  "found": "RecUnitsFound",
+  "unique_found": "RecUniCharacterFound",
+  "num_by_class": "RecNum{Class}{Place}",
+  "total_recruited": "TotalRecruitedUnits",
+  "pool_note": "RecUnits{Place} = 该地点物种池（UnitEnum id 串，样本 20/20/20/21），不是当前候选",
+  "found_note": "RecUnitsFound = 本次搜索结果（候选）串",
+  "num_note": "RecNum{Class}{Place} = 该类在该地点当前单位的详情串（name|dialogue|type|rarity|dialogueId）"
+ }
+}

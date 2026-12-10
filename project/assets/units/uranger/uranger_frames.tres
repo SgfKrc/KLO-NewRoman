@@ -1,0 +1,767 @@
+[gd_resource type="SpriteFrames" load_steps=148 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_000.png" id="1_0"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_001.png" id="1_1"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_002.png" id="1_2"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_003.png" id="1_3"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_004.png" id="1_4"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_005.png" id="1_5"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_006.png" id="1_6"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_007.png" id="1_7"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_008.png" id="1_8"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_009.png" id="1_9"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_010.png" id="1_10"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_011.png" id="1_11"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_012.png" id="1_12"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_013.png" id="1_13"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_014.png" id="1_14"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_015.png" id="1_15"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_016.png" id="1_16"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_017.png" id="1_17"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_018.png" id="1_18"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_019.png" id="1_19"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_020.png" id="1_20"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_021.png" id="1_21"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_022.png" id="1_22"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_023.png" id="1_23"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_024.png" id="1_24"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_025.png" id="1_25"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_026.png" id="1_26"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_027.png" id="1_27"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_028.png" id="1_28"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_029.png" id="1_29"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_030.png" id="1_30"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_031.png" id="1_31"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_032.png" id="1_32"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_033.png" id="1_33"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_034.png" id="1_34"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_035.png" id="1_35"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_036.png" id="1_36"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_037.png" id="1_37"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_038.png" id="1_38"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_039.png" id="1_39"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_040.png" id="1_40"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_041.png" id="1_41"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_042.png" id="1_42"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_043.png" id="1_43"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_044.png" id="1_44"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_045.png" id="1_45"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_046.png" id="1_46"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_047.png" id="1_47"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_048.png" id="1_48"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_049.png" id="1_49"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_050.png" id="1_50"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_051.png" id="1_51"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_052.png" id="1_52"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_053.png" id="1_53"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_054.png" id="1_54"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_055.png" id="1_55"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_056.png" id="1_56"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_057.png" id="1_57"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_058.png" id="1_58"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_059.png" id="1_59"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_060.png" id="1_60"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_061.png" id="1_61"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_062.png" id="1_62"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_063.png" id="1_63"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_064.png" id="1_64"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_065.png" id="1_65"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_066.png" id="1_66"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_067.png" id="1_67"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_068.png" id="1_68"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_069.png" id="1_69"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_070.png" id="1_70"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_071.png" id="1_71"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_072.png" id="1_72"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_073.png" id="1_73"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_074.png" id="1_74"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_075.png" id="1_75"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_076.png" id="1_76"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_077.png" id="1_77"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_078.png" id="1_78"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_079.png" id="1_79"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_080.png" id="1_80"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_081.png" id="1_81"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_082.png" id="1_82"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_083.png" id="1_83"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_084.png" id="1_84"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_085.png" id="1_85"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_086.png" id="1_86"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_087.png" id="1_87"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_088.png" id="1_88"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_089.png" id="1_89"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_090.png" id="1_90"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_091.png" id="1_91"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_092.png" id="1_92"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_093.png" id="1_93"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_094.png" id="1_94"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_095.png" id="1_95"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_096.png" id="1_96"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_097.png" id="1_97"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_098.png" id="1_98"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_099.png" id="1_99"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_100.png" id="1_100"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_101.png" id="1_101"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_102.png" id="1_102"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_103.png" id="1_103"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_104.png" id="1_104"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_105.png" id="1_105"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_106.png" id="1_106"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_107.png" id="1_107"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_108.png" id="1_108"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_109.png" id="1_109"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_110.png" id="1_110"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_111.png" id="1_111"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_112.png" id="1_112"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_113.png" id="1_113"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_114.png" id="1_114"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_115.png" id="1_115"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_116.png" id="1_116"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_117.png" id="1_117"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_118.png" id="1_118"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_119.png" id="1_119"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_120.png" id="1_120"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_121.png" id="1_121"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_122.png" id="1_122"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_123.png" id="1_123"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_124.png" id="1_124"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_125.png" id="1_125"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_126.png" id="1_126"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_127.png" id="1_127"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_128.png" id="1_128"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_129.png" id="1_129"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_130.png" id="1_130"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_131.png" id="1_131"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_132.png" id="1_132"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_133.png" id="1_133"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_134.png" id="1_134"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_135.png" id="1_135"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_136.png" id="1_136"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_137.png" id="1_137"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_138.png" id="1_138"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_139.png" id="1_139"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_140.png" id="1_140"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_141.png" id="1_141"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_142.png" id="1_142"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_143.png" id="1_143"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_144.png" id="1_144"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_145.png" id="1_145"]
+[ext_resource type="Texture2D" path="res://assets/units/uranger/frames/URanger_146.png" id="1_146"]
+
+[resource]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_0")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_1")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_2")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_3")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_4")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_5")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_6")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_7")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_8")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_9")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_10")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_11")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_12")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_13")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_14")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_15")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_16")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_17")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_18")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_19")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_20")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_21")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_22")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_23")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_24")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_25")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_26")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_27")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_28")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_29")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_30")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_31")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_32")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_33")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_34")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_35")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_36")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_37")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_38")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_39")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_40")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_41")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_42")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_43")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_44")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_45")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_46")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_47")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_48")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_49")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_50")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_51")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_52")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_53")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_54")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_55")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_56")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_57")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_58")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_59")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_60")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_61")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_62")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_63")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_64")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_65")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_66")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_67")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_68")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_69")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_70")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_71")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_72")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_73")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_74")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_75")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_76")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_77")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_78")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_79")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_80")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_81")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_82")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_83")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_84")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_85")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_86")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_87")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_88")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_109")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_110")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_112")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_113")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_114")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_115")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_116")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_117")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_131")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_133")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_136")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_138")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_141")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_143")
+}
+],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_89")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_90")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_91")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_92")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_93")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_94")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_95")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_96")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_97")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_98")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_99")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_100")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_101")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_102")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_103")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_104")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_118")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_122")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_123")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_126")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_127")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_128")
+}
+],
+"loop": true,
+"name": &"attack",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_105")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_106")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_107")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_108")
+}
+],
+"loop": false,
+"name": &"die",
+"speed": 6.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_111")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_119")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_120")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_121")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_124")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_125")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_129")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_130")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_132")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_134")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_135")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_137")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_139")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_140")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_142")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_144")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_145")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_146")
+}
+],
+"loop": false,
+"name": &"effect",
+"speed": 8.0
+}]

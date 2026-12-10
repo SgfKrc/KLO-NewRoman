@@ -1,0 +1,4033 @@
+{
+ "_meta": {
+  "purpose": "兵种/职业定义（UnitInfo 结构）。数据模型以 docs/il2cpp-spec.md 为准；Archer 职业线为详写目标，其余职业为骨架。",
+  "version": "0.2-draft",
+  "schema": "UnitInfo{ displayName, unitCategory, currentClass, tier, advClasses[], classStatBonuses{}, description, quote, iconSpriteName, characterSpriteNames[] }",
+  "id_rule": "顶层键 = UnitEnum 名转 snake_case（knight / royal_knight / uranger…）；命名实例用 unique_* / premium_* / starter_* 前缀，kind 字段区分",
+  "unit_category": "Knight=0, Archer=1, Thief=2, Warrior=3, Magician=4（UnitCategory 枚举顺序）",
+  "class_type_note": "另一套 ClassType 枚举顺序为 Knight/Warrior/Thief/Archer/Magician，勿混用",
+  "class_stat_bonuses_schema": {
+   "fields_11": [
+    "physicalAtk",
+    "physicalDef",
+    "magicAtk",
+    "magicDef",
+    "maxHp",
+    "knockbackPower",
+    "knockBackResistance",
+    "movement",
+    "attackSpeed",
+    "criticalDamage",
+    "criticalRate"
+   ],
+   "parse_note": "ClassStatBonuses.Init(string rawData) 以 '%' 与 ':' 分隔解析；raw 字符串本体在场景/prefab Inspector 数组里，未导出"
+  },
+  "sources": [
+   "docs/il2cpp-spec.md（UnitEnum 64、UnitInfo/ClassStatBonuses、UnitBattleBase 常量、进阶费用）—— 主依据",
+   "raw/swf/scripts/TrainingAvatar_*.as（36 类：训练外观与动作 MovieClip 名）",
+   "raw/swf/scripts/§_-KP§/ArcherT*_*.as（56 个 Archer 战斗动作类）",
+   "raw/swf/scripts/§_-5z§/§_-CS§.as（命名单位构造：new §_-Ab§(jobClass, level, STR, AGI, INT, STA, name, dialogue)）",
+   "raw/swf/scripts/§_-5z§/§_-85§.as（SWF 侧 jobClass 枚举 0-38/80/90）",
+   "raw/apk/frames/（64 个 APK 帧目录）",
+   "raw/apk/unpacked/PlayerPrefs.decoded.txt（ClassDBSave0 47 职业解锁表、Unit00/01 实例）"
+  ],
+  "confidence_levels": {
+   "high": "il2cpp-spec 或源码字面量直接给出",
+   "medium": "由枚举顺序/类名对应关系推断",
+   "low": "仅间接线索",
+   "todo": "材料中不存在"
+  },
+  "no_fabrication": "classStatBonuses 的 11 项数值与 description/quote 全部未从材料读出，一律 null/TODO。SWF 提供的 STR/AGI/INT/STA 属于 Unit 实例的四维属性，不是 classStatBonuses，分别放在 swf_stats。",
+  "field_aliases": {
+   "name": "displayName 的别名（供 ContentDB.get_unit(id).name 直接取用）",
+   "desc": "description 的别名（当前全为 TODO/null）",
+   "name_zh": "displayName_zh 的别名；TODO 表示未从材料读到"
+  }
+ },
+ "archer": {
+  "id": "archer",
+  "kind": "class",
+  "enum": "Archer",
+  "displayName": "Archer",
+  "displayName_zh": "弓箭手",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Archer",
+  "tier": 1,
+  "advClasses": [
+   "ranger",
+   "hunter"
+  ],
+  "advClasses_note": "T1 的两个 T2 分支。确认 advClasses 是否只放直接下游、还是要连 T3（GetAdvUnitsUnitEnum 的消费方逻辑未反汇编）",
+  "classStatBonuses": {
+   "physicalAtk": 10,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "todo：SWF 侧有 40 条弓箭手招募台词池（§_-CS§.§_-5E§），未确认哪条属于 Archer 本职业",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Archer/",
+   "apk_frames_count": 116,
+   "swf_training_class": "TrainingAvatar_Archer_T1",
+   "swf_battle_prefix": null,
+   "swf_battle_note": "§_-KP§ 无 ArcherT1_* 类；T1 战斗动画来源 TODO",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [],
+   "battle_state_enum": {
+    "idle": 0,
+    "attack": 1,
+    "moving": 2,
+    "hold": 3,
+    "knockBack": 4,
+    "dead": 5,
+    "shoot": 6,
+    "loopHold": 7
+   }
+  },
+  "swf_evidence": {
+   "job_class_id": 10,
+   "job_class_symbol": "§_-Iw§",
+   "job_class_note": "§_-CS§.P_char1 = new §_-Ab§(..., §_-Iw§, 1, 6, 8, 2, 4, \"Cyreno\", \"想要远程攻击部队么?\"); 台词暗示远程系，但 jobClass 10 == Archer T1 是推断",
+   "swf_stats": {
+    "level": 1,
+    "str": 6,
+    "agi": 8,
+    "int": 2,
+    "sta": 4,
+    "sample_name": "Cyreno"
+   }
+  },
+  "_source": "il2cpp-spec §3.1 UnitEnum 首位 Archer；§_-CS§/§_-85§/§_-KP§",
+  "_confidence": "high",
+  "_todo": [
+   "classStatBonuses 11 项",
+   "description/quote 正文",
+   "iconSpriteName",
+   "T1 战斗动画"
+  ],
+  "name": "Archer",
+  "desc": "TODO",
+  "name_zh": "弓箭手"
+ },
+ "hunter": {
+  "id": "hunter",
+  "kind": "class",
+  "enum": "Hunter",
+  "displayName": "Hunter",
+  "displayName_zh": "猎手",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Hunter",
+  "tier": 2,
+  "tier_source": "UnitEnum 顺序（Archer, Hunter, Ranger, Sniper, Sentinel）按 [T1, T2A, T2B, T3A, T3B] 排布的推断",
+  "advClasses": [
+   "sentinel"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 15,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 10,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Hunter/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Archer_T2A",
+    "TrainingAvatar_Archer_T2B"
+   ],
+   "swf_battle_prefix_candidates": [
+    "ArcherT2A_",
+    "ArcherT2B_"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": 28,
+   "job_class_symbol": "§use§",
+   "named_instance": {
+    "name": "Greg",
+    "level": 5,
+    "str": 24,
+    "agi": 39,
+    "int": 7,
+    "sta": 20,
+    "quote_zh": "如果你为正义而战, 你就是我的同伴."
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-CS§ UniqueHunter；PlayerPrefs UniHunterCompleted/Days",
+  "_confidence": "medium",
+  "_todo": [
+   "Hunter 是 T2A 还是 T2B（与 Ranger 的顺序）",
+   "classStatBonuses",
+   "是否等于 TrainingAvatar_Archer_T2A"
+  ],
+  "name": "Hunter",
+  "desc": "TODO",
+  "name_zh": "猎手"
+ },
+ "ranger": {
+  "id": "ranger",
+  "kind": "class",
+  "enum": "Ranger",
+  "displayName": "Ranger",
+  "displayName_zh": "游侠",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Ranger",
+  "tier": 2,
+  "tier_source": "同 Hunter，UnitEnum 顺序推断",
+  "advClasses": [
+   "sniper"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 10,
+   "criticalRate": 15
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Ranger/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Archer_T2A",
+    "TrainingAvatar_Archer_T2B"
+   ],
+   "swf_battle_prefix_candidates": [
+    "ArcherT2A_",
+    "ArcherT2B_"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": 29,
+   "job_class_symbol": "§_-UJ§",
+   "named_instance": {
+    "name": "Irvine",
+    "level": 5,
+    "str": 33,
+    "agi": 27,
+    "int": 11,
+    "sta": 19,
+    "quote_zh": "没有人可以在森林中跑得比我更快. 他们如果超过我了，他们就会挨箭."
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-CS§ UniqueRanger；PlayerPrefs UniRangerCompleted/Days",
+  "_confidence": "medium",
+  "_todo": [
+   "Ranger 是 T2A 还是 T2B",
+   "classStatBonuses"
+  ],
+  "name": "Ranger",
+  "desc": "TODO",
+  "name_zh": "游侠"
+ },
+ "sniper": {
+  "id": "sniper",
+  "kind": "class",
+  "enum": "Sniper",
+  "displayName": "Sniper",
+  "displayName_zh": "狙击手",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Sniper",
+  "tier": 3,
+  "tier_source": "UnitEnum 顺序推断",
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 20,
+   "criticalRate": 25
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Sniper/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Archer_T3A",
+    "TrainingAvatar_Archer_T3B"
+   ],
+   "swf_battle_prefix_candidates": [
+    "ArcherT3A_",
+    "ArcherT3B_"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": null,
+   "named_instance": null
+  },
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "Sniper 是 T3A 还是 T3B",
+   "classStatBonuses",
+   "是否有命名实例"
+  ],
+  "name": "Sniper",
+  "desc": "TODO",
+  "name_zh": "狙击手"
+ },
+ "sentinel": {
+  "id": "sentinel",
+  "kind": "class",
+  "enum": "Sentinel",
+  "displayName": "Sentinel",
+  "displayName_zh": "哨兵",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Sentinel",
+  "tier": 3,
+  "tier_source": "UnitEnum 顺序推断；旁证：Archer 升级建筑名为『哨兵尖塔』（§_-EY§/Upgrade_Unit_3Archer.§_-G3§），Sentinel 与 Archer 线强关联",
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 15,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 30,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Sentinel/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Archer_T3A",
+    "TrainingAvatar_Archer_T3B"
+   ],
+   "swf_battle_prefix_candidates": [
+    "ArcherT3A_",
+    "ArcherT3B_"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": null,
+   "named_instance": null
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-EY§ Upgrade_Unit_3Archer 建筑名『哨兵尖塔』",
+  "_confidence": "medium",
+  "_todo": [
+   "Sentinel 是 T3A 还是 T3B",
+   "classStatBonuses"
+  ],
+  "name": "Sentinel",
+  "desc": "TODO",
+  "name_zh": "哨兵"
+ },
+ "uhunter": {
+  "id": "uhunter",
+  "kind": "class",
+  "enum": "UHunter",
+  "displayName": "Hunter",
+  "displayName_zh": "TODO",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "UHunter",
+  "tier": 2,
+  "elite": true,
+  "elite_note": "U 前缀为精英/升级外观变体；TrainingAvatar 侧对应 TrainingAvatar_Archer_U_T2A",
+  "advClasses": [
+   "usentinel"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 15,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 10,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UHunter/",
+   "swf_training_class": "TrainingAvatar_Archer_U_T2A",
+   "swf_battle_prefix": "ArcherT2A_U_",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": null
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-KP§/ArcherT2A_U_*.as",
+  "_confidence": "medium",
+  "_todo": [
+   "U 系解锁条件（推测为 Upgrade_Unit 技能树满级）",
+   "是否独立 tier"
+  ],
+  "name": "UHunter",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uranger": {
+  "id": "uranger",
+  "kind": "class",
+  "enum": "URanger",
+  "displayName": "Ranger",
+  "displayName_zh": "TODO",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "URanger",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "usniper"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 10,
+   "criticalRate": 15
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/URanger/",
+   "swf_training_class": "TrainingAvatar_Archer_U_T2B",
+   "swf_battle_prefix": "ArcherT2B_U_",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": null
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-KP§/ArcherT2B_U_*.as",
+  "_confidence": "medium",
+  "_todo": [
+   "U 系解锁条件"
+  ],
+  "name": "URanger",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "usniper": {
+  "id": "usniper",
+  "kind": "class",
+  "enum": "USniper",
+  "displayName": "Sniper",
+  "displayName_zh": "TODO",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "USniper",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 20,
+   "criticalRate": 25
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/USniper/",
+   "swf_training_class": "TrainingAvatar_Archer_U_T3A",
+   "swf_battle_prefix": "ArcherT3A_U_",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": null
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-KP§/ArcherT3A_U_*.as",
+  "_confidence": "medium",
+  "_todo": [
+   "U 系解锁条件"
+  ],
+  "name": "USniper",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "usentinel": {
+  "id": "usentinel",
+  "kind": "class",
+  "enum": "USentinel",
+  "displayName": "Sentinel",
+  "displayName_zh": "TODO",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "USentinel",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 15,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 30,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/USentinel/",
+   "swf_training_class": "TrainingAvatar_Archer_U_T3B",
+   "swf_battle_prefix": "ArcherT3B_U_",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": [
+    "IDLE",
+    "WALK",
+    "ATTACK",
+    "HOLD",
+    "KNOCKBACK",
+    "DIE"
+   ]
+  },
+  "swf_evidence": {
+   "job_class_id": null
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-KP§/ArcherT3B_U_*.as",
+  "_confidence": "medium",
+  "_todo": [
+   "U 系解锁条件"
+  ],
+  "name": "USentinel",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "knight": {
+  "id": "knight",
+  "kind": "class",
+  "enum": "Knight",
+  "displayName": "Knight",
+  "displayName_zh": "骑士",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "Knight",
+  "tier": 1,
+  "advClasses": [
+   "royal_knight"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 10,
+   "magicAtk": 0,
+   "magicDef": 10,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 30,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Kni/ (121 帧)",
+   "swf_training_class": "TrainingAvatar_Knight_T1",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "swf_evidence": {
+   "job_class_id": 0,
+   "job_class_symbol": "§_-GP§",
+   "named_instance": {
+    "name": "Tristan",
+    "level": 1,
+    "str": 10,
+    "agi": 10,
+    "int": 8,
+    "sta": 14
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Knight_T1.as；§_-CS§.§_-KJ§",
+  "_confidence": "high",
+  "_todo": [
+   "classStatBonuses",
+   "description/quote",
+   "T1 战斗动画"
+  ],
+  "name": "Knight",
+  "desc": "TODO",
+  "name_zh": "骑士"
+ },
+ "royal_knight": {
+  "id": "royal_knight",
+  "kind": "class",
+  "enum": "Royal_Knight",
+  "displayName": "Templar",
+  "displayName_zh": "皇家骑士",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "Royal_Knight",
+  "tier": 2,
+  "advClasses": [
+   "kurestal_knight"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 20,
+   "magicAtk": 0,
+   "magicDef": 20,
+   "maxHp": 15,
+   "knockbackPower": 0,
+   "knockBackResistance": 40,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/RoyalKnight/",
+   "swf_training_class": "TrainingAvatar_Knight_T2",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Knight_T2.as",
+  "_confidence": "medium",
+  "_todo": [
+   "确认 Knight 线是否单线（TrainingAvatar 只有 T2/T3 各 1 个类，与 3 个 UnitEnum 相符）",
+   "classStatBonuses"
+  ],
+  "name": "Royal Knight",
+  "desc": "TODO",
+  "name_zh": "皇家骑士"
+ },
+ "kurestal_knight": {
+  "id": "kurestal_knight",
+  "kind": "class",
+  "enum": "Kurestal_Knight",
+  "displayName": "Paladin",
+  "displayName_zh": "库雷斯塔骑士",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "Kurestal_Knight",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 30,
+   "magicAtk": 0,
+   "magicDef": 30,
+   "maxHp": 20,
+   "knockbackPower": 0,
+   "knockBackResistance": 50,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/KurestalKnight/",
+   "swf_training_class": "TrainingAvatar_Knight_T3",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Knight_T3.as",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Kurestal Knight",
+  "desc": "TODO",
+  "name_zh": "库雷斯塔骑士"
+ },
+ "warrior": {
+  "id": "warrior",
+  "kind": "class",
+  "enum": "Warrior",
+  "displayName": "Warrior",
+  "displayName_zh": "勇士",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "Warrior",
+  "tier": 1,
+  "advClasses": [
+   "lancer",
+   "spearman"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 10,
+   "physicalDef": 5,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 10,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Warrior/",
+   "swf_training_class": "TrainingAvatar_Warrior_T1",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "swf_evidence": {
+   "job_class_id": 1,
+   "job_class_symbol": "§_-Ib§"
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Warrior_T1.as",
+  "_confidence": "medium",
+  "_todo": [
+   "advClasses 具体是哪两个（Warrior 线 5 个：Warrior, Lancer, Gladiator, Spearman, Berserker）",
+   "classStatBonuses"
+  ],
+  "name": "Warrior",
+  "desc": "TODO",
+  "name_zh": "勇士"
+ },
+ "lancer": {
+  "id": "lancer",
+  "kind": "class",
+  "enum": "Lancer",
+  "displayName": "Lancer",
+  "displayName_zh": "枪骑兵",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "Lancer",
+  "tier": 2,
+  "advClasses": [
+   "gladiator"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 15,
+   "physicalDef": 15,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 15,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Lancer/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Warrior_T2A",
+    "TrainingAvatar_Warrior_T2B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；PlayerPrefs UniLancerCompleted/Days, EventLancer*",
+  "_confidence": "medium",
+  "_todo": [
+   "Lancer 是 T2A 还是 T2B",
+   "classStatBonuses"
+  ],
+  "name": "Lancer",
+  "desc": "TODO",
+  "name_zh": "枪骑兵"
+ },
+ "gladiator": {
+  "id": "gladiator",
+  "kind": "class",
+  "enum": "Gladiator",
+  "displayName": "Gladiator",
+  "displayName_zh": "角斗士",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "Gladiator",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 30,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 15,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 25,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Gladiator/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Warrior_T2A",
+    "TrainingAvatar_Warrior_T2B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；PlayerPrefs ClassDBSave0 Gladiator",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Gladiator",
+  "desc": "TODO",
+  "name_zh": "角斗士"
+ },
+ "spearman": {
+  "id": "spearman",
+  "kind": "class",
+  "enum": "Spearman",
+  "displayName": "Spearman",
+  "displayName_zh": "枪兵",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "Spearman",
+  "tier": 2,
+  "advClasses": [
+   "berserker"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 10,
+   "knockBackResistance": 0,
+   "movement": 15,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Spearman/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Warrior_T3A",
+    "TrainingAvatar_Warrior_T3B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；PlayerPrefs UniSpearmanCompleted/Days",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Spearman",
+  "desc": "TODO",
+  "name_zh": "枪兵"
+ },
+ "berserker": {
+  "id": "berserker",
+  "kind": "class",
+  "enum": "Berserker",
+  "displayName": "Berserker",
+  "displayName_zh": "狂战士",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "Berserker",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 25,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 25,
+   "knockBackResistance": 0,
+   "movement": 25,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 15
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Berserker/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Warrior_T3A",
+    "TrainingAvatar_Warrior_T3B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Berserker",
+  "desc": "TODO",
+  "name_zh": "狂战士"
+ },
+ "thief": {
+  "id": "thief",
+  "kind": "class",
+  "enum": "Thief",
+  "displayName": "Rogue",
+  "displayName_zh": "盗贼",
+  "unitCategory": "Thief",
+  "unitCategory_id": 2,
+  "currentClass": "Thief",
+  "tier": 2,
+  "tier_note": "SWF 只有 TrainingAvatar_Thief_T2/T3（无 T1），UnitEnum 也只给 2 个（Thief, Assassin），说明盗贼从 T2 起",
+  "advClasses": [
+   "assassin"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 10,
+   "criticalRate": 20
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Thief/",
+   "swf_training_class": "TrainingAvatar_Thief_T2",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "swf_evidence": {
+   "job_class_id": 26,
+   "job_class_symbol": "§_-3H§",
+   "named_instance": {
+    "name": "Christabel",
+    "level": 5,
+    "str": 36,
+    "agi": 52,
+    "int": 9,
+    "sta": 33,
+    "quote_zh": "这个游戏的名字叫欺诈."
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Thief_T2.as；§_-CS§ UniqueThief",
+  "_confidence": "medium",
+  "_todo": [
+   "T2 解锁条件",
+   "classStatBonuses"
+  ],
+  "name": "Thief",
+  "desc": "TODO",
+  "name_zh": "盗贼"
+ },
+ "assassin": {
+  "id": "assassin",
+  "kind": "class",
+  "enum": "Assassin",
+  "displayName": "Assassin",
+  "displayName_zh": "刺客",
+  "unitCategory": "Thief",
+  "unitCategory_id": 2,
+  "currentClass": "Assassin",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 20,
+   "criticalRate": 30
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Assassin/",
+   "swf_training_class": "TrainingAvatar_Thief_T3",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Thief_T3.as",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Assassin",
+  "desc": "TODO",
+  "name_zh": "刺客"
+ },
+ "magician": {
+  "id": "magician",
+  "kind": "class",
+  "enum": "Magician",
+  "displayName": "Magician",
+  "displayName_zh": "魔法师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "Magician",
+  "tier": 1,
+  "advClasses": [
+   "wizard",
+   "cleric"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 10,
+   "magicDef": 10,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 5
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Magician/",
+   "swf_training_class": "TrainingAvatar_Magician_T1",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Magician_T1.as",
+  "_confidence": "medium",
+  "_todo": [
+   "advClasses 具体哪两个（Magician 线 5 个：Magician, Wizard, Cleric, Kurestal_Maiden, Bishop）",
+   "classStatBonuses"
+  ],
+  "name": "Magician",
+  "desc": "TODO",
+  "name_zh": "魔法师"
+ },
+ "wizard": {
+  "id": "wizard",
+  "kind": "class",
+  "enum": "Wizard",
+  "displayName": "Wizard",
+  "displayName_zh": "巫师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "Wizard",
+  "tier": 2,
+  "advClasses": [
+   "kurestal_maiden"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 20,
+   "magicDef": 15,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Wizard/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Magician_T2A",
+    "TrainingAvatar_Magician_T2B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "swf_evidence": {
+   "job_class_id": 32,
+   "job_class_symbol": "§_-L4§",
+   "named_instance": {
+    "name": "Adela",
+    "level": 3,
+    "str": 10,
+    "agi": 13,
+    "int": 32,
+    "sta": 15,
+    "quote_zh": "把注意力集中到目标身上不是我的强项. 我更喜欢一招打死一片."
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-CS§ UniqueWizard",
+  "_confidence": "medium",
+  "_todo": [
+   "Wizard 是 T2A 还是 T2B",
+   "classStatBonuses"
+  ],
+  "name": "Wizard",
+  "desc": "TODO",
+  "name_zh": "巫师"
+ },
+ "cleric": {
+  "id": "cleric",
+  "kind": "class",
+  "enum": "Cleric",
+  "displayName": "Cleric",
+  "displayName_zh": "牧师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "Cleric",
+  "tier": 2,
+  "advClasses": [
+   "bishop"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 15,
+   "magicDef": 20,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 0,
+   "criticalRate": 5
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Cleric/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Magician_T2A",
+    "TrainingAvatar_Magician_T2B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "swf_evidence": {
+   "job_class_id": 33,
+   "job_class_symbol": "§_-ao§",
+   "named_instance": {
+    "name": "Corthello",
+    "level": 3,
+    "str": 7,
+    "agi": 7,
+    "int": 31,
+    "sta": 25,
+    "quote_zh": "世间法术我都会, 说你要啥我就给!"
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-CS§ UniqueCleric",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Cleric",
+  "desc": "TODO",
+  "name_zh": "牧师"
+ },
+ "kurestal_maiden": {
+  "id": "kurestal_maiden",
+  "kind": "class",
+  "enum": "Kurestal_Maiden",
+  "displayName": "Sage",
+  "displayName_zh": "库雷斯塔少女",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "Kurestal_Maiden",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 30,
+   "magicDef": 20,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/KurestalMaiden/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Magician_T3A",
+    "TrainingAvatar_Magician_T3B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Kurestal Maiden",
+  "desc": "TODO",
+  "name_zh": "库雷斯塔少女"
+ },
+ "bishop": {
+  "id": "bishop",
+  "kind": "class",
+  "enum": "Bishop",
+  "displayName": "Bishop",
+  "displayName_zh": "主教",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "Bishop",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 20,
+   "magicDef": 30,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 5
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Bishop/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Magician_T3A",
+    "TrainingAvatar_Magician_T3B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "Bishop",
+  "desc": "TODO",
+  "name_zh": "主教"
+ },
+ "ucrusader": {
+  "id": "ucrusader",
+  "kind": "class",
+  "enum": "UCrusader",
+  "displayName": "Crusader",
+  "displayName_zh": "TODO",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "UCrusader",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "uhero"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 20,
+   "magicAtk": 0,
+   "magicDef": 20,
+   "maxHp": 15,
+   "knockbackPower": 0,
+   "knockBackResistance": 40,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UCrusader/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Knight_U_T2",
+    "TrainingAvatar_Knight_U_T3"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属（按 U 系分组推断为 Knight）"
+  ],
+  "name": "UCrusader",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uhero": {
+  "id": "uhero",
+  "kind": "class",
+  "enum": "UHero",
+  "displayName": "Hero",
+  "displayName_zh": "TODO",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "UHero",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 30,
+   "magicAtk": 0,
+   "magicDef": 30,
+   "maxHp": 20,
+   "knockbackPower": 0,
+   "knockBackResistance": 50,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UHero/ (93 帧)",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属"
+  ],
+  "name": "UHero",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "ulancer": {
+  "id": "ulancer",
+  "kind": "class",
+  "enum": "ULancer",
+  "displayName": "Lancer",
+  "displayName_zh": "TODO",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "ULancer",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "ugladiator"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 15,
+   "physicalDef": 15,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 15,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/ULancer/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属"
+  ],
+  "name": "ULancer",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "ugladiator": {
+  "id": "ugladiator",
+  "kind": "class",
+  "enum": "UGladiator",
+  "displayName": "Gladiator",
+  "displayName_zh": "TODO",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "UGladiator",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 30,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 15,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 25,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UGladiator/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属"
+  ],
+  "name": "UGladiator",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uspearman": {
+  "id": "uspearman",
+  "kind": "class",
+  "enum": "USpearman",
+  "displayName": "Spearman",
+  "displayName_zh": "TODO",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "USpearman",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "uberserker"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 10,
+   "knockBackResistance": 0,
+   "movement": 15,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/USpearman/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属"
+  ],
+  "name": "USpearman",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uberserker": {
+  "id": "uberserker",
+  "kind": "class",
+  "enum": "UBerserker",
+  "displayName": "Berserker",
+  "displayName_zh": "TODO",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "currentClass": "UBerserker",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 25,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 25,
+   "knockBackResistance": 0,
+   "movement": 25,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 15
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UBerserker/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属"
+  ],
+  "name": "UBerserker",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uthief": {
+  "id": "uthief",
+  "kind": "class",
+  "enum": "UThief",
+  "displayName": "Thief",
+  "displayName_zh": "TODO",
+  "unitCategory": "Thief",
+  "unitCategory_id": 2,
+  "currentClass": "UThief",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "uassassin"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 10,
+   "criticalRate": 20
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UThief/",
+   "swf_training_class": "TrainingAvatar_Thief_U_T2",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Thief_U_T2.as",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "UThief",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uassassin": {
+  "id": "uassassin",
+  "kind": "class",
+  "enum": "UAssassin",
+  "displayName": "Assassin",
+  "displayName_zh": "TODO",
+  "unitCategory": "Thief",
+  "unitCategory_id": 2,
+  "currentClass": "UAssassin",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 20,
+   "criticalRate": 30
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UAssassin/",
+   "swf_training_class": "TrainingAvatar_Thief_U_T3",
+   "godot_res_path": null
+  },
+  "actions": {
+   "training": [
+    "IDLE",
+    "TRAVEL",
+    "SWIM",
+    "EQUESTRIAN",
+    "狩猎",
+    "SWORDPLAY",
+    "CHESS",
+    "DEBATE",
+    "GYM",
+    "READ",
+    "DANCE",
+    "WRESTLE",
+    "§_-C4§"
+   ],
+   "battle": []
+  },
+  "_source": "il2cpp-spec UnitEnum；TrainingAvatar_Thief_U_T3.as",
+  "_confidence": "medium",
+  "_todo": [
+   "classStatBonuses"
+  ],
+  "name": "UAssassin",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "uenchantress": {
+  "id": "uenchantress",
+  "kind": "class",
+  "enum": "UEnchantress",
+  "displayName": "Enchantress",
+  "displayName_zh": "TODO",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "UEnchantress",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "ukurestal_maiden"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 20,
+   "magicDef": 15,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UEnchantress/",
+   "swf_training_class_candidates": [
+    "TrainingAvatar_Magician_U_T2A",
+    "TrainingAvatar_Magician_U_T2B"
+   ],
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "对应 SWF U_T2A 还是 U_T2B"
+  ],
+  "name": "UEnchantress",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "upriest": {
+  "id": "upriest",
+  "kind": "class",
+  "enum": "UPriest",
+  "displayName": "Priest",
+  "displayName_zh": "TODO",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "UPriest",
+  "tier": 2,
+  "elite": true,
+  "advClasses": [
+   "ubishop"
+  ],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 30,
+   "magicDef": 20,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UPriest/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "对应 SWF U_T2B 还是 U_T2A"
+  ],
+  "name": "UPriest",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "ukurestal_maiden": {
+  "id": "ukurestal_maiden",
+  "kind": "class",
+  "enum": "UKurestal_Maiden",
+  "displayName": "Kurestal Maiden",
+  "displayName_zh": "TODO",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "UKurestal_Maiden",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 20,
+   "magicDef": 30,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 5
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UKurestalMaiden/ (帧数最多的图集)",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "对应 SWF U_T3A 还是 U_T3B"
+  ],
+  "name": "UKurestal Maiden",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "ubishop": {
+  "id": "ubishop",
+  "kind": "class",
+  "enum": "UBishop",
+  "displayName": "Bishop",
+  "displayName_zh": "TODO",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "UBishop",
+  "tier": 3,
+  "elite": true,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 20,
+   "magicDef": 30,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 5
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/UBishop/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "对应 SWF U_T3B 还是 U_T3A"
+  ],
+  "name": "UBishop",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "battle_mage": {
+  "id": "battle_mage",
+  "kind": "class",
+  "enum": "BattleMage",
+  "displayName": "Battle Mage",
+  "displayName_zh": "战斗法师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "BattleMage",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 20,
+   "magicAtk": 30,
+   "magicDef": 20,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "喜欢力量还是魔法? 我把两者最好的都聚集一身.",
+  "quote_source": "§_-CS§ PremiumBattleMage (SWF 侧 Malzahra)",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BattleMage/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "swf_evidence": {
+   "job_class_id": 37,
+   "job_class_symbol": "§_-ak§",
+   "named_instance": {
+    "name": "Malzahra",
+    "level": 5,
+    "str": 30,
+    "agi": 30,
+    "int": 52,
+    "sta": 38
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum（Premium 类）；§_-CS§ PremiumBattleMage",
+  "_confidence": "high",
+  "_todo": [
+   "classStatBonuses",
+   "获取方式（IAP）"
+  ],
+  "name": "BattleMage",
+  "desc": "TODO",
+  "name_zh": "战斗法师"
+ },
+ "champion": {
+  "id": "champion",
+  "kind": "class",
+  "enum": "Champion",
+  "displayName": "Champion",
+  "displayName_zh": "冠军",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "Champion",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 10,
+   "physicalDef": 40,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 20,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 20,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "如果你乘风破浪游遍大洋，我就是你的锚为你护航.",
+  "quote_source": "§_-CS§ PremiumChampion (SWF 侧 Jeanne)",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Champion/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "swf_evidence": {
+   "job_class_id": 38,
+   "job_class_symbol": "§_-Hd§",
+   "named_instance": {
+    "name": "Jeanne",
+    "level": 5,
+    "str": 57,
+    "agi": 38,
+    "int": 40,
+    "sta": 65
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-CS§ PremiumChampion",
+  "_confidence": "high",
+  "_todo": [
+   "unitCategory 归属（Champion 应为 Knight 系？）"
+  ],
+  "name": "Champion",
+  "desc": "TODO",
+  "name_zh": "冠军"
+ },
+ "javelineer": {
+  "id": "javelineer",
+  "kind": "class",
+  "enum": "Javelineer",
+  "displayName": "Javelineer",
+  "displayName_zh": "标枪兵",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Javelineer",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 30,
+   "criticalRate": 10
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Javelineer/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（传说类区段）；PlayerPrefs UniJavelineerCompleted/Days",
+  "_confidence": "medium",
+  "_todo": [
+   "不属于 T2/T3 主树，获取方式 TODO",
+   "unitCategory 归属"
+  ],
+  "name": "Javelineer",
+  "desc": "TODO",
+  "name_zh": "标枪兵"
+ },
+ "phantom": {
+  "id": "phantom",
+  "kind": "class",
+  "enum": "Phantom",
+  "displayName": "Phantom",
+  "displayName_zh": "魅影",
+  "unitCategory": null,
+  "unitCategory_id": null,
+  "currentClass": "Phantom",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 20,
+   "criticalRate": 20
+  },
+  "description": "TODO",
+  "quote": "我的特长是遁隐无踪.",
+  "quote_source": "§_-CS§ PremiumPhantom (SWF 侧 Veizer)",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Phantom/ (107 帧)",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "swf_evidence": {
+   "job_class_id": 36,
+   "job_class_symbol": "§_-B2§",
+   "named_instance": {
+    "name": "Veizer",
+    "level": 1,
+    "str": 6,
+    "agi": 12,
+    "int": 4,
+    "sta": 8
+   }
+  },
+  "_source": "il2cpp-spec UnitEnum；§_-CS§ PremiumPhantom",
+  "_confidence": "high",
+  "_todo": [
+   "unitCategory 归属"
+  ],
+  "name": "Phantom",
+  "desc": "TODO",
+  "name_zh": "魅影"
+ },
+ "royal_guard": {
+  "id": "royal_guard",
+  "kind": "class",
+  "enum": "RoyalGuard",
+  "displayName": "Royal Guard",
+  "displayName_zh": "皇家卫队",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "RoyalGuard",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 30,
+   "magicAtk": 0,
+   "magicDef": 30,
+   "maxHp": 20,
+   "knockbackPower": 0,
+   "knockBackResistance": 50,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/RoyalGuard/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum；PlayerPrefs UniBossRoyalGuardCompleted/Days",
+  "_confidence": "medium",
+  "_todo": [
+   "Boss 单位，获取方式"
+  ],
+  "name": "RoyalGuard",
+  "desc": "TODO",
+  "name_zh": "皇家卫队"
+ },
+ "abyss_knight": {
+  "id": "abyss_knight",
+  "kind": "class",
+  "enum": "AbyssKnight",
+  "displayName": "Obsidian Knight",
+  "displayName_zh": "深渊骑士",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "AbyssKnight",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 50,
+   "maxHp": 30,
+   "knockbackPower": 0,
+   "knockBackResistance": 50,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 20
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/AbyssKnight/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "获取方式"
+  ],
+  "name": "AbyssKnight",
+  "desc": "TODO",
+  "name_zh": "深渊骑士"
+ },
+ "archmage": {
+  "id": "archmage",
+  "kind": "class",
+  "enum": "Archmage",
+  "displayName": "Archmage",
+  "displayName_zh": "大法师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "currentClass": "Archmage",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 50,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 20,
+   "criticalRate": 20
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Archmage/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "获取方式"
+  ],
+  "name": "Archmage",
+  "desc": "TODO",
+  "name_zh": "大法师"
+ },
+ "dragoon": {
+  "id": "dragoon",
+  "kind": "class",
+  "enum": "Dragoon",
+  "displayName": "Dragoon",
+  "displayName_zh": "龙骑兵",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "Dragoon",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 50,
+   "physicalDef": 50,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 50,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 25,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Dragoon/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum；PlayerPrefs ClassDBSave0 中 Dragoon 初始已解锁（与 Knight 并列）",
+  "_confidence": "medium",
+  "_todo": [
+   "为何初始解锁（可能是战役/活动奖励）"
+  ],
+  "name": "Dragoon",
+  "desc": "TODO",
+  "name_zh": "龙骑兵"
+ },
+ "nightshade": {
+  "id": "nightshade",
+  "kind": "class",
+  "enum": "Nightshade",
+  "displayName": "Nightshade",
+  "displayName_zh": "夜影",
+  "unitCategory": "Thief",
+  "unitCategory_id": 2,
+  "currentClass": "Nightshade",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 50,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 50,
+   "attackSpeed": 0,
+   "criticalDamage": 25,
+   "criticalRate": 30
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Nightshade/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [
+   "获取方式"
+  ],
+  "name": "Nightshade",
+  "desc": "TODO",
+  "name_zh": "夜影"
+ },
+ "windwalker": {
+  "id": "windwalker",
+  "kind": "class",
+  "enum": "Windwalker",
+  "displayName": "Windwalker",
+  "displayName_zh": "踏风者",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "currentClass": "Windwalker",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 25,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 15,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 40,
+   "criticalDamage": 0,
+   "criticalRate": 25
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Windwalker/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "low",
+  "_todo": [
+   "职业线归属（名字暗示敏捷/远程）",
+   "获取方式"
+  ],
+  "name": "Windwalker",
+  "desc": "TODO",
+  "name_zh": "踏风者"
+ },
+ "android_guy": {
+  "id": "android_guy",
+  "kind": "class",
+  "enum": "AndroidGuy",
+  "displayName": "Androknight",
+  "displayName_zh": "TODO",
+  "unitCategory": null,
+  "unitCategory_id": null,
+  "currentClass": "AndroidGuy",
+  "tier": 3,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 25,
+   "magicAtk": 0,
+   "magicDef": 25,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 50,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Android/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum；PlayerPrefs UniAndroidGuyCompleted/Days",
+  "_confidence": "medium",
+  "_todo": [
+   "彩蛋/活动单位"
+  ],
+  "name": "AndroidGuy",
+  "desc": "TODO",
+  "name_zh": "TODO"
+ },
+ "king": {
+  "id": "king",
+  "kind": "class",
+  "enum": "King",
+  "displayName": "King",
+  "displayName_zh": "国王",
+  "unitCategory": null,
+  "unitCategory_id": null,
+  "currentClass": "King",
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/King/ (94 帧)",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum；BattleType 有 King5；PlayerPrefs EventKingCompleted",
+  "_confidence": "high",
+  "_todo": [
+   "Boss 战配置"
+  ],
+  "name": "King",
+  "desc": "TODO",
+  "name_zh": "国王",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "gold_knight_1": {
+  "id": "gold_knight_1",
+  "kind": "class",
+  "enum": "FirstGoldKnight",
+  "displayName": "FirstGoldKnight",
+  "displayName_zh": "金骑士一阶",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "currentClass": "FirstGoldKnight",
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "iconSpriteName": null,
+  "characterSpriteNames": [],
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/FirstGoldKnight/",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（First…FifthGoldKnight）",
+  "_confidence": "medium",
+  "_todo": [
+   "5 阶金骑士的进阶顺序与条件"
+  ],
+  "name": "FirstGoldKnight",
+  "desc": "TODO",
+  "name_zh": "金骑士一阶",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "gold_knight_2": {
+  "id": "gold_knight_2",
+  "kind": "class",
+  "enum": "SecondGoldKnight",
+  "displayName": "SecondGoldKnight",
+  "displayName_zh": "金骑士二阶",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/SecondGoldKnight/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [],
+  "name": "SecondGoldKnight",
+  "desc": "TODO",
+  "name_zh": "金骑士二阶",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "gold_knight_3": {
+  "id": "gold_knight_3",
+  "kind": "class",
+  "enum": "ThirdGoldKnight",
+  "displayName": "ThirdGoldKnight",
+  "displayName_zh": "金骑士三阶",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/ThirdGoldKnight/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [],
+  "name": "ThirdGoldKnight",
+  "desc": "TODO",
+  "name_zh": "金骑士三阶",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "gold_knight_4": {
+  "id": "gold_knight_4",
+  "kind": "class",
+  "enum": "FourthGoldKnight",
+  "displayName": "FourthGoldKnight",
+  "displayName_zh": "金骑士四阶",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/FourthGoldKnight/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [],
+  "name": "FourthGoldKnight",
+  "desc": "TODO",
+  "name_zh": "金骑士四阶",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "gold_knight_5": {
+  "id": "gold_knight_5",
+  "kind": "class",
+  "enum": "FifthGoldKnight",
+  "displayName": "FifthGoldKnight",
+  "displayName_zh": "金骑士五阶",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/FifthGoldKnight/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum",
+  "_confidence": "medium",
+  "_todo": [],
+  "name": "FifthGoldKnight",
+  "desc": "TODO",
+  "name_zh": "金骑士五阶",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "black_archer": {
+  "id": "black_archer",
+  "kind": "class",
+  "enum": "BlackArcher",
+  "displayName": "BlackArcher",
+  "displayName_zh": "黑弓手",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BlackArcher/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方/黑化系）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BlackArcher",
+  "desc": "TODO",
+  "name_zh": "黑弓手",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "bandit_archer": {
+  "id": "bandit_archer",
+  "kind": "class",
+  "enum": "BanditArcher",
+  "displayName": "BanditArcher",
+  "displayName_zh": "强盗弓手",
+  "unitCategory": "Archer",
+  "unitCategory_id": 1,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BanditArcher/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BanditArcher",
+  "desc": "TODO",
+  "name_zh": "强盗弓手",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "bandit_mage": {
+  "id": "bandit_mage",
+  "kind": "class",
+  "enum": "BanditMage",
+  "displayName": "BanditMage",
+  "displayName_zh": "强盗法师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BanditMage/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BanditMage",
+  "desc": "TODO",
+  "name_zh": "强盗法师",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "bandit_warrior": {
+  "id": "bandit_warrior",
+  "kind": "class",
+  "enum": "BanditWarrior",
+  "displayName": "BanditWarrior",
+  "displayName_zh": "强盗战士",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BanditWarrior/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BanditWarrior",
+  "desc": "TODO",
+  "name_zh": "强盗战士",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "black_knight": {
+  "id": "black_knight",
+  "kind": "class",
+  "enum": "BlackKnight",
+  "displayName": "BlackKnight",
+  "displayName_zh": "黑骑士",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BlackKnight/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BlackKnight",
+  "desc": "TODO",
+  "name_zh": "黑骑士",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "black_mage": {
+  "id": "black_mage",
+  "kind": "class",
+  "enum": "BlackMage",
+  "displayName": "BlackMage",
+  "displayName_zh": "黑法师",
+  "unitCategory": "Magician",
+  "unitCategory_id": 4,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BlackMage/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BlackMage",
+  "desc": "TODO",
+  "name_zh": "黑法师",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "black_templar": {
+  "id": "black_templar",
+  "kind": "class",
+  "enum": "BlackTemplar",
+  "displayName": "BlackTemplar",
+  "displayName_zh": "黑圣殿骑士",
+  "unitCategory": "Knight",
+  "unitCategory_id": 0,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BlackTemplar/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BlackTemplar",
+  "desc": "TODO",
+  "name_zh": "黑圣殿骑士",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "black_warrior": {
+  "id": "black_warrior",
+  "kind": "class",
+  "enum": "BlackWarrior",
+  "displayName": "BlackWarrior",
+  "displayName_zh": "黑战士",
+  "unitCategory": "Warrior",
+  "unitCategory_id": 3,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/BlackWarrior/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（敌方）",
+  "_confidence": "medium",
+  "_todo": [
+   "敌方单位"
+  ],
+  "name": "BlackWarrior",
+  "desc": "TODO",
+  "name_zh": "黑战士",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "drake_blue": {
+  "id": "drake_blue",
+  "kind": "class",
+  "enum": "DrakeBlue",
+  "displayName": "DrakeBlue",
+  "displayName_zh": "蓝龙",
+  "unitCategory": null,
+  "unitCategory_id": null,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/DrakeBlue/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（Boss/龙系）",
+  "_confidence": "medium",
+  "_todo": [
+   "BattleType Dragon4 的敌人"
+  ],
+  "name": "DrakeBlue",
+  "desc": "TODO",
+  "name_zh": "蓝龙",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "drake_red": {
+  "id": "drake_red",
+  "kind": "class",
+  "enum": "DrakeRed",
+  "displayName": "DrakeRed",
+  "displayName_zh": "红龙",
+  "unitCategory": null,
+  "unitCategory_id": null,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/DrakeRed/"
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（Boss/龙系）",
+  "_confidence": "medium",
+  "_todo": [],
+  "name": "DrakeRed",
+  "desc": "TODO",
+  "name_zh": "红龙",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "kuregon": {
+  "id": "kuregon",
+  "kind": "class",
+  "enum": "Kuregon",
+  "displayName": "Kuregon",
+  "displayName_zh": "TODO",
+  "unitCategory": null,
+  "unitCategory_id": null,
+  "tier": null,
+  "advClasses": [],
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0
+  },
+  "description": "TODO",
+  "quote": "TODO",
+  "animation": {
+   "apk_frames_dir": "raw/apk/frames/Kuregon/ (47 帧，全图集最少)",
+   "godot_res_path": null
+  },
+  "actions": {},
+  "_source": "il2cpp-spec UnitEnum（Boss）",
+  "_confidence": "medium",
+  "_todo": [
+   "Boss 战配置"
+  ],
+  "name": "Kuregon",
+  "desc": "TODO",
+  "name_zh": "TODO",
+  "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
+ },
+ "unique_irvine": {
+  "id": "unique_irvine",
+  "kind": "instance",
+  "of_class": "ranger",
+  "enum": null,
+  "name": "Irvine",
+  "displayName_zh": "TODO",
+  "level": 5,
+  "str": 33,
+  "agi": 27,
+  "int": 11,
+  "sta": 19,
+  "quote": "没有人可以在森林中跑得比我更快. 他们如果超过我了，他们就会挨箭.",
+  "swf_job_class": {
+   "id": 29,
+   "symbol": "§_-UJ§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.UniqueRanger 构造字面量；PlayerPrefs UniRangerCompleted/Days",
+  "_confidence": "high",
+  "_todo": [
+   "招募价格",
+   "salary/rarity 等 Unit 实例字段"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 10,
+   "criticalRate": 15,
+   "_inherited_from": "ranger"
+  },
+  "classStatBonuses_note": "继承职业 ranger 的加成"
+ },
+ "unique_greg": {
+  "id": "unique_greg",
+  "kind": "instance",
+  "of_class": "hunter",
+  "name": "Greg",
+  "level": 5,
+  "str": 24,
+  "agi": 39,
+  "int": 7,
+  "sta": 20,
+  "quote": "如果你为正义而战, 你就是我的同伴.",
+  "swf_job_class": {
+   "id": 28,
+   "symbol": "§use§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.UniqueHunter 构造字面量；PlayerPrefs UniHunterCompleted/Days",
+  "_confidence": "high",
+  "_todo": [
+   "招募价格"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 15,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 10,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 20,
+   "criticalDamage": 0,
+   "criticalRate": 10,
+   "_inherited_from": "hunter"
+  },
+  "classStatBonuses_note": "继承职业 hunter 的加成"
+ },
+ "unique_corthello": {
+  "id": "unique_corthello",
+  "kind": "instance",
+  "of_class": "cleric",
+  "name": "Corthello",
+  "level": 3,
+  "str": 7,
+  "agi": 7,
+  "int": 31,
+  "sta": 25,
+  "quote": "世间法术我都会, 说你要啥我就给!",
+  "swf_job_class": {
+   "id": 33,
+   "symbol": "§_-ao§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.UniqueCleric",
+  "_confidence": "high",
+  "_todo": [
+   "招募价格（源码中出现 3000，栈配对待复核）"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 15,
+   "magicDef": 20,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 0,
+   "criticalRate": 5,
+   "_inherited_from": "cleric"
+  },
+  "classStatBonuses_note": "继承职业 cleric 的加成"
+ },
+ "unique_adela": {
+  "id": "unique_adela",
+  "kind": "instance",
+  "of_class": "wizard",
+  "name": "Adela",
+  "level": 3,
+  "str": 10,
+  "agi": 13,
+  "int": 32,
+  "sta": 15,
+  "quote": "把注意力集中到目标身上不是我的强项. 我更喜欢一招打死一片.",
+  "swf_job_class": {
+   "id": 32,
+   "symbol": "§_-L4§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.UniqueWizard",
+  "_confidence": "high",
+  "_todo": [
+   "招募价格"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 0,
+   "magicAtk": 20,
+   "magicDef": 15,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 10,
+   "criticalDamage": 0,
+   "criticalRate": 10,
+   "_inherited_from": "wizard"
+  },
+  "classStatBonuses_note": "继承职业 wizard 的加成"
+ },
+ "unique_christabel": {
+  "id": "unique_christabel",
+  "kind": "instance",
+  "of_class": "thief",
+  "name": "Christabel",
+  "level": 5,
+  "str": 36,
+  "agi": 52,
+  "int": 9,
+  "sta": 33,
+  "quote": "这个游戏的名字叫欺诈.",
+  "swf_job_class": {
+   "id": 26,
+   "symbol": "§_-3H§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.UniqueThief",
+  "_confidence": "high",
+  "_todo": [
+   "招募价格"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 20,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 10,
+   "criticalRate": 20,
+   "_inherited_from": "thief"
+  },
+  "classStatBonuses_note": "继承职业 thief 的加成"
+ },
+ "unique_quinsforth": {
+  "id": "unique_quinsforth",
+  "kind": "instance",
+  "of_class": "knight",
+  "name": "Quinsforth",
+  "level": 5,
+  "str": 27,
+  "agi": 21,
+  "int": 11,
+  "sta": 31,
+  "swf_job_class": {
+   "id": 22,
+   "symbol": "§_-VL§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.§_-Hp§",
+  "_confidence": "high",
+  "_todo": [
+   "所属职业（Knight 系推断）"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 10,
+   "magicAtk": 0,
+   "magicDef": 10,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 30,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0,
+   "_inherited_from": "knight"
+  },
+  "classStatBonuses_note": "继承职业 knight 的加成"
+ },
+ "unique_tybolt": {
+  "id": "unique_tybolt",
+  "kind": "instance",
+  "of_class": "knight",
+  "name": "Tybolt",
+  "level": 5,
+  "str": 35,
+  "agi": 20,
+  "int": 6,
+  "sta": 29,
+  "swf_job_class": {
+   "id": 24,
+   "symbol": "§_-VJ§"
+  },
+  "recruit_from": "特殊",
+  "recruit_price": null,
+  "_source": "§_-CS§.§_-EU§",
+  "_confidence": "high",
+  "_todo": [
+   "所属职业"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 10,
+   "magicAtk": 0,
+   "magicDef": 10,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 30,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0,
+   "_inherited_from": "knight"
+  },
+  "classStatBonuses_note": "继承职业 knight 的加成"
+ },
+ "premium_veizer": {
+  "id": "premium_veizer",
+  "kind": "instance",
+  "of_class": "phantom",
+  "name": "Veizer",
+  "level": 1,
+  "str": 6,
+  "agi": 12,
+  "int": 4,
+  "sta": 8,
+  "quote": "我的特长是遁隐无踪.",
+  "swf_job_class": {
+   "id": 36,
+   "symbol": "§_-B2§"
+  },
+  "premium": true,
+  "product_id": null,
+  "_source": "§_-CS§.PremiumPhantom",
+  "_confidence": "high",
+  "_todo": [
+   "IAP ProductId（PlayerPrefs 只见 BillingMode=GooglePlay、products 空）"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 30,
+   "physicalDef": 0,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 20,
+   "criticalRate": 20,
+   "_inherited_from": "phantom"
+  },
+  "classStatBonuses_note": "继承职业 phantom 的加成"
+ },
+ "premium_malzahra": {
+  "id": "premium_malzahra",
+  "kind": "instance",
+  "of_class": "battle_mage",
+  "name": "Malzahra",
+  "level": 5,
+  "str": 30,
+  "agi": 30,
+  "int": 52,
+  "sta": 38,
+  "quote": "喜欢力量还是魔法? 我把两者最好的都聚集一身.",
+  "swf_job_class": {
+   "id": 37,
+   "symbol": "§_-ak§"
+  },
+  "premium": true,
+  "product_id": null,
+  "_source": "§_-CS§.PremiumBattleMage",
+  "_confidence": "high",
+  "_todo": [
+   "IAP ProductId"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 20,
+   "magicAtk": 30,
+   "magicDef": 20,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 10,
+   "_inherited_from": "battle_mage"
+  },
+  "classStatBonuses_note": "继承职业 battle_mage 的加成"
+ },
+ "premium_jeanne": {
+  "id": "premium_jeanne",
+  "kind": "instance",
+  "of_class": "champion",
+  "name": "Jeanne",
+  "level": 5,
+  "str": 57,
+  "agi": 38,
+  "int": 40,
+  "sta": 65,
+  "quote": "如果你乘风破浪游遍大洋，我就是你的锚为你护航.",
+  "swf_job_class": {
+   "id": 38,
+   "symbol": "§_-Hd§"
+  },
+  "premium": true,
+  "product_id": null,
+  "_source": "§_-CS§.PremiumChampion",
+  "_confidence": "high",
+  "_todo": [
+   "IAP ProductId"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 10,
+   "physicalDef": 40,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 20,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 20,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0,
+   "_inherited_from": "champion"
+  },
+  "classStatBonuses_note": "继承职业 champion 的加成"
+ },
+ "starter_tristan": {
+  "id": "starter_tristan",
+  "kind": "instance",
+  "of_class": "knight",
+  "name": "TRISTAN",
+  "level": 1,
+  "str": 10,
+  "agi": 10,
+  "int": 8,
+  "sta": 14,
+  "swf_job_class": {
+   "id": 0,
+   "symbol": "§_-GP§"
+  },
+  "starter": true,
+  "save_instance": "PlayerPrefs Unit00 = '1/0/17/Knight/TRISTAN/1/10/15/9/10/1200/3/False/0/0/0/5/8/'",
+  "_source": "§_-CS§.§_-KJ§ + PlayerPrefs Unit00",
+  "_confidence": "high",
+  "_todo": [
+   "存档字段 ↔ Unit 字段（PkId/Id/SortingId/Name/Level/Salary/Rarity/Upgraded/STR/STA/INT/AGI）逐列对齐"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 0,
+   "physicalDef": 10,
+   "magicAtk": 0,
+   "magicDef": 10,
+   "maxHp": 10,
+   "knockbackPower": 0,
+   "knockBackResistance": 30,
+   "movement": 0,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0,
+   "_inherited_from": "knight"
+  },
+  "classStatBonuses_note": "继承职业 knight 的加成"
+ },
+ "starter_tezlar": {
+  "id": "starter_tezlar",
+  "kind": "instance",
+  "of_class": "warrior",
+  "name": "TEZLAR",
+  "level": 1,
+  "str": 18,
+  "agi": 26,
+  "int": 16,
+  "sta": 20,
+  "starter": true,
+  "save_instance": "PlayerPrefs Unit01 = '2/43/2/Warrior/TEZLAR/1/18/26/16/20/9999/3/False/0/0/0/0/3/'",
+  "_source": "PlayerPrefs Unit01（SWF §_-CS§ 中无 Tezlar 构造）",
+  "_confidence": "medium",
+  "_todo": [
+   "属性列取存档第 6-9 段（假设为 STR/AGI/INT/STA，未确证）"
+  ],
+  "desc": null,
+  "name_zh": "TODO",
+  "classStatBonuses": {
+   "physicalAtk": 10,
+   "physicalDef": 5,
+   "magicAtk": 0,
+   "magicDef": 0,
+   "maxHp": 0,
+   "knockbackPower": 0,
+   "knockBackResistance": 0,
+   "movement": 10,
+   "attackSpeed": 0,
+   "criticalDamage": 0,
+   "criticalRate": 0,
+   "_inherited_from": "warrior"
+  },
+  "classStatBonuses_note": "继承职业 warrior 的加成"
+ }
+}

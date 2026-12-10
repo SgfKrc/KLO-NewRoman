@@ -1,0 +1,33 @@
+case	units	Max_Hp	P_Atk	P_Def	M_Atk	M_Def	AtkRange	MovingSpeed	KnockBackPower	KnockBackReduction	CriticalRate	CriticalDmg	AttackSpeed
+0x756dd4	Knight,BlackKnight	4.4*STA + 22	2*STR	0.5*AGI		0.2*INT	0	132	180	AGI + 40	10	1.5	
+0x756e50	Royal_Knight,UCrusader,DrakeBlue,BlackTemplar	4.6*STA + 23	2*STR	0.5*AGI		0.5*INT	0	132	180	AGI + 40	10	1.5	
+0x756ec4	Kurestal_Knight,UHero,King,FirstGoldKnight,SecondGoldKnight,ThirdGoldKnight,FourthGoldKnight,FifthGoldKnight	4.6*STA + 23	2.2*STR	0.5*AGI		0.5*INT	0	186	180	AGI + 40	10	1.5	
+0x756f44	Warrior,BanditWarrior,BlackWarrior	4*STA + 20	2.2*STR	0.8*AGI			0	147	180	0.5*AGI	10	1.5	
+0x756f7c	Lancer,ULancer	4.2*STA + 21	2.2*STR	0.84*AGI			0	147	180	0.5*AGI	10	1.5	
+0x756ff4	Gladiator,UGladiator	4.4*STA + 22	2.3*STR	0.88*AGI			0	195	180	0.5*AGI	10	1.5	
+0x757078	Spearman,USpearman	4*STA + 20	2.2*STR	0.8*AGI			0	147	189	0.5*AGI	20	1.5	
+0x7570b8	Berserker,UBerserker	4*STA + 20	2.4*STR	0.8*AGI			0	201	198	0.5*AGI	30	1.5	
+0x757128	Thief,UThief	4*STA + 20	2.4*STR	0.6*AGI			0	150	180	0.25*AGI	0.02*AGI + 25	1.7	
+0x7571a8	Assassin,UAssassin	4.4*STA + 22	2.8*STR	0.6*AGI			0	153	180	0.25*AGI	0.02*AGI + 40	1.8	
+0x75723c	Archer,BlackArcher,BanditArcher	3*STA + 20	STR + AGI	0.4*AGI			390	162	90		10	1.5	90
+0x757270	Hunter,UHunter	3*STA + 20	0.8*STR + 1.2*AGI	0.5*AGI			385	150	90		10	1.5	72
+0x7572b0	Ranger,URanger	3*STA + 20	0.88*STR + 1.32*AGI	0.5*AGI			470.4	150	99		30	1.5	90
+0x7572fc	Sniper,USniper	3*STA + 20	0.96*STR + 1.44*AGI	0.5*AGI			560	150	108		40	1.8	90
+0x75737c	Sentinel,USentinel	3*STA + 20	0.88*STR + 1.32*AGI	0.5*AGI			388	150	90		10	1.5	63
+0x757400	Magician,BanditMage,BlackMage	3*STA + 20	0.5*STR	0.5*AGI	2.2*INT	0.6*INT	300	138	90	0	10	1.5	110
+0x757474	Wizard,UEnchantress,DrakeRed	3*STA + 20	0.5*STR	0.5*AGI	2.3*INT	0.6*INT	330	138	90	0	10	1.5	110
+0x7574e8	Cleric,UPriest	3*STA + 20	0.5*STR	0.5*AGI		0.6*INT	420	138	90		10	1.5	110
+0x75755c	Kurestal_Maiden,UKurestal_Maiden	3.6*STA + 24	0.5*STR	0.5*AGI	2*INT	0.6*INT	483	138	90		10	1.5	110
+0x7575e4	Bishop,UBishop	3*STA + 20	0.5*STR	0.5*AGI	1.2*INT	0.6*INT	420	138	90		10	1.5	110
+0x757668	BattleMage	4*STA + 20	0.5*STR + 1.8*INT	0.8*AGI	1.8*INT	0.6*INT	0	138	180	0.5*AGI	10	1.5	
+0x7576e4	Champion	4.4*STA + 22	2.2*STR				0	138	190		10	1.5	
+0x757740	Javelineer	3*STA + 20	0.8*STR + 1.2*AGI	0.5*AGI			380	138	90		30	1.7	54
+0x7577bc	Phantom	4.4*STA + 22	2.8*STR	0.6*AGI			0	150	180	0.25*AGI	0.02*AGI + 40	1.8	
+0x757858	RoyalGuard	26		1.5*AGI		0	0	138	180	AGI + 40	10	1.5	
+0x7578cc	AbyssKnight	4.4*STA + 22	2*STR	0.5*AGI		0.26*INT	0	132	180	AGI + 40	10	1.5	
+0x757958	Archmage	3*STA + 20	0.5*STR	0.5*AGI	2.6*INT	0.6*INT	300	138	90	0	20	1.5	110
+0x7579cc	Dragoon	5.2*STA + 26	2.6*STR	0.96*AGI			0	147	180	0.5*AGI	10	1.5	
+0x757a4c	Nightshade	4*STA + 20	2.4*STR	0.6*AGI			0	162	180	0.25*AGI	0.02*AGI + 25	1.75	
+0x757ae0	Windwalker	3*STA + 20	STR + AGI	0.4*AGI			390	156	90		25	1.5	79.2
+0x757b48	AndroidGuy	4.8*STA + 24	2.6*STR	0.625*AGI		0.625*INT	0	138	180	AGI + 40	10	1.5	
+0x757bd4	Kuregon	5*STA + 20	2*STR		2*INT	INT	1000	0	300	1000	10	1.5	110

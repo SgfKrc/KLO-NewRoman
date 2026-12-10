@@ -1,0 +1,209 @@
+{
+  "_meta": {
+    "purpose": "UnitGenerator 单位四维生成数据（STR/STA/INT/AGI 由 职业 + 目标总战力 iStats 分配）。全部数值来自 libil2cpp.so 常量池反编译，无推测。",
+    "schema": "weights[class_type][i_stat_type] = [str, sta, int, agi] 权重（和为 1.0）；四维 = floor_f32(iStats * weight)",
+    "sources": [
+      "dump.cs UnitGenerator (TypeDefIndex 3974) 字段表与 RVA",
+      "UnitGenerator..ctor RVA 0x761290：RuntimeHelpers.InitializeArray 的 12 个常量块（global-metadata.dat FieldRVA）",
+      "UnitGenerator.GenerateData RVA 0x762A1C（四维分配核心）",
+      "UnitGenerator.GenerateStatsOnly RVA 0x763CE0（同公式，返回 int[4]）",
+      "UnitGenerator.GetClassId RVA 0x762788（目标战力 + 队形 → UnitEnum）",
+      "UnitGenerator.GenerateUnitsQuest RVA 0x76258C（组队主循环）",
+      "RecruitmentListControl.GetStats RVA 0x60E640（等级 → 四维）",
+      "Quest (TypeDefIndex 4039).EnemyStats 0x54 = 关卡目标战力"
+    ],
+    "confidence": {
+      "weights": "high（常量池逐字节解出：14 组权重和为 1.0，thiefType[1] 原版即 1.1，已核对字节与字段绑定，非提取错误）",
+      "rounding": "high（0xCAE85C = Mathf.FloorToInt，非 RoundToInt）",
+      "class_type_map": "high（表 @0x1049630 + @0x1049730 与 ClassType 枚举及 32 分支 casemap 三方互证）",
+      "level_path": "high（rarityBaseSP = [10,11,13,15] 逐元素解出）",
+      "king_lancer_tables": "medium（statsLancer/statsSpearman/statsKing 为固定四维表，索引语义按 GenerateUnitsKing/Event 读法推断）"
+    },
+    "known_limits": [
+      "unique_* 与 premium_*/starter_* 命名单位（units.json 里 12 个带四维者）无法用本公式反推：它们来自 SWF/手工数据，不走 UnitGenerator。",
+      "unitLancer / unitSpearman / unitKing 是 string[9] 名字表，其字符串字面量未解出，只给出了配套的 stats* 固定四维。",
+      "GenerateUnitsEvent / GenerateUnitsKing 的完整组队流程只解出到 stats* 表读取，未逐条还原。"
+    ]
+  },
+
+  "constants": {
+    "stat_order": ["str", "sta", "int", "agi"],
+    "comments": {
+      "stat_order": "GenerateData 里 2D 数组第 2 维 j=0..3 依次写入 unitStrength/unitStamina/unitIntelligence/unitAgility（字段 0x128/0x12C/0x130/0x134）",
+      "i_stat_type": "GenerateUnitsQuest 每个单位前执行 this.iStatType = Random.Range(0, 3)，即三档权重随机；GenerateStatsOnly 内部同样每次重新随机",
+      "low_sp_threshold": "GetClassId formationType=0 时：iStats < 61 用 unitAttackerLowSP，否则 unitAttacker（0x7627D0）",
+      "advance_threshold": "iStats >= 60 触发进阶（0x7628DC/0x762920/0x762974/0x762984 均为 cmp #0x3c）",
+      "base_stat_pool": "RecruitmentListControl.GetStats 首次调用 GenerateStatsOnly(classId, 20)，即 1 级基准 iStats = 20（0x60E6E0 mov w2, #0x14）"
+    },
+    "i_stat_type_min": 0,
+    "i_stat_type_max_exclusive": 3,
+    "low_sp_threshold": 61,
+    "advance_threshold": 60,
+    "base_stat_pool": 20,
+    "rarity_base_sp": [10, 11, 13, 15],
+    "rarity_base_sp_comment": "RecruitmentListControl.rarityBaseSP (0x2A8)；GetStats 循环里第 i 级用 iStats = i + rarityBaseSP[iRarity]"
+  },
+
+  "class_type_order": ["knight", "warrior", "thief", "archer", "mage"],
+  "class_type_order_comment": "ClassType 枚举：Knight=0, Warrior=1, Thief=2, Archer=3, Magician=4；权重数组按此顺序命名",
+
+  "weights": {
+    "knight": [
+      [0.2, 0.4, 0.1, 0.3],
+      [0.2, 0.3, 0.2, 0.3],
+      [0.3, 0.2, 0.2, 0.3]
+    ],
+    "archer": [
+      [0.4, 0.1, 0.1, 0.4],
+      [0.3, 0.16, 0.14, 0.4],
+      [0.4, 0.15, 0.15, 0.3]
+    ],
+    "warrior": [
+      [0.4, 0.3, 0.1, 0.2],
+      [0.3, 0.3, 0.1, 0.3],
+      [0.4, 0.2, 0.1, 0.3]
+    ],
+    "mage": [
+      [0.1, 0.2, 0.4, 0.3],
+      [0.1, 0.2, 0.5, 0.2],
+      [0.1, 0.3, 0.3, 0.3]
+    ],
+    "thief": [
+      [0.3, 0.3, 0.1, 0.3],
+      [0.4, 0.3, 0.1, 0.3],
+      [0.3, 0.2, 0.1, 0.4]
+    ]
+  },
+  "weights_source": {
+    "knightType": "Metadata offset 0x2EF9FE, 48 B ($ArrayType=48, 0x5703D047…) → float[3,4] @ dims 0x10495F0 = (3,4)",
+    "archerType": "Metadata offset 0x2EFA2E, 0x712ADCE2…",
+    "warriorType": "Metadata offset 0x2EFA5E, 0xC726017A…",
+    "mageType": "Metadata offset 0x2EFA8E, 0xA7A74FD0…",
+    "thiefType": "Metadata offset 0x2EFABE, 0xEF60632E…"
+  },
+
+  "unit_enum": {
+    "comment": "dump.cs UnitEnum (TypeDefIndex 4048)，值 0..63 即 GetClassId 返回的 classId",
+    "names": [
+      "Knight", "Royal_Knight", "Kurestal_Knight", "Warrior", "Lancer", "Gladiator", "Spearman", "Berserker",
+      "Thief", "Assassin", "Archer", "Hunter", "Ranger", "Sniper", "Sentinel", "Magician",
+      "Wizard", "Cleric", "Kurestal_Maiden", "Bishop", "UCrusader", "UHero", "ULancer", "UGladiator",
+      "USpearman", "UBerserker", "UThief", "UAssassin", "UHunter", "URanger", "USniper", "USentinel",
+      "UEnchantress", "UPriest", "UKurestal_Maiden", "UBishop", "BattleMage", "Champion", "Javelineer", "Phantom",
+      "RoyalGuard", "AbyssKnight", "Archmage", "Dragoon", "Nightshade", "Windwalker", "AndroidGuy", "King",
+      "FirstGoldKnight", "SecondGoldKnight", "ThirdGoldKnight", "FourthGoldKnight", "FifthGoldKnight", "BlackArcher", "BanditArcher", "BanditMage",
+      "BanditWarrior", "DrakeBlue", "DrakeRed", "BlackKnight", "BlackMage", "BlackTemplar", "BlackWarrior", "Kuregon"
+    ],
+    "class_type": [
+      "knight", "knight", "knight", "warrior", "warrior", "warrior", "warrior", "warrior",
+      "thief", "thief", "archer", "archer", "archer", "archer", "archer", "mage",
+      "mage", "mage", "mage", "mage", "knight", "knight", "warrior", "warrior",
+      "warrior", "warrior", "thief", "thief", "archer", "archer", "archer", "archer",
+      "mage", "mage", "mage", "mage", "knight", "warrior", "archer", "thief",
+      "knight", "knight", "mage", "warrior", "thief", "archer", "knight", "knight",
+      "knight", "knight", "knight", "knight", "knight", "archer", "archer", "mage",
+      "warrior", "knight", "mage", "knight", "mage", "knight", "warrior", "mage"
+    ],
+    "class_type_source": "表 @0x1049630[64] 给出 cat∈{3..8}（= ClassType+3，AndroidGuy=8）；表 @0x1049730 把 cat 映到 0..4 → knightType/warriorType/thiefType/archerType/mageType。已与 stat-formula-branches 的 32 分支分组互证。"
+  },
+
+  "pools": {
+    "comment": "GetClassId 选池：先按 formationType 选数组，再从数组里 Random.Range(0, len) 抽一个 UnitEnum",
+    "unitAttackerLowSP": [3],
+    "unitAttacker": [3, 8],
+    "unitRanger": [10],
+    "unitMagician": [15],
+    "unitTanker": [0],
+    "unitHealer": [10],
+    "unitThief": [8],
+    "field_offsets": {
+      "unitAttackerLowSP": "0x38", "unitAttacker": "0x40", "unitRanger": "0x48",
+      "unitMagician": "0x50", "unitTanker": "0x58", "unitHealer": "0x60", "unitThief": "0x68"
+    }
+  },
+
+  "formation_type_to_pool": {
+    "comment": "GetClassId(iStats, iFormationType) 的 switch @0x1049430。iFormationType 是 formations 行里的元素值（0..5）。",
+    "0": "unitAttackerLowSP_or_unitAttacker",
+    "1": "unitRanger",
+    "2": "unitMagician",
+    "3": "unitTanker",
+    "4": "unitHealer",
+    "5": "unitThief",
+    "default": "unitAttacker"
+  },
+
+  "formations": {
+    "comment": "GenerateUnitsQuest(iFormation, …) 的 switch @0x10493E8：选出每单位一个 formationType 的行。数组元素个数 5，iUnits 超过会越界（C# 抛 IndexOutOfRange）。",
+    "0": [0, 0, 0, 1, 2],
+    "1": [0, 0, 0, 1, 1],
+    "2": [3, 3, 3, 0, 4],
+    "3": [3, 0, 0, 1, 2],
+    "4": [3, 0, 0, 2, 4],
+    "5": [3, 3, 0, 0, 4],
+    "default": [0, 0, 0, 1, 2],
+    "field_offsets": {
+      "0": "formationAtk1 0x70", "1": "formationAtk2 0x78", "2": "formationDef1 0x80",
+      "3": "formationBal1 0x90", "4": "formationBal2 0x98", "5": "formationDef2 0x88"
+    }
+  },
+
+  "tier_tables": {
+    "comment": "GetClassId 在 iStats >= 60 时用 Random.Range(0,2) 从 Tier2 表抽进阶职业",
+    "warriorTier2": [4, 6],
+    "warriorTier3": [5, 7],
+    "archerTier2": [11, 12],
+    "archerTier3": [13, 14],
+    "field_offsets": {
+      "warriorTier2": "0xA0", "warriorTier3": "0xA8", "archerTier2": "0xB0", "archerTier3": "0xB8"
+    },
+    "comment_tier3": "warriorTier3/archerTier3 已解出值但在 GetClassId 里未观察到使用（可能供阶级提升 UI），保留备用"
+  },
+
+  "fixed_stats": {
+    "comment": "GenerateUnitsEvent / GenerateUnitsKing 使用的固定四维表 int[5,4]（行 × [str,sta,int,agi]），不经过权重分配",
+    "statsLancer": [
+      [20, 30, 5, 20],
+      [20, 20, 15, 20],
+      [20, 20, 15, 20],
+      [20, 20, 15, 20],
+      [20, 20, 15, 20]
+    ],
+    "statsSpearman": [
+      [20, 30, 5, 20],
+      [20, 20, 15, 20],
+      [20, 20, 15, 20],
+      [20, 20, 15, 20],
+      [20, 20, 15, 20]
+    ],
+    "statsKing": [
+      [30, 300, 50, 20],
+      [40, 90, 50, 50],
+      [50, 80, 50, 60],
+      [50, 60, 60, 60],
+      [50, 60, 50, 60]
+    ],
+    "stats_source": {
+      "statsLancer": "Metadata offset 0x2EFB3E, 80 B, 0xE5B3FB20…（int[5,4]，dims 0x1049600=(5,4)）",
+      "statsSpearman": "同一常量块 0xE5B3FB20（编译器合并相同字面量）",
+      "statsKing": "Metadata offset 0x2EFB8E, 80 B, 0x40800F68…"
+    },
+    "unitKing_names_unsolved": "unitKing 是 string[9]，字符串字面量未解出（需 ScriptString 交叉定位），此处只保留数值表"
+  },
+
+  "class_id_rules": {
+    "comment": "GetClassId(iStats, formationType) 的进阶规则，按池抽到的 classId 分支",
+    "pool_element_codes": {
+      "0": 16, "1": 17, "2": 17, "3": 18,
+      "source": "表 @0x1049610 = [16,17,17,18]，仅在 classId <= 3 时使用"
+    },
+    "notes": [
+      "classId 0（Tanker 池抽到 Knight）：iStats <= 59 → 0，否则 → 1 (Royal_Knight)",
+      "classId 3（Attacker 池抽到 Warrior）：iStats < 60 → 3，否则 → Random(warriorTier2) ∈ {4,6}",
+      "classId 8（Attacker/Thief 池）：iStats >= 60 → 9 (Assassin)，否则 8",
+      "classId 10（Ranger/Healer 池）：iStats < 60 → 10，否则 → Random(archerTier2) ∈ {11,12}",
+      "classId 15（Magician 池）：formationType==2 且 iStats>=60 → 16 (Wizard)；formationType==4 且 iStats>=60 → 17 (Cleric)；否则 15",
+      "其它 classId 落到 0x76296C，返回 0"
+    ]
+  }
+}

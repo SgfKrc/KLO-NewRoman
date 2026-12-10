@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://byyncs0wd3paw"
+path="res://.godot/imported/TKL2 - The Village.wav-bf55cfff7de9d56eb4457b2357b15345.sample"
+
+[deps]
+
+source_file="res://assets/audio/TKL2 - The Village.wav"
+dest_files=["res://.godot/imported/TKL2 - The Village.wav-bf55cfff7de9d56eb4457b2357b15345.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

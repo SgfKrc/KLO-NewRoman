@@ -1,0 +1,261 @@
+{
+	"_meta": {
+		"purpose": "KLO Battlethon 竞技场：连胜制、逐场递增的奖金/库雷斯塔、最佳纪录、月度重置、连胜成就（B1-B4）",
+		"sources": [
+			"tmp/il2cpp/out/dump.cs：BattlethonManager(3982)/BattlethonPanel(3983)/BattlethonPanel.State(3984)",
+			"ARM64 反汇编 BattleManager.GenerateBattleResultBattlethon（RVA 0x5EC1B8）：奖励常量 100.0 / 0.2 与连胜边界分支",
+			"ARM64 反汇编 BattlethonPanel.GetResource（RVA 0x4B6BA0）与 BattleManager.GetResource（RVA 0x5EC180）：init + incre*Σ i 的同一个循环",
+			"反汇编 BattlethonPanel.OnClickButton（0x4B7B28）：场次 = count+1；ApplyCloseBattletthonPanel（0x4B793C）：关闭面板把 count 清 0",
+			"project/data/save_schema.json：LastBattlethonMonth / 『BattlethonMatchNumber 』（键名含空格）/ BackFromBattlethon / bMSelection",
+			"project/data/achievements.json B1-B4：Decathon(10)/On A Rollathon(15)/Thontastic(20)/Best-o-thon(30) 连胜证据"
+		],
+		"confidence_levels": {
+			"high": "反汇编/存档直读",
+			"medium": "跨来源一致",
+			"todo": "材料未给出"
+		},
+		"_confidence": "high",
+		"_confidence_note": "奖励公式与常量来自反汇编真值；面板文案是 dump.cs 里的 private const 字面量。月度重置的具体天数规则未在反汇编里定位到（LastBattlethonMonth 由 OnMonthPassed 驱动，见 todo）。",
+		"_todo": [
+			"每场对手的强度曲线（UnitGenerator.GenerateUnitsBattlethon 的 iStats 生成表）",
+			"月度重置的精确时机（BattlethonPanel.OnMonthPassed 与 LastBattlethonMonth 的比较细节）",
+			"BackFromBattlethon = -1 的特殊含义（save_schema 亦未定）",
+			"bestBattlethonMatchRecord 的写回点（dump.cs 只有字段，未见写入反汇编）",
+			"第 2 项及以上奖励是否有额外掉落（金/库雷斯塔之外）"
+		]
+	},
+	"state_enum": {
+		"Init": 0,
+		"Win": 1,
+		"Lost": 2,
+		"_source": "dump.cs BattlethonPanel.State(3984)"
+	},
+	"reward": {
+		"formula": "reward = init + increment * (1 + 2 + ... + n) = init + increment * n*(n+1)/2，n = 本场前的连胜场次",
+		"rounding": "int（fcvtzs 截断）",
+		"gold": {
+			"init": 100,
+			"increment": 100
+		},
+		"kurestal": {
+			"init": 1,
+			"increment": 0.2
+		},
+		"_confidence": "high",
+		"_source": "反汇编 0x5EC2B8-0x5EC318：s0=[0x103D624]=100.0、s1=[0x103D624]=100.0；水晶侧 s1=[0x104631C]=0.2、s0=1.0；循环 add w8,#1; cmp w8,w0; b.le",
+		"edges": {
+			"n_equals_0": {
+				"gold": 0,
+				"kurestal": 0,
+				"source": "0x5EC2B4 cbz w0 → 0x5ECAC4：str wzr,[sp,#0x1c]（金 0）"
+			},
+			"n_less_than_0": {
+				"gold": 100,
+				"kurestal": 1,
+				"source": "0x5EC2BC b.le → 0x5ECAD0：mov w8,#0x64；fmov s0,#1.0"
+			}
+		},
+		"table": [
+			{
+				"streak": 0,
+				"gold": 0,
+				"kurestal": 0
+			},
+			{
+				"streak": 1,
+				"gold": 200,
+				"kurestal": 1
+			},
+			{
+				"streak": 2,
+				"gold": 400,
+				"kurestal": 1
+			},
+			{
+				"streak": 3,
+				"gold": 700,
+				"kurestal": 2
+			},
+			{
+				"streak": 4,
+				"gold": 1100,
+				"kurestal": 3
+			},
+			{
+				"streak": 5,
+				"gold": 1600,
+				"kurestal": 4
+			},
+			{
+				"streak": 10,
+				"gold": 5600,
+				"kurestal": 12
+			},
+			{
+				"streak": 15,
+				"gold": 12100,
+				"kurestal": 25
+			},
+			{
+				"streak": 20,
+				"gold": 21100,
+				"kurestal": 43
+			},
+			{
+				"streak": 30,
+				"gold": 46600,
+				"kurestal": 94
+			}
+		]
+	},
+	"streak": {
+		"rule_zh": "每赢一场连胜 +1；输一场连胜清零（面板原文：your winning streak is lost once you lose）。中途离开面板同样清零（ApplyCloseBattletthonPanel → set_BattlethonBattleCount(0)）。",
+		"count_static_field": "BattlethonPanel._battlethonBattleCount",
+		"display": "点击开始按钮时把 matchNumber 显示为 count+1（OnClickButton 0x4B7B28：get + 1）",
+		"_confidence": "high"
+	},
+	"achievements": [
+		{
+			"code": "B1",
+			"name": "Decathon",
+			"streak": 10,
+			"points": 10,
+			"type": "One_time",
+			"_source": "achievements.json / save_schema AchManagerSave"
+		},
+		{
+			"code": "B2",
+			"name": "On A Rollathon",
+			"streak": 15,
+			"points": 10,
+			"type": "One_time"
+		},
+		{
+			"code": "B3",
+			"name": "Thontastic",
+			"streak": 20,
+			"points": 10,
+			"type": "One_time"
+		},
+		{
+			"code": "B4",
+			"name": "Best-o-thon",
+			"streak": 30,
+			"points": 10,
+			"type": "One_time"
+		}
+	],
+	"monthly": {
+		"last_month_key": "LastBattlethonMonth",
+		"match_number_key": "BattlethonMatchNumber ",
+		"match_number_legacy_note": "原版键名内含空格（拼写错误），移植时用 battlethon_match_number 并做迁移映射",
+		"back_from_key": "BackFromBattlethon",
+		"back_from_sample": -1,
+		"rule_zh": "Battlethon 按月重开：LastBattlethonMonth 记录最后参与的月份，OnMonthPassed 判断是否跨月；跨月后连胜与场次重新开始",
+		"_confidence": "medium",
+		"_note_zh": "月份比较的具体实现未从反汇编定位（BattlethonManager.OnDayPassed 只做了一次静态写）；样本 LastBattlethonMonth0 = 0"
+	},
+	"panel_strings": {
+		"_source": "dump.cs BattlethonPanel private const 字面量（原版英文原文）",
+		"init_title": "STEP RIGHT UP, BRAVE WARRIOR!",
+		"init_engage": "START BATTLETHON",
+		"win_engage": "TO BATTLE",
+		"init_desc": "Or do you have cold feet?\n\nThe Battlethon tests your army's strength against other armies. Each win grants generous rewards, and the more you win, the more you get!\n\nHowever, your winning streak is lost once you lose.\n\nSo, are you game?",
+		"vic_desc": "I say, that was a match well fought!\n\nCongratulations for making it through. The next match awaits!\n\nDo remember that your winning streak will be lost if you choose to leave now.",
+		"lost_desc": "Remember to collect the rewards for your valiant efforts at the counter.\n\nWe hope to see you again!",
+		"victory": "VICTORY!",
+		"lost": "CONGRATUATION ON MAKING IT THIS FAR!",
+		"confirm_title": "CONFIRMATION TO EXIT",
+		"confirm_msg": "Your progress will be gone,\nand you will start all over again when the next Battlethon comes around.",
+		"lost_first_match_title": "Everyone faces a loss once in awhile.",
+		"lost_first_match_desc": "Well, no matter. The Battlethon will be back before you know it.\n\nPrepare well and head right back here when the time comes.\n\nOur doors are open to those who are up for a challenge.",
+		"normal_ribbon": "ui_battlethon_banner_kurestal_battlethon",
+		"win_ribbon": "ui_battlethon_banner_winning_streak"
+	},
+	"atlas": "res://assets/ui/BattlethonAtlas.png",
+	"ui": {
+		"_purpose_zh": "按 Ruffle 实拍（tmp/shots/orig/ingame_battlethon.png）重做的居中弹窗资料：图集 sprite 名、资源图标与中文文案。",
+		"_source": "sprite 名与 rect 见 data/ui_sprites.json（BattlethonAtlas / GenericWindowAtlas 的 UIAtlas 序列化直读，非手填坐标）；色板由原版截图像素取样，见 docs/battlethon-ui.md",
+		"_note_zh": "原版 CN SWF 正文大面积缺字（只剩 ! ? , . 标点），strings_zh 是重制自写的中文，逐段对应 panel_strings 的英文原文（init_desc / vic_desc / lost_desc）；实拍丝带戳章写作 START BATTLETHON。",
+		"atlas": "BattlethonAtlas",
+		"sprites": {
+			"shield": "ui_battlethon_shield_bg",
+			"logo": "ui_battlethon_shield_btt_logo",
+			"win_ribbon": "ui_battlethon_banner_winning_streak",
+			"rewards_box": "ui_battlethon_rewards_box",
+			"record_leaves": "ui_battlethon_record_leaves",
+			"divider": "ui_battlethon_rewards_divider"
+		},
+		"icons": {
+			"gold": {"atlas": "GenericWindowAtlas", "sprite": "ui_league_resource_money_big"},
+			"kurestal": {"atlas": "GenericWindowAtlas", "sprite": "ui_league_resource_crystal_big"}
+		},
+		"strings_zh": {
+			"window_title": "BATTLETHON",
+			"stamp": "START BATTLETHON",
+			"stamp_win": "TO BATTLE",
+			"next_reward": "下一场比赛\n奖励",
+			"best_record": "你的最佳纪录",
+			"fight": "进行战斗",
+			"reenter": "重新入场",
+			"init_shout": "勇敢的战士，站出来吧！",
+			"init_taunt": "还是说，你怯场了？",
+			"init_body": "BATTLETHON 竞技场要检验你的军队对上其他军队的实力。\n\n每赢一场都能拿到丰厚的奖励，而且赢的场次越多，拿得越多！\n\n不过，只要输掉一场，连胜纪录就会清零。\n\n那么，你敢迎战吗？",
+			"win_shout": "打得好，这是一场漂亮的胜仗！",
+			"win_taunt": "下一场比赛已经在等着你。",
+			"win_body": "恭喜你一路闯到这里。下一场比赛已经在等着了。\n\n请注意：现在离开的话，连胜纪录同样会清零。\n\n要继续吗？",
+			"lost_shout": "能走到这里已经不容易了！",
+			"lost_taunt": "别忘了去柜台领走属于你的奖励。",
+			"lost_body": "胜败乃兵家常事，下一届 BATTLETHON 很快就会回来。\n\n准备好之后，随时再来挑战。\n\n我们会记住你的战绩。"
+		},
+		"layout_zh": {
+			"_purpose_zh": "原版实拍（700×480）按 1280×720 换算的关键矩形；gd 里的同名常量与本段一致",
+			"window": [82, 51, 1116, 564],
+			"title_band": [82, 51, 1116, 86],
+			"panel": [102, 144, 1076, 406],
+			"primary_band": [82, 550, 1116, 60],
+			"badge": [830, 148, 300, 287],
+			"best_record_box": [818, 487, 332, 48]
+		}
+	},
+	"best_record": {
+		"field": "bestBattlethonMatchRecord",
+		"_confidence": "medium",
+		"_note_zh": "字段存在（0x18）；GetBestRecordText 把它格式化成 BEST RECORD 文本"
+	},
+	"flash_reference": {
+		"_purpose_zh": "2013 Flash 版（同游戏另一平台版本）的 Battlethon 公式，用于版本对照；实现采用移动版（反汇编）的累进公式。",
+		"_source": "raw/swf/scripts/§_-3A§/§_-3S§.as：§_-1U§=200、§_-aV§=0.2；returnReward() → [0]=CurrWinningStreak*200，[1]=1+round(CurrWinningStreak*0.2)；returnNextReward() 同式 (n+1)",
+		"_confidence": "high",
+		"formula": "gold = n*200；kurestal = 1 + round(n*0.2)（线性）",
+		"table": [
+			{
+				"streak": 1,
+				"gold": 200,
+				"kurestal": 1
+			},
+			{
+				"streak": 5,
+				"gold": 1000,
+				"kurestal": 2
+			},
+			{
+				"streak": 10,
+				"gold": 2000,
+				"kurestal": 3
+			},
+			{
+				"streak": 20,
+				"gold": 4000,
+				"kurestal": 5
+			},
+			{
+				"streak": 30,
+				"gold": 6000,
+				"kurestal": 7
+			}
+		],
+		"state_rules_zh": "§_-0a§（胜）：CurrentState=1、CurrWinningStreak+1、刷新本次最高 §_-MA§ 与历史最高 HighestStreakAllTime（存 d_BattlethonHighest 并提交 Kongregate）；§_-21§（负）：CurrentState=2(Lost) 并固化最高纪录；ResetBattlethon：状态 0、连胜清 0",
+		"_version_note_zh": "移动版把线性 200·n 改成了三角累进 100+100·Σi（面板文案 'the more you win, the more you get' 即此意），0.2 系数两侧一致；固移两版对同一 n 的奖励差距很大（n=10：Flash 2000 金 vs 移动版 5600 金）。"
+	}
+}

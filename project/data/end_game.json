@@ -1,0 +1,217 @@
+{
+  "_meta": {
+    "purpose": "终局（EndGame）——通关判定 + 结算评级（7 项统计 + 联赛时长项 → SSS/SS/S/A/B/C/D 七档，E 保留）。",
+    "version": "1.1",
+    "sources": [
+      "tmp/il2cpp/out/dump.cs `EndGameControl`（TDI 4098）：13 个统计 UILabel、`iStartingYear/iFinishYear/iFinishMonth`、7 个统计 int（0xB4..0xD0）、`EndGameControl.Rating {SSS=0, SS=1, S=2, A=3, B=4, C=5, D=6, E=7}`、`EndGameResultShown` 存档键。",
+      "libil2cpp.so `EndGameControl.CalculateRating` @0x56C748 逐条反汇编（本轮补完 3 项权重）：字段 0xB4/0xB8/0xBC 三个百分比 ×2000、0xC0/0xC4 独特角色比 ×1000、0xC8 名人堂（成就完成率 ×1000）、0xCC 资源（原样加）、0xD0 难度（原样加）、时长项 ×1500。常量：0x1046334=2000.0、0x104632C=1000.0、0x1046330=0.002、0x1045CCC=1500.0、0x103D624=100.0。",
+      "`GetPercentage` @0x56CAA8 = `(int)(value / full * 100)`（full=0 时原版未定义，本实现返回 0）。",
+      "`GetTerritoriesCount` @0x56BD38：full 随难度 {Normal:16, Hard:18, Insane:19}，其它 13；value = DungeonManager.GetCompletedDungeonCount() + TklEventsManager.GetIdleBuildingsCount(EventState=2)，再 `min(value, full)` 交给 GetPercentage。",
+      "`GetUpgradesCount` @0x56BE94：value = UpgradeFacilityManager.GetUpgradedFacilitiesCount() + UpgradeClassManager.GetUpgradeCount()，full = 0x29 = 41（16 设施 + 25 职业升级）。",
+      "`GetQuestRepCount` @0x56BF90：value = QuestRoyal.GetQuestRepForEndGameResult()，full = 0xC = 12。",
+      "`GetUniqueCharactersCount` @0x56C054：ava = {Normal:10, Hard:12, Insane:13}（跳表 0x1046500 → 0x56C0B4/0x56C0C8/0x56C0D0）；value = PlayerManager.GetUniqueCharactorCount()（0x69ab40）。",
+      "`GetHallOfFameCount` @0x56C174：UI 数字 = AchievementManager.GetAchievementPoint()（0x5cfbcc）；但计分项是 CalculateRating 里的 `GetAchievedAchievementsCount(gameSlot) / GetAchievements(isSortByTime=true).Count × 1000`。",
+      "`GetResources` @0x56C230：`min(500, (int)((GoldManager.Gold + 0x2A8(=680) * GoldManager.iKurestal) * 0.002))`（GoldManager 静态字段 0x0=_iGold、0x4=iKurestal）。",
+      "`GetDifficulty` @0x56C320：`PlayerInfoManager.get_Difficulty()`（0x69a034）→ 0/1/2 分别写 0/1000/2000 到 0xD0。",
+      "`CalculateRating` 里时长项（0x56C8C8-0x56C93C）：`months = (iFinishYear-iStartingYear)*12 + iFinishMonth - 0x24(36)`，负值 csel 到 0；`term = (int)(((months * -2) + 100) / 100 * 1500)`（fmul -2.0、fadd 100、fdiv 100、fmul 1500）。",
+      "`LeagueManager.ProceedNextLeague` @0x718C18：`playerRanking <= minRanking - 1` → 晋级；联赛层号 +1 后 `>= 4` 层 → 写 `LeagueComplete = 1` 且 iTotalLeaguePassed 写 `TotalLeaguePassed`。",
+      "`CalendarManager` 字段 `EndGame`(0xA8)、`isLeagueComplete`、`isEndGameResultShown`(0x179)、`isEndlessModeEnable`(0x178)。",
+      "stringliteral.json：`Final Rating: Normal/Hard/Insane Mode`、`ui_endgame_rating_rank_*`、`ui_endgame_rating_helmet_rank_*`、`Atlas/EndGameAtlas`、`EndGameResultShown`。",
+      "data/save_schema.json / PlayerPrefs.decoded.txt：`TotalLeaguePassed0/1`、`EndGameResultShown`、`LeagueComplete`、`LeagueRepeat`、`CurrentDate0 = \"1810/2/1/1/28/True\"`（年/月/周/日）。"
+    ],
+    "_confidence": {
+      "评级阈值表": "high（反汇编逐条解出，含 9999 封顶与 SSS 直达分支）",
+      "时长项": "high（基准 36 月 / 每月 -2% / ×1500，即满分 1500、每超 1 月 -30）",
+      "7 项统计项与字段映射": "high",
+      "7 项权重": "high：三项百分比 ×2000、独特角色 ×1000、名人堂（成就完成率）×1000、资源原样（上限 500）、难度原样（0/1000/2000）",
+      "各项满分基数": "high：领地 16/18/19(13)、升级 41、声望 12、独特角色 10/12/13（均随难度或固定常量）",
+      "触发条件": "medium：联赛全通 + LeagueComplete 存档键已确证；『120 天』『好感度』在 dump/反汇编里未见 → 未采纳",
+      "E 档": "high：枚举存在但 CalculateRating 分支未产出（<7000 落到 D）"
+    },
+    "_todo": [
+      "『名人堂』UI 数字（GetAchievementPoint 成就点数）与计分用的『成就完成率』不是同一个量：原版面板上两者并列显示，本实现计分只用后者",
+      "DifficultySetting 的枚举名只有 Normal/Hard/Insane 三串，第 4 个值（原版 else 分支：领地 full=13、难度项不加分）没有名字 → 未命名",
+      "EndGame 的『120 天』『好感度』判定未在 dump.cs/反汇编中出现，不写入规则",
+      "评级头盔动画使用 duration_label（2.5/2.3/…/1.0），重制版暂不做 tween，只记录数值"
+    ]
+  },
+
+  "trigger": {
+    "mode": "league_complete",
+    "strategy": "cfg",
+    "level": 0,
+    "requirements": [
+      {"key": "league_complete", "required": true, "description_zh": "国王联赛（第 4 层）打满且名次达标 —— LeagueManager 置 LeagueComplete=1"},
+      {"key": "total_league_passed", "required": true, "min": 1, "description_zh": "TotalLeaguePassed >= 1（联赛通关计数，存档键）"}
+    ],
+    "shown_once": {
+      "save_key": "EndGameResultShown",
+      "description_zh": "结算界面只展示一次；之后走无尽模式（isEndlessModeEnable）重打"
+    },
+    "post_end_game": {
+      "endless_mode": true,
+      "league_repeat_cap": 1,
+      "description_zh": "通关后可进入无尽模式：联赛层号到顶后停止晋级、LeagueRepeat+1 重打"
+    },
+    "_unverified": [
+      {"key": "days_limit", "value": null, "note": "『120 天』未在原版代码中出现，不采纳为通关条件"},
+      {"key": "affection", "value": null, "note": "『好感度』原版无对应字段（QuestReputation 是声望，不是好感度）"}
+    ]
+  },
+
+  "score": {
+    "formula": "score = Σ(7 项) + 时长项（各项按原版 fcvtzs 截断取整）",
+    "rating_cap": 9999,
+    "cap_threshold": 10000,
+    "rating_cap_note": "score >= 10000 时先写 9999 再判 SSS（反汇编 0x56C9B4：`str w8,[x20]`，x20 = &iRating）",
+    "max_theoretical": 12000,
+    "max_note": "2000×3 + 1000 + 1000 + 500 + 2000 + 1500 = 12000（Insane 难度、全满、36 月内）→ 因此 9999 封顶是必需的",
+    "duration_penalty": {
+      "baseline_months": 36,
+      "per_month": -2.0,
+      "scale": 1500.0,
+      "formula": "months = max(0, (finish_year - start_year) * 12 + finish_month - 36); term = (int)(((months * -2) + 100) / 100 * 1500)",
+      "equivalent": "36 月内 +1500；超过 36 月后每 1 月 -30（1500 的 2%）",
+      "_source": "0x56C8C8-0x56C93C：`w8 = (iFinishYear-iStartingYear)*12 + iFinishMonth - 0x24`，负值 csel 到 0；`s0 = months*-2`、`+100.0`、`/100.0`、`*[0x1045CCC]=1500.0`、`fcvtzs`"
+    },
+    "terms": [
+      {
+        "key": "territories",
+        "stat_key": "iTotalCapTerritoriesPerc",
+        "label_zh": "领地占领率",
+        "label_en": "TERRITORIES",
+        "formula": "GetPercentage(min(completed_dungeons + idle_buildings, full), full) / 100 * 2000",
+        "base_weight": 2000,
+        "weight_known": true,
+        "full": {"0": 16, "1": 18, "2": 19, "default": 13},
+        "value_source": "DungeonManager.GetCompletedDungeonCount() + TklEventsManager.GetIdleBuildingsCount(EventState=2)",
+        "_source": "GetTerritoriesCount @0x56BD38"
+      },
+      {
+        "key": "upgrades",
+        "stat_key": "iTotalUpgradedItemsPerc",
+        "label_zh": "设施升级率",
+        "label_en": "UPGRADES",
+        "formula": "GetPercentage(min(upgraded_facilities + upgraded_classes, 41), 41) / 100 * 2000",
+        "base_weight": 2000,
+        "weight_known": true,
+        "full": 41,
+        "full_note": "0x29 = 41 = 16 设施（4 线 × 4 级）+ 25 职业升级（5 线 × 5 级）",
+        "_source": "GetUpgradesCount @0x56BE94"
+      },
+      {
+        "key": "quest_rep",
+        "stat_key": "iTotalObtainedQuestRepPointPerc",
+        "label_zh": "任务声望点",
+        "label_en": "QUEST REP",
+        "formula": "GetPercentage(quest_rep_points, 12) / 100 * 2000",
+        "base_weight": 2000,
+        "weight_known": true,
+        "full": 12,
+        "_source": "GetQuestRepCount @0x56BF90（QuestRoyal.GetQuestRepForEndGameResult @0x5f4c70）"
+      },
+      {
+        "key": "unique_characters",
+        "stat_key": "iTotalUniChar",
+        "stat_key_full": "iTotalAvaUniChar",
+        "label_zh": "独特角色",
+        "label_en": "UNIQUE CHARACTERS",
+        "formula": "GetPercentage(uni, ava) 不用，原版直接 uni / ava * 1000",
+        "base_weight": 1000,
+        "weight_known": true,
+        "full": {"0": 10, "1": 12, "2": 13, "default": 10},
+        "value_source": "PlayerManager.GetUniqueCharactorCount()",
+        "_source": "CalculateRating 0x56C80C（fdiv）+ 0x56C860（fmul 1000.0）；ava 来自 GetUniqueCharactersCount @0x56C054"
+      },
+      {
+        "key": "hall_of_fame",
+        "stat_key": "iTotalHallOfFame",
+        "label_zh": "名人堂",
+        "label_en": "HALL OF FAME",
+        "formula": "achievedAchievements / achievementsCount * 1000（不用百分比取整）",
+        "base_weight": 1000,
+        "weight_known": true,
+        "value_source": "AchievementManager.GetAchievedAchievementsCount(gameSlot) @0x5ce5bc / AchievementManager.GetAchievements(isSortByTime=true).Count @0x5cd850",
+        "ui_note": "面板上的名人堂数字来自 GetAchievementPoint()（成就点，0x5cfbcc），与计分用的完成率不是同一个量",
+        "_source": "CalculateRating 0x56C810-0x56C90C"
+      },
+      {
+        "key": "resources",
+        "stat_key": "iTotalResources",
+        "label_zh": "资源",
+        "label_en": "RESOURCES",
+        "formula": "min(500, (int)((gold + 680 * kurestal) * 0.002))",
+        "base_weight": 1,
+        "weight_known": true,
+        "full": 500,
+        "value_source": "GoldManager.Gold + 680 × GoldManager.iKurestal",
+        "_source": "GetResources @0x56C230（0x2A8=680、[0x1046330]=0.002、上限 0x1F4=500），原样加到总分"
+      },
+      {
+        "key": "difficulty",
+        "stat_key": "iTotalDifficulty",
+        "label_zh": "难度加成",
+        "label_en": "DIFFICULTY",
+        "formula": "{Normal:0, Hard:1000, Insane:2000}[DifficultySetting]，原样加到总分",
+        "base_weight": 1,
+        "weight_known": true,
+        "value_source": "PlayerInfoManager.get_Difficulty()",
+        "_source": "GetDifficulty @0x56C320（0x3E8=1000、0x7D0=2000）"
+      }
+    ]
+  },
+
+  "ratings": [
+    {"rank": "SSS", "enum": 0, "min_score": 9900, "duration_label": 2.5,
+     "rank_sprite": "ui_endgame_rating_rank_sss", "helmet_sprite": "ui_endgame_rating_helmet_rank_sss"},
+    {"rank": "SS", "enum": 1, "min_score": 9600, "duration_label": 2.3,
+     "rank_sprite": "ui_endgame_rating_rank_ss", "helmet_sprite": "ui_endgame_rating_helmet_rank_ss"},
+    {"rank": "S", "enum": 2, "min_score": 9300, "duration_label": 2.1,
+     "rank_sprite": "ui_endgame_rating_rank_s", "helmet_sprite": "ui_endgame_rating_helmet_rank_s"},
+    {"rank": "A", "enum": 3, "min_score": 9000, "duration_label": 1.9,
+     "rank_sprite": "ui_endgame_rating_rank_a", "helmet_sprite": "ui_endgame_rating_helmet_rank_a"},
+    {"rank": "B", "enum": 4, "min_score": 8000, "duration_label": 1.7,
+     "rank_sprite": "ui_endgame_rating_rank_b", "helmet_sprite": "ui_endgame_rating_helmet_rank_b"},
+    {"rank": "C", "enum": 5, "min_score": 7000, "duration_label": 1.5,
+     "rank_sprite": "ui_endgame_rating_rank_c", "helmet_sprite": "ui_endgame_rating_helmet_rank_c"},
+    {"rank": "D", "enum": 6, "min_score": 0, "duration_label": 1.0,
+     "rank_sprite": "ui_endgame_rating_rank_d", "helmet_sprite": "ui_endgame_rating_helmet_rank_c"},
+    {"rank": "E", "enum": 7, "min_score": null, "duration_label": null,
+     "rank_sprite": "ui_endgame_rating_rank_e", "helmet_sprite": "ui_endgame_rating_helmet_rank_e-d",
+     "unused": true, "_note": "枚举存在，CalculateRating 未产出（<7000 落到 D）"}
+  ],
+  "ratings_note": "阈值是『>= min_score』降序匹配；E 档保留但当前公式不可达（high）。helmet sprite 名按 stringliteral 原文；D 档头盔复用 e-d 图",
+
+  "difficulty": {
+    "modes": ["Normal", "Hard", "Insane"],
+    "mode_index": {"Normal": 0, "Hard": 1, "Insane": 2},
+    "default_index": 0,
+    "value_map": {"0": 0, "1": 1000, "2": 2000},
+    "label_keys": {
+      "Normal": "Final Rating: Normal Mode",
+      "Hard": "Final Rating: Hard Mode",
+      "Insane": "Final Rating: Insane Mode"
+    },
+    "label_zh": {"Normal": "普通难度 · 最终评级", "Hard": "困难难度 · 最终评级", "Insane": "疯狂难度 · 最终评级"},
+    "_note": "PlayerInfoManager.get_Difficulty() 返回 DifficultySetting；0/1/2 对应 Normal/Hard/Insane（stringliteral 只有这三串），第 4 个值未命名"
+  },
+
+  "ui": {
+    "atlas": "res://assets/ui/EndGameAtlas.png",
+    "atlas_size": [512, 512],
+    "atlas_note": "EndGameAtlas 已导入；rank/helmet sprite rect 未从 APK 的 SpriteAtlas 导出（assets/SpriteAtlases/*.bytes 未解析），场景用九宫格面板 + 文字评级，rect 标 TODO",
+    "background_scene": "king_chamber",
+    "title_key": "Final Rating",
+    "labels": {
+      "rating": "RATING: ",
+      "league_duration": "联赛时长",
+      "territories": "领地",
+      "upgrades": "升级",
+      "quest": "任务声望",
+      "uni_char": "独特角色",
+      "hall_of_fame": "名人堂",
+      "resources": "资源",
+      "difficulty": "难度"
+    }
+  }
+}

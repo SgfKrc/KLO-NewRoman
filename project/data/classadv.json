@@ -1,0 +1,937 @@
+{
+ "_meta": {
+  "purpose": "职业进阶（ClassAdv）：进阶链（Kurestal 20/50、等级门槛 5）+ 5 条线的 5 级 A/B 技能树（价格 10/20/40/80/100）+ 存档格式。",
+  "version": "0.4",
+  "sources": [
+   "project/data/class_stats.json._audit —— ClassAdvHelper.InsertData() @0x4CCF48 的 47 次 UnitInfo.Init 调用还原（display_name/tier/unit_category/advClasses 权威值，confidence=high）",
+   "docs/il2cpp-spec.md §4 —— GetKurestalCost 反汇编：tier1→2=20、tier2→3=50、其余 0；GetLevelRequiredFor() 编译成常量 5",
+   "project/data/tiers.json —— 5 条线 upgrade_tree（SWF §_-EY§/Upgrade_Unit_*.as 的中文技能标题/描述，价格 §_-WE§.§_-7s§=[10,20,40,80,100,999999999]）",
+   "PlayerPrefs.decoded.txt —— UpgradeKnight/Warrior/Thief/Archer/Magician = '0/0/0/0/0'；UpgradeClassSave0 = 25 组 '{LINE}_SKILL_{n}_{A|B},False,...'",
+   "tmp/shots/orig/ingame_class_advance.png（Ruffle 实拍）—— 界面结构：5 职业页签 + 3×5 节点（−10 水晶）+ 右栏 6 级进阶链；display_chain 的 UI 文案来源",
+   "raw/swf/scripts/§_-EY§/§_-WE§.as —— §_-7s§ = new Array(10,20,40,80,100,999999999)，价格表逐字复核"
+  ],
+  "not_invented": [
+   "UpgradeXxx 五段的真实语义（0 只可能表示「未选」，A/B 编码未反汇编）→ 本实现用 0/1/2，标 todo",
+   "技能标题→属性字段的映射（tiers.json.effect_mapping 是 low 置信推断）→ 界面只显示原文描述，不显示百分比",
+   "进阶后四维是否重算（UpgradeTo 只改 Id/SortingId/Name，属性与等级保留）",
+   "进阶是否另花金币（GetKurestalCost 只给 Kurestal）",
+   "技能图标矢量（原版技能格是 SWF 矢量剪影，APK 图集与 SWF images 均未导出）→ 界面用 props_icon 通用符号占位 + 标题文字，标 todo",
+   "实拍只显示当前可买那一级的「−10」，其余 4 级价格被锁遮住 → 价格表仍取反编译 [10,20,40,80,100]，不据单张截图改动"
+  ]
+ },
+ "rules": {
+  "level_requirement": 5,
+  "kurestal_cost": {
+   "1": 20,
+   "2": 50
+  },
+  "kurestal_cost_note": "tier1→2=20、tier2→3=50，其余 0",
+  "skill_max_level": 5,
+  "skill_cost_by_level": [
+   10,
+   20,
+   40,
+   80,
+   100
+  ],
+  "skill_cost_note": "§_-WE§.§_-7s§=[10,20,40,80,100,999999999]；第 6 档为封顶",
+  "skill_choice": "每级 A/B 二选一（UserSelectionArray=[0,0,0,0,0]）",
+  "skill_currency": "gold（价格表疑似金币，confidence=medium）",
+  "advance_currency": "kurestal"
+ },
+ "lines": [
+  {
+   "key": "knight",
+   "name_zh": "骑士",
+   "name_en": "Knight",
+   "category_id": 0,
+   "save_key": "UpgradeKnight",
+   "save_class_name": "KNIGHT",
+   "building_zh": "守护者大厅",
+   "upgrade_id": 0,
+   "tree_shape": "T1 → T2 → T3 单线（UnitEnum 3 个，TrainingAvatar 也只有 T1/T2/T3）",
+   "roots": [
+    "knight"
+   ],
+   "nodes": {
+    "knight": {
+     "enum": "Knight",
+     "tier": 1,
+     "branch": "base",
+     "parent": null,
+     "advClasses": [
+      "royal_knight"
+     ]
+    },
+    "royal_knight": {
+     "enum": "Royal_Knight",
+     "tier": 2,
+     "branch": "base",
+     "parent": "knight",
+     "advClasses": [
+      "kurestal_knight"
+     ]
+    },
+    "kurestal_knight": {
+     "enum": "Kurestal_Knight",
+     "tier": 3,
+     "branch": "base",
+     "parent": "royal_knight",
+     "advClasses": []
+    }
+   }
+  },
+  {
+   "key": "warrior",
+   "name_zh": "勇士",
+   "name_en": "Warrior",
+   "category_id": 3,
+   "save_key": "UpgradeWarrior",
+   "save_class_name": "WARRIOR",
+   "building_zh": "勇气壁垒",
+   "upgrade_id": 1,
+   "tree_shape": "T1 → T2A/T2B → T3A/T3B（5 个 UnitEnum）",
+   "roots": [
+    "warrior"
+   ],
+   "nodes": {
+    "warrior": {
+     "enum": "Warrior",
+     "tier": 1,
+     "branch": "base",
+     "parent": null,
+     "advClasses": [
+      "lancer",
+      "gladiator"
+     ]
+    },
+    "lancer": {
+     "enum": "Lancer",
+     "tier": 2,
+     "branch": "a",
+     "parent": "warrior",
+     "advClasses": [
+      "spearman",
+      "berserker"
+     ]
+    },
+    "gladiator": {
+     "enum": "Gladiator",
+     "tier": 2,
+     "branch": "b",
+     "parent": "warrior",
+     "advClasses": [
+      "spearman",
+      "berserker"
+     ]
+    },
+    "spearman": {
+     "enum": "Spearman",
+     "tier": 3,
+     "branch": "a",
+     "parent": [
+      "lancer",
+      "gladiator"
+     ],
+     "advClasses": []
+    },
+    "berserker": {
+     "enum": "Berserker",
+     "tier": 3,
+     "branch": "b",
+     "parent": [
+      "lancer",
+      "gladiator"
+     ],
+     "advClasses": []
+    }
+   }
+  },
+  {
+   "key": "thief",
+   "name_zh": "盗贼",
+   "name_en": "Thief",
+   "category_id": 2,
+   "save_key": "UpgradeThief",
+   "save_class_name": "ROGUE",
+   "building_zh": "混沌之穴",
+   "upgrade_id": 4,
+   "tree_shape": "T2 → T3（只有 2 个 UnitEnum，SWF 也只有 TrainingAvatar_Thief_T2/T3）",
+   "roots": [
+    "thief"
+   ],
+   "nodes": {
+    "thief": {
+     "enum": "Thief",
+     "tier": 2,
+     "branch": "base",
+     "parent": null,
+     "advClasses": [
+      "assassin"
+     ],
+     "tier_note": "盗贼无 T1；起始阶为 T2"
+    },
+    "assassin": {
+     "enum": "Assassin",
+     "tier": 3,
+     "branch": "base",
+     "parent": "thief",
+     "advClasses": []
+    }
+   }
+  },
+  {
+   "key": "archer",
+   "name_zh": "弓箭手",
+   "name_en": "Archer",
+   "category_id": 1,
+   "save_key": "UpgradeArcher",
+   "save_class_name": "ARCHER",
+   "building_zh": "哨兵尖塔",
+   "upgrade_id": 3,
+   "tree_shape": "T1 → T2A/T2B → T3A/T3B（1-2-2）",
+   "roots": [
+    "archer"
+   ],
+   "nodes": {
+    "archer": {
+     "enum": "Archer",
+     "tier": 1,
+     "branch": "base",
+     "parent": null,
+     "advClasses": [
+      "hunter",
+      "ranger"
+     ]
+    },
+    "hunter": {
+     "enum": "Hunter",
+     "tier": 2,
+     "branch": "a",
+     "parent": "archer",
+     "advClasses": [
+      "sniper",
+      "sentinel"
+     ],
+     "tier_note": "A/B 顺序待确认"
+    },
+    "ranger": {
+     "enum": "Ranger",
+     "tier": 2,
+     "branch": "b",
+     "parent": "archer",
+     "advClasses": [
+      "sniper",
+      "sentinel"
+     ],
+     "tier_note": "A/B 顺序待确认"
+    },
+    "sniper": {
+     "enum": "Sniper",
+     "tier": 3,
+     "branch": "a",
+     "parent": [
+      "hunter",
+      "ranger"
+     ],
+     "advClasses": []
+    },
+    "sentinel": {
+     "enum": "Sentinel",
+     "tier": 3,
+     "branch": "b",
+     "parent": [
+      "hunter",
+      "ranger"
+     ],
+     "advClasses": []
+    }
+   }
+  },
+  {
+   "key": "magician",
+   "name_zh": "魔法师",
+   "name_en": "Magician",
+   "category_id": 4,
+   "save_key": "UpgradeMagician",
+   "save_class_name": "MAGICIAN",
+   "building_zh": "奥术密室",
+   "upgrade_id": 2,
+   "tree_shape": "T1 → T2A/T2B → T3A/T3B（5 个 UnitEnum）",
+   "roots": [
+    "magician"
+   ],
+   "nodes": {
+    "magician": {
+     "enum": "Magician",
+     "tier": 1,
+     "branch": "base",
+     "parent": null,
+     "advClasses": [
+      "wizard",
+      "cleric"
+     ]
+    },
+    "wizard": {
+     "enum": "Wizard",
+     "tier": 2,
+     "branch": "a",
+     "parent": "magician",
+     "advClasses": [
+      "kurestal_maiden",
+      "bishop"
+     ]
+    },
+    "cleric": {
+     "enum": "Cleric",
+     "tier": 2,
+     "branch": "b",
+     "parent": "magician",
+     "advClasses": [
+      "kurestal_maiden",
+      "bishop"
+     ]
+    },
+    "kurestal_maiden": {
+     "enum": "Kurestal_Maiden",
+     "tier": 3,
+     "branch": "a",
+     "parent": [
+      "wizard",
+      "cleric"
+     ],
+     "advClasses": []
+    },
+    "bishop": {
+     "enum": "Bishop",
+     "tier": 3,
+     "branch": "b",
+     "parent": [
+      "wizard",
+      "cleric"
+     ],
+     "advClasses": []
+    }
+   }
+  }
+ ],
+ "display_chain": {
+  "_purpose": "右栏整条进阶链：原版按职业页签给整条链（最多 6 级），节点 id 对齐 nodes/advClasses 权威链，UI 名取 Ruffle 实拍中文文案。只用于展示，不参与进阶判定。",
+  "_source": "tmp/shots/orig/ingame_class_advance.png 右栏（骑士/圣堂武士/圣骑士/十字军/英雄/冠军 + 「(付费)」）",
+  "_confidence": "A —— 实拍中文文案逐字；前三级 id 与 advClasses 权威链一致（t2_k_templar / t3_k_paladin 两个头像对上「圣堂武士/圣骑士」）",
+  "_todo": [
+   "第 4-6 级（十字军 ucrusader / 英雄 uhero / 冠军 champion）是按名字与 SmallAvatars 的 unique/premium 变体推断的展示节点，advClasses 里没有对应边（权威链一行未改）",
+   "实拍只在链下方印一行「(付费)」，没标出付费分界，故只存 paid_note，不分段",
+   "其余 4 条线没有原版实拍，右栏回退到 advClasses 单线推导（不编造实拍文案）"
+  ],
+  "lines": {
+   "knight": {
+    "paid_note": "(付费)",
+    "stages": [
+     {
+      "node": "knight",
+      "name_zh": "骑士"
+     },
+     {
+      "node": "royal_knight",
+      "name_zh": "圣堂武士"
+     },
+     {
+      "node": "kurestal_knight",
+      "name_zh": "圣骑士"
+     },
+     {
+      "node": "ucrusader",
+      "name_zh": "十字军"
+     },
+     {
+      "node": "uhero",
+      "name_zh": "英雄"
+     },
+     {
+      "node": "champion",
+      "name_zh": "冠军"
+     }
+    ]
+   }
+  }
+ },
+ "nodes": {
+  "knight": {
+   "id": "knight",
+   "enum": "Knight",
+   "tier": 1,
+   "category": 0,
+   "name_en": "Knight",
+   "name_zh": "骑士",
+   "advClasses": [
+    "royal_knight"
+   ],
+   "kind": "normal"
+  },
+  "royal_knight": {
+   "id": "royal_knight",
+   "enum": "Royal_Knight",
+   "tier": 2,
+   "category": 0,
+   "name_en": "Templar",
+   "name_zh": "皇家骑士",
+   "advClasses": [
+    "kurestal_knight"
+   ],
+   "kind": "normal"
+  },
+  "ucrusader": {
+   "id": "ucrusader",
+   "enum": "UCrusader",
+   "tier": 2,
+   "category": 0,
+   "name_en": "Crusader",
+   "name_zh": "TODO",
+   "advClasses": [
+    "uhero"
+   ],
+   "kind": "u"
+  },
+  "kurestal_knight": {
+   "id": "kurestal_knight",
+   "enum": "Kurestal_Knight",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Paladin",
+   "name_zh": "库雷斯塔骑士",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "uhero": {
+   "id": "uhero",
+   "enum": "UHero",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Hero",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "warrior": {
+   "id": "warrior",
+   "enum": "Warrior",
+   "tier": 1,
+   "category": 3,
+   "name_en": "Warrior",
+   "name_zh": "勇士",
+   "advClasses": [
+    "lancer",
+    "spearman"
+   ],
+   "kind": "normal"
+  },
+  "lancer": {
+   "id": "lancer",
+   "enum": "Lancer",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Lancer",
+   "name_zh": "枪骑兵",
+   "advClasses": [
+    "gladiator"
+   ],
+   "kind": "normal"
+  },
+  "ulancer": {
+   "id": "ulancer",
+   "enum": "ULancer",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Lancer",
+   "name_zh": "TODO",
+   "advClasses": [
+    "ugladiator"
+   ],
+   "kind": "u"
+  },
+  "spearman": {
+   "id": "spearman",
+   "enum": "Spearman",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Spearman",
+   "name_zh": "枪兵",
+   "advClasses": [
+    "berserker"
+   ],
+   "kind": "normal"
+  },
+  "uspearman": {
+   "id": "uspearman",
+   "enum": "USpearman",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Spearman",
+   "name_zh": "TODO",
+   "advClasses": [
+    "uberserker"
+   ],
+   "kind": "u"
+  },
+  "gladiator": {
+   "id": "gladiator",
+   "enum": "Gladiator",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Gladiator",
+   "name_zh": "角斗士",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "ugladiator": {
+   "id": "ugladiator",
+   "enum": "UGladiator",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Gladiator",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "berserker": {
+   "id": "berserker",
+   "enum": "Berserker",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Berserker",
+   "name_zh": "狂战士",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "uberserker": {
+   "id": "uberserker",
+   "enum": "UBerserker",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Berserker",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "magician": {
+   "id": "magician",
+   "enum": "Magician",
+   "tier": 1,
+   "category": 4,
+   "name_en": "Magician",
+   "name_zh": "魔法师",
+   "advClasses": [
+    "wizard",
+    "cleric"
+   ],
+   "kind": "normal"
+  },
+  "wizard": {
+   "id": "wizard",
+   "enum": "Wizard",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Wizard",
+   "name_zh": "巫师",
+   "advClasses": [
+    "kurestal_maiden"
+   ],
+   "kind": "normal"
+  },
+  "uenchantress": {
+   "id": "uenchantress",
+   "enum": "UEnchantress",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Enchantress",
+   "name_zh": "TODO",
+   "advClasses": [
+    "ukurestal_maiden"
+   ],
+   "kind": "u"
+  },
+  "cleric": {
+   "id": "cleric",
+   "enum": "Cleric",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Cleric",
+   "name_zh": "牧师",
+   "advClasses": [
+    "bishop"
+   ],
+   "kind": "normal"
+  },
+  "upriest": {
+   "id": "upriest",
+   "enum": "UPriest",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Priest",
+   "name_zh": "TODO",
+   "advClasses": [
+    "ubishop"
+   ],
+   "kind": "u"
+  },
+  "kurestal_maiden": {
+   "id": "kurestal_maiden",
+   "enum": "Kurestal_Maiden",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Sage",
+   "name_zh": "库雷斯塔少女",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "ukurestal_maiden": {
+   "id": "ukurestal_maiden",
+   "enum": "UKurestal_Maiden",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Kurestal Maiden",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "bishop": {
+   "id": "bishop",
+   "enum": "Bishop",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Bishop",
+   "name_zh": "主教",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "ubishop": {
+   "id": "ubishop",
+   "enum": "UBishop",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Bishop",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "archer": {
+   "id": "archer",
+   "enum": "Archer",
+   "tier": 1,
+   "category": 1,
+   "name_en": "Archer",
+   "name_zh": "弓箭手",
+   "advClasses": [
+    "ranger",
+    "hunter"
+   ],
+   "kind": "normal"
+  },
+  "ranger": {
+   "id": "ranger",
+   "enum": "Ranger",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Ranger",
+   "name_zh": "游侠",
+   "advClasses": [
+    "sniper"
+   ],
+   "kind": "normal"
+  },
+  "uranger": {
+   "id": "uranger",
+   "enum": "URanger",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Ranger",
+   "name_zh": "TODO",
+   "advClasses": [
+    "usniper"
+   ],
+   "kind": "u"
+  },
+  "hunter": {
+   "id": "hunter",
+   "enum": "Hunter",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Hunter",
+   "name_zh": "猎手",
+   "advClasses": [
+    "sentinel"
+   ],
+   "kind": "normal"
+  },
+  "uhunter": {
+   "id": "uhunter",
+   "enum": "UHunter",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Hunter",
+   "name_zh": "TODO",
+   "advClasses": [
+    "usentinel"
+   ],
+   "kind": "u"
+  },
+  "sniper": {
+   "id": "sniper",
+   "enum": "Sniper",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sniper",
+   "name_zh": "狙击手",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "usniper": {
+   "id": "usniper",
+   "enum": "USniper",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sniper",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "sentinel": {
+   "id": "sentinel",
+   "enum": "Sentinel",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sentinel",
+   "name_zh": "哨兵",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "usentinel": {
+   "id": "usentinel",
+   "enum": "USentinel",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sentinel",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "thief": {
+   "id": "thief",
+   "enum": "Thief",
+   "tier": 2,
+   "category": 2,
+   "name_en": "Rogue",
+   "name_zh": "盗贼",
+   "advClasses": [
+    "assassin"
+   ],
+   "kind": "normal"
+  },
+  "uthief": {
+   "id": "uthief",
+   "enum": "UThief",
+   "tier": 2,
+   "category": 2,
+   "name_en": "Thief",
+   "name_zh": "TODO",
+   "advClasses": [
+    "uassassin"
+   ],
+   "kind": "u"
+  },
+  "assassin": {
+   "id": "assassin",
+   "enum": "Assassin",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Assassin",
+   "name_zh": "刺客",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "uassassin": {
+   "id": "uassassin",
+   "enum": "UAssassin",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Assassin",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "u"
+  },
+  "battle_mage": {
+   "id": "battle_mage",
+   "enum": "BattleMage",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Battle Mage",
+   "name_zh": "战斗法师",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "champion": {
+   "id": "champion",
+   "enum": "Champion",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Champion",
+   "name_zh": "冠军",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "javelineer": {
+   "id": "javelineer",
+   "enum": "Javelineer",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Javelineer",
+   "name_zh": "标枪兵",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "phantom": {
+   "id": "phantom",
+   "enum": "Phantom",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Phantom",
+   "name_zh": "魅影",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "royal_guard": {
+   "id": "royal_guard",
+   "enum": "RoyalGuard",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Royal Guard",
+   "name_zh": "皇家卫队",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "abyss_knight": {
+   "id": "abyss_knight",
+   "enum": "AbyssKnight",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Obsidian Knight",
+   "name_zh": "深渊骑士",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "archmage": {
+   "id": "archmage",
+   "enum": "Archmage",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Archmage",
+   "name_zh": "大法师",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "dragoon": {
+   "id": "dragoon",
+   "enum": "Dragoon",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Dragoon",
+   "name_zh": "龙骑兵",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "nightshade": {
+   "id": "nightshade",
+   "enum": "Nightshade",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Nightshade",
+   "name_zh": "夜影",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "windwalker": {
+   "id": "windwalker",
+   "enum": "Windwalker",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Windwalker",
+   "name_zh": "踏风者",
+   "advClasses": [],
+   "kind": "legend"
+  },
+  "android_guy": {
+   "id": "android_guy",
+   "enum": "AndroidGuy",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Androknight",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "kind": "legend"
+  }
+ },
+ "save_format": {
+  "line_progress_key": "Upgrade{Knight|Warrior|Thief|Archer|Magician}",
+  "line_progress_format": "'0/0/0/0/0' 五段，本实现编码 0=未选/1=A/2=B（todo）",
+  "skill_table_key": "UpgradeClassSave0/1",
+  "skill_table_format": "'{LINE}_SKILL_{1-5}_{A|B},False,{LINE}_SKILL_{n}_{other},False,False|...'（25 组，5 线 × 5 级）",
+  "skill_table_note": "Thief 线在 UpgradeClassSave 里写作 ROGUE（另见 UpgradeThief 键）；三段布尔含义未反汇编（疑为 unlockedB/unlockedA/selected）",
+  "facility_key": "UpgradeFacilitySave0/1",
+  "classdb_key": "ClassDBSave0/1"
+ },
+ "sprites": {
+  "_meta": {
+   "atlas": "res://assets/ui/ClassAdvAtlas.png",
+   "size": [
+    512,
+    512
+   ],
+   "origin": "top-left"
+  },
+  "atlas": "res://assets/ui/ClassAdvAtlas.png",
+  "upgrade_btn": {
+   "unavailable": [
+    0,
+    99,
+    197,
+    206
+   ],
+   "available": [
+    0,
+    306,
+    197,
+    206
+   ],
+   "selected": [
+    198,
+    306,
+    197,
+    206
+   ]
+  },
+  "upgrade_box": {
+   "idle": [
+    1550,
+    366,
+    479,
+    10
+   ],
+   "selected": [
+    1550,
+    378,
+    479,
+    10
+   ],
+   "normal": [
+    1550,
+    390,
+    481,
+    10
+   ],
+   "_atlas": "res://assets/ui/GenericWindowAtlas.png"
+  },
+  "param_icons_atlas": "res://assets/ui/GenericWindowAtlas.png",
+  "class_icon_atlas": "res://assets/ui/GenericWindowAtlas.png"
+ }
+}

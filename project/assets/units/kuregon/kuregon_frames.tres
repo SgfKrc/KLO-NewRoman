@@ -1,0 +1,267 @@
+[gd_resource type="SpriteFrames" load_steps=48 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_000.png" id="1_0"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_001.png" id="1_1"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_002.png" id="1_2"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_003.png" id="1_3"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_004.png" id="1_4"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_005.png" id="1_5"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_006.png" id="1_6"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_007.png" id="1_7"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_008.png" id="1_8"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_009.png" id="1_9"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_010.png" id="1_10"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_011.png" id="1_11"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_012.png" id="1_12"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_013.png" id="1_13"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_014.png" id="1_14"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_015.png" id="1_15"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_016.png" id="1_16"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_017.png" id="1_17"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_018.png" id="1_18"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_019.png" id="1_19"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_020.png" id="1_20"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_021.png" id="1_21"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_022.png" id="1_22"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_023.png" id="1_23"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_024.png" id="1_24"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_025.png" id="1_25"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_026.png" id="1_26"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_027.png" id="1_27"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_028.png" id="1_28"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_029.png" id="1_29"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_030.png" id="1_30"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_031.png" id="1_31"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_032.png" id="1_32"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_033.png" id="1_33"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_034.png" id="1_34"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_035.png" id="1_35"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_036.png" id="1_36"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_037.png" id="1_37"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_038.png" id="1_38"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_039.png" id="1_39"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_040.png" id="1_40"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_041.png" id="1_41"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_042.png" id="1_42"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_043.png" id="1_43"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_044.png" id="1_44"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_045.png" id="1_45"]
+[ext_resource type="Texture2D" path="res://assets/units/kuregon/frames/Kuregon_046.png" id="1_46"]
+
+[resource]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_3")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_4")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_5")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_11")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_12")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_13")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_14")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_15")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_16")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_17")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_18")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_19")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_20")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_21")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_22")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_23")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_24")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_25")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_26")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_27")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_28")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_30")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_31")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_32")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_33")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_34")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_35")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_36")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_37")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_39")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_40")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_41")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_42")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_43")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_44")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_45")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_46")
+}
+],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_6")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_7")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_8")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_9")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_10")
+}
+],
+"loop": true,
+"name": &"attack",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_0")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_1")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_2")
+}
+],
+"loop": false,
+"name": &"die",
+"speed": 6.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_29")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_38")
+}
+],
+"loop": false,
+"name": &"effect",
+"speed": 8.0
+}]

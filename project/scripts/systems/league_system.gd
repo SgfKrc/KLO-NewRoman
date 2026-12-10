@@ -1,0 +1,386 @@
+class_name LeagueSystem
+extends RefCounted
+## 联赛系统 —— 纯逻辑层，不依赖场景与数据源，可单测。
+##
+## 数据来源：
+##   - data/league.json（四层：Village/City/Capital/King's League；数值取自同游戏 SWF 版
+##     §_-9e§.as 的构造参数与 leagueAward 数组，见该文件 _meta）
+##     · 每层首场间隔 `days_to_first_match`：village 14 / city 42 / capital 42 / king 42
+##       （SWF 构造 §_-W2§(3,14,2)/§_-DP§(5,42,2)/§_-GQ§(5,42,2)/§_-Y2§(7,42,1)）——B11 已消费
+##     · 首场之后每场间隔 = `constants.days_before_match` = 28（dump.cs LeagueManager.daysB4Match）
+##   - docs/il2cpp-spec.md：LeagueManager 静态常量 daysB4Match=28、playerRanking=1、prevLeagueId=0
+##   - data/save_schema.json：LeagueStatus{slot}{层} 三段「胜/负/?」、TotalLeaguePassed、LeagueRepeat
+##
+## 一季 = 一层联赛：打满 total_match 场 → 按最终名次拿 league_award 奖励 → 名次 <= min_ranking 则晋级。
+## 状态 Dictionary（对齐存档键，snake_case）：
+##   { league_id, league_index, current_match, total_match, win, loss, unknown,
+##     ranking_points, total_league_passed, complete_one_league, league_repeat,
+##     season_day, days_left, last_rank, finished }
+##
+## 未定项（材料未给出，不在代码里瞎补）：
+##   - 赛季总天数（league.json constants.season_days = null）
+##   - 每场联赛的 matchAward 金额（C# 侧运行时生成）；本实现用各层 bonus_for_win_*
+##   - rating 增减公式（Ranking.Rating 初始 1000）
+
+const DEFAULT_DAYS_BEFORE_MATCH := 28
+const REWARD_RANK_MIN := 1
+const REWARD_RANK_MAX := 4
+
+
+## 某层首场间隔：层内 `days_to_first_match`（14/42/42/42）；缺字段时退回 28。
+static func first_match_days(league_index: int, data: Dictionary) -> int:
+	var ids: Array = data.get("league_ids", [])
+	var idx: int = clampi(league_index, 0, maxi(0, ids.size() - 1))
+	var lid: String = String(ids[idx]) if not ids.is_empty() else ""
+	var league: Dictionary = (data.get("leagues", {}) as Dictionary).get(lid, {})
+	var raw = league.get("days_to_first_match", null)
+	if raw != null:
+		return maxi(0, int(raw))
+	return subsequent_days(data)
+
+
+## 首场之后每场间隔：constants.days_before_match（原版 daysB4Match=28）。
+static func subsequent_days(data: Dictionary) -> int:
+	var c = data.get("constants", {})
+	if c is Dictionary and (c as Dictionary).get("days_before_match", null) != null:
+		return maxi(0, int((c as Dictionary)["days_before_match"]))
+	return DEFAULT_DAYS_BEFORE_MATCH
+
+
+## 倒计时来源说明（UI 展示用，不参与计算）。
+static func interval_info(state: Dictionary, data: Dictionary) -> Dictionary:
+	var idx := int(state.get("league_index", 0))
+	return {
+		"first_match_days": first_match_days(idx, data),
+		"subsequent_days": subsequent_days(data),
+		"days_left": int(state.get("days_left", 0)),
+		"is_first_match": int(state.get("current_match", 0)) == 0,
+	}
+
+
+## 新赛季初始状态（data = league.json）
+static func new_season(league_index: int, data: Dictionary) -> Dictionary:
+	var ids: Array = data.get("league_ids", [])
+	var idx: int = clampi(league_index, 0, maxi(0, ids.size() - 1))
+	var lid: String = String(ids[idx]) if not ids.is_empty() else "village"
+	var league: Dictionary = (data.get("leagues", {}) as Dictionary).get(lid, {})
+	return {
+		"league_id": lid,
+		"league_index": idx,
+		"current_match": 0,
+		"total_match": int(league.get("total_match", 0)),
+		"win": 0,
+		"loss": 0,
+		"unknown": 0,
+		"ranking_points": 0,
+		"total_league_passed": 0,
+		"complete_one_league": false,
+		"league_repeat": 0,
+		"season_day": 0,
+		# B11：首场用层内 days_to_first_match（village 14 / 其余 42），不再统一 28
+		"days_left": first_match_days(idx, data),
+		"last_rank": 0,
+		"finished": false,
+		# 逐场结果（"win"/"loss"）：联赛记录三格（1ST/2ND/3RD BATTLE）逐格点亮用。
+		# 存档里没有这个键（save_schema 的 LeagueStatus 只有胜/负总数），局内新档写入。
+		"match_results": [],
+	}
+
+
+static func league_of(state: Dictionary, data: Dictionary) -> Dictionary:
+	return (data.get("leagues", {}) as Dictionary).get(String(state.get("league_id", "")), {})
+
+
+## 赛前准备：推进天数，归零剩余天数
+static func advance_day(state: Dictionary, data: Dictionary, days: int = 1) -> Dictionary:
+	var s: Dictionary = state.duplicate(true)
+	s["season_day"] = int(s.get("season_day", 0)) + maxi(0, days)
+	s["days_left"] = maxi(0, int(s.get("days_left", 0)) - maxi(0, days))
+	return s
+
+
+## 打一场联赛。won = 是否胜利；返回 {ok, state, reward:{gold,kurestal}, match_no}
+static func resolve_match(state: Dictionary, won: bool, data: Dictionary) -> Dictionary:
+	var s: Dictionary = state.duplicate(true)
+	if bool(s.get("finished", false)):
+		return {"ok": false, "state": s, "reason": "season_finished", "reward": {}}
+	var league: Dictionary = league_of(s, data)
+	var total: int = int(league.get("total_match", s.get("total_match", 0)))
+	if int(s.get("current_match", 0)) >= total:
+		return {"ok": false, "state": s, "reason": "no_match_left", "reward": {}}
+
+	s["current_match"] = int(s.get("current_match", 0)) + 1
+	var reward := {"gold": 0, "kurestal": 0}
+	if won:
+		s["win"] = int(s.get("win", 0)) + 1
+		reward["gold"] = int(league.get("bonus_for_win_gold", 0))
+		reward["kurestal"] = int(league.get("bonus_for_win_kurestal", 0))
+		s["ranking_points"] = int(s.get("ranking_points", 0)) + int(data.get("ranking", {}).get("win_points", 0))
+	else:
+		s["loss"] = int(s.get("loss", 0)) + 1
+		# 失败不扣奖励；rating 公式材料未给出 → 记 0 并留 TODO
+		s["ranking_points"] = int(s.get("ranking_points", 0))
+	# 逐场结果：联赛记录三格按「第几场」取用于界面，不覆盖存档既有总数。
+	# 旧档（没有 match_results）前序场次补 "unknown"，保证第 i 格 = 第 i 场（不猜具体胜负）。
+	var results: Array = s.get("match_results", [])
+	var fresh: Array = []
+	for v in results:
+		fresh.append(String(v))
+	while fresh.size() < int(s["current_match"]) - 1:
+		fresh.append("unknown")
+	fresh.append("win" if won else "loss")
+	s["match_results"] = fresh
+	# 首场之后的场次间隔 = daysB4Match 28（B11：首场已由 new_season 用 days_to_first_match 设置）
+	s["days_left"] = subsequent_days(data)
+	return {"ok": true, "state": s, "reward": reward, "match_no": int(s["current_match"])}
+
+
+static func is_season_complete(state: Dictionary, data: Dictionary) -> bool:
+	var league: Dictionary = league_of(state, data)
+	var total: int = int(league.get("total_match", state.get("total_match", 0)))
+	return total > 0 and int(state.get("current_match", 0)) >= total
+
+
+## 赛季结算：rank = 最终名次（1..4）。
+## 返回 {ok, state, reward:{gold,kurestal}, promoted, next_league_id, finished}
+static func finish_season(state: Dictionary, rank: int, data: Dictionary) -> Dictionary:
+	var s: Dictionary = state.duplicate(true)
+	if not is_season_complete(s, data):
+		return {"ok": false, "state": s, "reason": "season_not_complete", "reward": {}, "promoted": false}
+	var league: Dictionary = league_of(s, data)
+	var clamped: int = clampi(rank, REWARD_RANK_MIN, REWARD_RANK_MAX)
+	var award: Array = league.get("league_award", [])
+	var reward := {"gold": 0, "kurestal": 0}
+	if not award.is_empty():
+		var entry: Dictionary = award[clampi(clamped, 1, award.size()) - 1]
+		reward["gold"] = int(entry.get("gold", 0))
+		reward["kurestal"] = int(entry.get("kurestal", 0))
+
+	var min_rank: int = int(league.get("min_ranking", 0))
+	var promoted: bool = min_rank > 0 and clamped <= min_rank
+	s["last_rank"] = clamped
+	s["finished"] = true
+
+	var ids: Array = data.get("league_ids", [])
+	var idx: int = int(s.get("league_index", 0))
+	var next_idx: int = idx + 1
+	var next_id: String = ""
+	if promoted:
+		s["total_league_passed"] = int(s.get("total_league_passed", 0)) + 1
+		s["complete_one_league"] = true
+		if next_idx < ids.size():
+			next_id = String(ids[next_idx])
+			s["next_league_id"] = next_id
+		else:
+			# 已在 King's League 且通过 → 赛季封顶（存档 CompleteOneLeague / TotalLeaguePassed 递增，联赛重复计数 +1）
+			s["league_repeat"] = int(s.get("league_repeat", 0)) + 1
+			s["next_league_id"] = String(ids[idx]) if not ids.is_empty() else ""
+	else:
+		s["next_league_id"] = String(ids[idx]) if not ids.is_empty() else ""
+	return {"ok": true, "state": s, "reward": reward, "promoted": promoted,
+		"next_league_id": s["next_league_id"], "rank": clamped}
+
+
+## 进入下一季（晋级或重打）：返回新状态
+static func next_season(state: Dictionary, data: Dictionary) -> Dictionary:
+	var ids: Array = data.get("league_ids", [])
+	var idx: int = int(state.get("league_index", 0))
+	var next_id: String = String(state.get("next_league_id", ""))
+	if next_id.is_empty() and not ids.is_empty():
+		next_id = String(ids[idx])
+	var next_idx: int = ids.find(next_id)
+	if next_idx < 0:
+		next_idx = idx
+	var fresh: Dictionary = new_season(next_idx, data)
+	fresh["total_league_passed"] = int(state.get("total_league_passed", 0))
+	fresh["complete_one_league"] = bool(state.get("complete_one_league", false))
+	fresh["league_repeat"] = int(state.get("league_repeat", 0))
+	return fresh
+
+
+## 对齐 save_schema 的 LeagueStatus 三段字符串「胜/负/?」
+static func status_string(state: Dictionary) -> String:
+	return "%d/%d/%d" % [int(state.get("win", 0)), int(state.get("loss", 0)), int(state.get("unknown", 0))]
+
+
+static func parse_status_string(text: String) -> Dictionary:
+	var parts: PackedStringArray = text.split("/")
+	var out := {"win": 0, "loss": 0, "unknown": 0}
+	if parts.size() > 0:
+		out["win"] = int(parts[0])
+	if parts.size() > 1:
+		out["loss"] = int(parts[1])
+	if parts.size() > 2:
+		out["unknown"] = int(parts[2])
+	return out
+
+
+## 联赛显示名（含下一层），供 UI 用
+static func league_names(state: Dictionary, data: Dictionary) -> Dictionary:
+	var league: Dictionary = league_of(state, data)
+	var ids: Array = data.get("league_ids", [])
+	var idx: int = int(state.get("league_index", 0))
+	var next_name := ""
+	if idx + 1 < ids.size():
+		next_name = String((data.get("leagues", {}) as Dictionary).get(ids[idx + 1], {}).get("display_name", ""))
+	return {
+		"name": String(league.get("display_name", "")),
+		"name_zh": String(league.get("display_name_zh", "")),
+		"next_name": next_name,
+	}
+
+
+# ══════════════════════════════════════════════════════════════
+# 联赛排名（LeagueRanking）—— 对阵页 / 结算页 / 排名表共用的派生数据
+#
+# 数据来源（写在 data/league.json 里，代码不硬编码名字与轮次）：
+#   · 顶层 ranking.start_rating / win_rating / loss_rating —— 原版实拍逐值：
+#     胜 1000→1100（+100）、负 1000→950（−50），初值 1000（§_-A7§.GRating）
+#   · leagues[id].standings —— 本层 4 名参赛者（玩家 + 3 名对手）与对手互战剧本
+#
+# 玩家评分不进存档：由存档里的 win/loss 按公式派生 —— 对阵卡、结算页、排名表同源一份数据。
+# ══════════════════════════════════════════════════════════════
+
+static func ranking_config(data: Dictionary) -> Dictionary:
+	var r = data.get("ranking", {})
+	return r if r is Dictionary else {}
+
+
+static func standings_config(state: Dictionary, data: Dictionary) -> Dictionary:
+	var s = league_of(state, data).get("standings", {})
+	return s if s is Dictionary else {}
+
+
+## 评分 = 初值 + 胜×win_rating − 负×loss_rating（实拍：1000 / 1100 / 950）
+static func rating_for(win: int, loss: int, data: Dictionary) -> int:
+	var cfg := ranking_config(data)
+	return (int(cfg.get("start_rating", 1000))
+		+ win * int(cfg.get("win_rating", 100))
+		- loss * int(cfg.get("loss_rating", 50)))
+
+
+static func player_rating(state: Dictionary, data: Dictionary) -> int:
+	return rating_for(int(state.get("win", 0)), int(state.get("loss", 0)), data)
+
+
+## 单场评分变化：胜 +win_rating、负 −loss_rating（实拍 +100 / −50）
+static func match_delta(won: bool, data: Dictionary) -> int:
+	var cfg := ranking_config(data)
+	return int(cfg.get("win_rating", 100)) if won else -int(cfg.get("loss_rating", 50))
+
+
+## 对手在打过 rounds 轮之后的胜负。
+## result_by_round[i] 语义："W"=该轮胜 / "L"=该轮负 / "-"=该轮与本玩家对战（对手战绩取玩家该场结果的反面）。
+## 玩家的逐场结果读 match_results；旧档没有逐场记录时该轮只能不计（"unknown"）。
+static func rival_record(state: Dictionary, rival: Dictionary, rounds: int) -> Dictionary:
+	var win := 0
+	var loss := 0
+	var arr: Array = rival.get("result_by_round", [])
+	for i in mini(rounds, arr.size()):
+		var rec := String(arr[i]).to_upper()
+		if rec == "W":
+			win += 1
+		elif rec == "L":
+			loss += 1
+		elif rec == "-":
+			match player_match_mark(state, i):
+				"win":
+					loss += 1
+				"loss":
+					win += 1
+	return {"win": win, "loss": loss}
+
+
+## 玩家第 index 场（0 起）的结果："win" / "loss" / "unknown"（旧档）/ ""（还没打）。
+static func player_match_mark(state: Dictionary, index: int) -> String:
+	if index >= int(state.get("current_match", 0)):
+		return ""
+	var results: Array = state.get("match_results", [])
+	if index < results.size():
+		var v := String(results[index])
+		return v if v in ["win", "loss"] else "unknown"
+	return "unknown"
+
+
+## 排名表 4 行：玩家 + 本层 standings.rivals（3 名对手）。
+## 行 = {rank, name, is_player, win, loss, rating, rounds}；按评分降序、同分玩家优先、再按名字。
+static func standings(state: Dictionary, data: Dictionary) -> Array:
+	var rounds := int(state.get("current_match", 0))
+	var cfg := standings_config(state, data)
+	var rows: Array = []
+	rows.append({
+		"name": "",
+		"is_player": true,
+		"win": int(state.get("win", 0)),
+		"loss": int(state.get("loss", 0)),
+		"rating": player_rating(state, data),
+		"rounds": rounds,
+	})
+	for rv in cfg.get("rivals", []):
+		if not (rv is Dictionary):
+			continue
+		var rec := rival_record(state, rv, rounds)
+		rows.append({
+			"name": String(rv.get("name", "")),
+			"is_player": false,
+			"win": int(rec["win"]),
+			"loss": int(rec["loss"]),
+			"rating": rating_for(int(rec["win"]), int(rec["loss"]), data),
+			"rounds": rounds,
+		})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["rating"]) != int(b["rating"]):
+			return int(a["rating"]) > int(b["rating"])
+		if bool(a["is_player"]) != bool(b["is_player"]):
+			return bool(a["is_player"])
+		return String(a["name"]) < String(b["name"]))
+	for i in rows.size():
+		(rows[i] as Dictionary)["rank"] = i + 1
+	return rows
+
+
+## 玩家名次（1..4）；0 = 还没打过（对阵卡用占位，见 rank_display）。
+static func player_rank(state: Dictionary, data: Dictionary) -> int:
+	if int(state.get("current_match", 0)) <= 0:
+		return 0
+	for row: Dictionary in standings(state, data):
+		if bool(row["is_player"]):
+			return int(row["rank"])
+	return 0
+
+
+## 某名对手的名次（1..4）。不在 standings 名单里的将军（第 4 场及之后的追加对手）→ 0。
+static func rival_rank(state: Dictionary, data: Dictionary, rival_name: String) -> int:
+	if int(state.get("current_match", 0)) <= 0:
+		return 0
+	for row: Dictionary in standings(state, data):
+		if not bool(row["is_player"]) and String(row["name"]) == rival_name:
+			return int(row["rank"])
+	return 0
+
+
+## 对阵卡上显示的名次：未开打（0 场）用原版占位 —— 玩家 99（榜外）、对手 0（未定）。
+static func rank_display(state: Dictionary, data: Dictionary, rival_name: String) -> int:
+	var cfg := standings_config(state, data)
+	if int(state.get("current_match", 0)) <= 0:
+		if rival_name == "":
+			return int(cfg.get("player_start_rank", 99))
+		return int(cfg.get("rival_start_rank", 0))
+	if rival_name == "":
+		return player_rank(state, data)
+	return rival_rank(state, data, rival_name)
+
+
+## 联赛记录逐格状态（原版 1/2/3 三格，按层 total_match 取格数）。
+## mark："win" / "loss" / "unknown"（旧档没有逐场记录）/ ""（还没打）
+static func record_cells(state: Dictionary, data: Dictionary) -> Array:
+	var total := int(league_of(state, data).get("total_match", state.get("total_match", 0)))
+	var played := int(state.get("current_match", 0))
+	var results: Array = state.get("match_results", [])
+	var cells: Array = []
+	for i in total:
+		var mark := ""
+		if i < played:
+			mark = String(results[i]) if i < results.size() else "unknown"
+		cells.append({"index": i, "no": i + 1, "mark": mark})
+	return cells

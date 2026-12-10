@@ -1,0 +1,632 @@
+[gd_resource type="SpriteFrames" load_steps=121 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_000.png" id="1_0"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_001.png" id="1_1"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_002.png" id="1_2"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_003.png" id="1_3"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_004.png" id="1_4"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_005.png" id="1_5"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_006.png" id="1_6"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_007.png" id="1_7"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_008.png" id="1_8"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_009.png" id="1_9"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_010.png" id="1_10"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_011.png" id="1_11"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_012.png" id="1_12"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_013.png" id="1_13"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_014.png" id="1_14"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_015.png" id="1_15"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_016.png" id="1_16"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_017.png" id="1_17"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_018.png" id="1_18"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_019.png" id="1_19"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_020.png" id="1_20"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_021.png" id="1_21"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_022.png" id="1_22"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_023.png" id="1_23"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_024.png" id="1_24"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_025.png" id="1_25"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_026.png" id="1_26"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_027.png" id="1_27"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_028.png" id="1_28"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_029.png" id="1_29"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_030.png" id="1_30"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_031.png" id="1_31"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_032.png" id="1_32"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_033.png" id="1_33"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_034.png" id="1_34"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_035.png" id="1_35"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_036.png" id="1_36"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_037.png" id="1_37"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_038.png" id="1_38"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_039.png" id="1_39"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_040.png" id="1_40"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_041.png" id="1_41"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_042.png" id="1_42"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_043.png" id="1_43"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_044.png" id="1_44"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_045.png" id="1_45"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_046.png" id="1_46"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_047.png" id="1_47"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_048.png" id="1_48"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_049.png" id="1_49"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_050.png" id="1_50"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_051.png" id="1_51"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_052.png" id="1_52"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_053.png" id="1_53"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_054.png" id="1_54"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_055.png" id="1_55"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_056.png" id="1_56"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_057.png" id="1_57"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_058.png" id="1_58"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_059.png" id="1_59"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_060.png" id="1_60"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_061.png" id="1_61"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_062.png" id="1_62"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_063.png" id="1_63"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_064.png" id="1_64"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_065.png" id="1_65"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_066.png" id="1_66"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_067.png" id="1_67"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_068.png" id="1_68"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_069.png" id="1_69"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_070.png" id="1_70"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_071.png" id="1_71"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_072.png" id="1_72"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_073.png" id="1_73"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_074.png" id="1_74"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_075.png" id="1_75"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_076.png" id="1_76"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_077.png" id="1_77"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_078.png" id="1_78"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_079.png" id="1_79"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_080.png" id="1_80"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_081.png" id="1_81"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_082.png" id="1_82"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_083.png" id="1_83"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_084.png" id="1_84"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_085.png" id="1_85"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_086.png" id="1_86"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_087.png" id="1_87"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_088.png" id="1_88"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_089.png" id="1_89"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_090.png" id="1_90"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_091.png" id="1_91"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_092.png" id="1_92"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_093.png" id="1_93"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_094.png" id="1_94"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_095.png" id="1_95"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_096.png" id="1_96"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_097.png" id="1_97"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_098.png" id="1_98"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_099.png" id="1_99"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_100.png" id="1_100"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_101.png" id="1_101"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_102.png" id="1_102"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_103.png" id="1_103"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_104.png" id="1_104"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_105.png" id="1_105"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_106.png" id="1_106"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_107.png" id="1_107"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_108.png" id="1_108"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_109.png" id="1_109"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_110.png" id="1_110"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_111.png" id="1_111"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_112.png" id="1_112"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_113.png" id="1_113"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_114.png" id="1_114"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_115.png" id="1_115"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_116.png" id="1_116"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_117.png" id="1_117"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_118.png" id="1_118"]
+[ext_resource type="Texture2D" path="res://assets/units/firstgoldknight/frames/FirstGoldKnight_119.png" id="1_119"]
+
+[resource]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_12")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_13")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_14")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_15")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_16")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_17")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_18")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_19")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_20")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_21")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_22")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_23")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_24")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_25")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_26")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_27")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_28")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_29")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_30")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_31")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_32")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_33")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_34")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_35")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_36")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_37")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_38")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_39")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_40")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_41")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_42")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_43")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_44")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_45")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_46")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_47")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_48")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_49")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_50")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_51")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_52")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_53")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_54")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_55")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_56")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_57")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_58")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_59")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_60")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_61")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_62")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_63")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_66")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_67")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_68")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_69")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_70")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_71")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_72")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_73")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_74")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_75")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_78")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_80")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_81")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_82")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_83")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_88")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_89")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_94")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_95")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_100")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_101")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_106")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_107")
+}
+],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_0")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_1")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_2")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_3")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_5")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_6")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_7")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_8")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_112")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_113")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_114")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_115")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_116")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_117")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_118")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_119")
+}
+],
+"loop": true,
+"name": &"attack",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_4")
+}
+],
+"loop": false,
+"name": &"die",
+"speed": 6.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_9")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_10")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_11")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_64")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_65")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_76")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_77")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_79")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_84")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_85")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_86")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_87")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_90")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_91")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_92")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_93")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_96")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_97")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_98")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_99")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_102")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_103")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_104")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_105")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_108")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_109")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_110")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_111")
+}
+],
+"loop": false,
+"name": &"effect",
+"speed": 8.0
+}]

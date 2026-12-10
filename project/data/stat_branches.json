@@ -1,0 +1,1318 @@
+{
+ "_meta": {
+  "purpose": "战斗属性公式（docs/stat-formula.md）的机器可读版：base 由四维线性派生，按 UnitEnum 分支。",
+  "formula": "base = sum(coef * stat) + const；最终值 = base * _Bonus（玩家进阶）或难度缩放（敌人）",
+  "source": "docs/stat-formula-branches.tsv（ARM64 反汇编符号执行）",
+  "confidence": "31/32 分支完整；RoyalGuard/Kuregon 部分项缺（空表达式）",
+  "notes": "空表达式 = 该分支未解出该项（不是 0）；crit_dmg 默认 1.5"
+ },
+ "branches": {
+  "0x756dd4": {
+   "units": [
+    "knight",
+    "blackknight"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 22.0,
+     "sta": 4.4
+    },
+    "p_atk": {
+     "str": 2.0
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {
+     "int": 0.2
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 132.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "const": 40.0,
+     "agi": 1.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x756e50": {
+   "units": [
+    "royal_knight",
+    "ucrusader",
+    "drakeblue",
+    "blacktemplar"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 23.0,
+     "sta": 4.6
+    },
+    "p_atk": {
+     "str": 2.0
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {
+     "int": 0.5
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 132.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "const": 40.0,
+     "agi": 1.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x756ec4": {
+   "units": [
+    "kurestal_knight",
+    "uhero",
+    "king",
+    "firstgoldknight",
+    "secondgoldknight",
+    "thirdgoldknight",
+    "fourthgoldknight",
+    "fifthgoldknight"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 23.0,
+     "sta": 4.6
+    },
+    "p_atk": {
+     "str": 2.2
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {
+     "int": 0.5
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 186.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "const": 40.0,
+     "agi": 1.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x756f44": {
+   "units": [
+    "warrior",
+    "banditwarrior",
+    "blackwarrior"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 4.0
+    },
+    "p_atk": {
+     "str": 2.2
+    },
+    "p_def": {
+     "agi": 0.8
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 147.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x756f7c": {
+   "units": [
+    "lancer",
+    "ulancer"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 21.0,
+     "sta": 4.2
+    },
+    "p_atk": {
+     "str": 2.2
+    },
+    "p_def": {
+     "agi": 0.84
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 147.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x756ff4": {
+   "units": [
+    "gladiator",
+    "ugladiator"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 22.0,
+     "sta": 4.4
+    },
+    "p_atk": {
+     "str": 2.3
+    },
+    "p_def": {
+     "agi": 0.88
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 195.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757078": {
+   "units": [
+    "spearman",
+    "uspearman"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 4.0
+    },
+    "p_atk": {
+     "str": 2.2
+    },
+    "p_def": {
+     "agi": 0.8
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 147.0
+    },
+    "knockback_power": {
+     "const": 189.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 20.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x7570b8": {
+   "units": [
+    "berserker",
+    "uberserker"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 4.0
+    },
+    "p_atk": {
+     "str": 2.4
+    },
+    "p_def": {
+     "agi": 0.8
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 201.0
+    },
+    "knockback_power": {
+     "const": 198.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 30.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757128": {
+   "units": [
+    "thief",
+    "uthief"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 4.0
+    },
+    "p_atk": {
+     "str": 2.4
+    },
+    "p_def": {
+     "agi": 0.6
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 150.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.25
+    },
+    "crit_rate": {
+     "const": 25.0,
+     "agi": 0.02
+    },
+    "crit_dmg": {
+     "const": 1.7
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x7571a8": {
+   "units": [
+    "assassin",
+    "uassassin"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 22.0,
+     "sta": 4.4
+    },
+    "p_atk": {
+     "str": 2.8
+    },
+    "p_def": {
+     "agi": 0.6
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 153.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.25
+    },
+    "crit_rate": {
+     "const": 40.0,
+     "agi": 0.02
+    },
+    "crit_dmg": {
+     "const": 1.8
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x75723c": {
+   "units": [
+    "archer",
+    "blackarcher",
+    "banditarcher"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 1.0,
+     "agi": 1.0
+    },
+    "p_def": {
+     "agi": 0.4
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 390.0
+    },
+    "move_speed": {
+     "const": 162.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 90.0
+    }
+   }
+  },
+  "0x757270": {
+   "units": [
+    "hunter",
+    "uhunter"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.8,
+     "agi": 1.2
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 385.0
+    },
+    "move_speed": {
+     "const": 150.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 72.0
+    }
+   }
+  },
+  "0x7572b0": {
+   "units": [
+    "ranger",
+    "uranger"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.88,
+     "agi": 1.32
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 470.4
+    },
+    "move_speed": {
+     "const": 150.0
+    },
+    "knockback_power": {
+     "const": 99.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 30.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 90.0
+    }
+   }
+  },
+  "0x7572fc": {
+   "units": [
+    "sniper",
+    "usniper"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.96,
+     "agi": 1.44
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 560.0
+    },
+    "move_speed": {
+     "const": 150.0
+    },
+    "knockback_power": {
+     "const": 108.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 40.0
+    },
+    "crit_dmg": {
+     "const": 1.8
+    },
+    "atk_speed": {
+     "const": 90.0
+    }
+   }
+  },
+  "0x75737c": {
+   "units": [
+    "sentinel",
+    "usentinel"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.88,
+     "agi": 1.32
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 388.0
+    },
+    "move_speed": {
+     "const": 150.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 63.0
+    }
+   }
+  },
+  "0x757400": {
+   "units": [
+    "magician",
+    "banditmage",
+    "blackmage"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.5
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {
+     "int": 2.2
+    },
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 300.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {
+     "const": 0.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  },
+  "0x757474": {
+   "units": [
+    "wizard",
+    "uenchantress",
+    "drakered"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.5
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {
+     "int": 2.3
+    },
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 330.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {
+     "const": 0.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  },
+  "0x7574e8": {
+   "units": [
+    "cleric",
+    "upriest"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.5
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 420.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  },
+  "0x75755c": {
+   "units": [
+    "kurestal_maiden",
+    "ukurestal_maiden"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 24.0,
+     "sta": 3.6
+    },
+    "p_atk": {
+     "str": 0.5
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {
+     "int": 2.0
+    },
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 483.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  },
+  "0x7575e4": {
+   "units": [
+    "bishop",
+    "ubishop"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.5
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {
+     "int": 1.2
+    },
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 420.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  },
+  "0x757668": {
+   "units": [
+    "battlemage"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 4.0
+    },
+    "p_atk": {
+     "str": 0.5,
+     "int": 1.8
+    },
+    "p_def": {
+     "agi": 0.8
+    },
+    "m_atk": {
+     "int": 1.8
+    },
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x7576e4": {
+   "units": [
+    "champion"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 22.0,
+     "sta": 4.4
+    },
+    "p_atk": {
+     "str": 2.2
+    },
+    "p_def": {},
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 190.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757740": {
+   "units": [
+    "javelineer"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.8,
+     "agi": 1.2
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 380.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 30.0
+    },
+    "crit_dmg": {
+     "const": 1.7
+    },
+    "atk_speed": {
+     "const": 54.0
+    }
+   }
+  },
+  "0x7577bc": {
+   "units": [
+    "phantom"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 22.0,
+     "sta": 4.4
+    },
+    "p_atk": {
+     "str": 2.8
+    },
+    "p_def": {
+     "agi": 0.6
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 150.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.25
+    },
+    "crit_rate": {
+     "const": 40.0,
+     "agi": 0.02
+    },
+    "crit_dmg": {
+     "const": 1.8
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757858": {
+   "units": [
+    "royalguard"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 26.0
+    },
+    "p_atk": {},
+    "p_def": {
+     "agi": 1.5
+    },
+    "m_atk": {},
+    "m_def": {
+     "const": 0.0
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "const": 40.0,
+     "agi": 1.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x7578cc": {
+   "units": [
+    "abyssknight"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 22.0,
+     "sta": 4.4
+    },
+    "p_atk": {
+     "str": 2.0
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {},
+    "m_def": {
+     "int": 0.26
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 132.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "const": 40.0,
+     "agi": 1.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757958": {
+   "units": [
+    "archmage"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 0.5
+    },
+    "p_def": {
+     "agi": 0.5
+    },
+    "m_atk": {
+     "int": 2.6
+    },
+    "m_def": {
+     "int": 0.6
+    },
+    "range": {
+     "const": 300.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {
+     "const": 0.0
+    },
+    "crit_rate": {
+     "const": 20.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  },
+  "0x7579cc": {
+   "units": [
+    "dragoon"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 26.0,
+     "sta": 5.2
+    },
+    "p_atk": {
+     "str": 2.6
+    },
+    "p_def": {
+     "agi": 0.96
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 147.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.5
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757a4c": {
+   "units": [
+    "nightshade"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 4.0
+    },
+    "p_atk": {
+     "str": 2.4
+    },
+    "p_def": {
+     "agi": 0.6
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 162.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "agi": 0.25
+    },
+    "crit_rate": {
+     "const": 25.0,
+     "agi": 0.02
+    },
+    "crit_dmg": {
+     "const": 1.75
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757ae0": {
+   "units": [
+    "windwalker"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 3.0
+    },
+    "p_atk": {
+     "str": 1.0,
+     "agi": 1.0
+    },
+    "p_def": {
+     "agi": 0.4
+    },
+    "m_atk": {},
+    "m_def": {},
+    "range": {
+     "const": 390.0
+    },
+    "move_speed": {
+     "const": 156.0
+    },
+    "knockback_power": {
+     "const": 90.0
+    },
+    "knockback_reduction": {},
+    "crit_rate": {
+     "const": 25.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 79.2
+    }
+   }
+  },
+  "0x757b48": {
+   "units": [
+    "androidguy"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 24.0,
+     "sta": 4.8
+    },
+    "p_atk": {
+     "str": 2.6
+    },
+    "p_def": {
+     "agi": 0.625
+    },
+    "m_atk": {},
+    "m_def": {
+     "int": 0.625
+    },
+    "range": {
+     "const": 0.0
+    },
+    "move_speed": {
+     "const": 138.0
+    },
+    "knockback_power": {
+     "const": 180.0
+    },
+    "knockback_reduction": {
+     "const": 40.0,
+     "agi": 1.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {}
+   }
+  },
+  "0x757bd4": {
+   "units": [
+    "kuregon"
+   ],
+   "exprs": {
+    "max_hp": {
+     "const": 20.0,
+     "sta": 5.0
+    },
+    "p_atk": {
+     "str": 2.0
+    },
+    "p_def": {},
+    "m_atk": {
+     "int": 2.0
+    },
+    "m_def": {
+     "int": 1.0
+    },
+    "range": {
+     "const": 1000.0
+    },
+    "move_speed": {
+     "const": 0.0
+    },
+    "knockback_power": {
+     "const": 300.0
+    },
+    "knockback_reduction": {
+     "const": 1000.0
+    },
+    "crit_rate": {
+     "const": 10.0
+    },
+    "crit_dmg": {
+     "const": 1.5
+    },
+    "atk_speed": {
+     "const": 110.0
+    }
+   }
+  }
+ }
+}

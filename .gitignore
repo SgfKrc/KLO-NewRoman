@@ -1,0 +1,19 @@
+# ===== 大体积原始素材与中间产物（不纳入版本管理） =====
+raw/
+tmp/
+
+# DLC 生成管线产物（模型/切片/日志/缓存/输出）
+dlc/_sliced/
+dlc/cache/
+dlc/logs/
+dlc/loras/
+dlc/output/
+dlc/train/
+
+# Godot 导入缓存与用户数据
+project/.godot/
+*.import.user
+
+# 系统与编辑器噪声
+Thumbs.db
+.DS_Store

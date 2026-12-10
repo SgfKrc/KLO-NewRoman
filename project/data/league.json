@@ -1,0 +1,513 @@
+{
+ "_meta": {
+  "purpose": "KLO 联赛：4 层晋级（Village→City→Capital→King's League）、场次、名次奖励、将军名单",
+  "sources": [
+   "raw/swf/scripts/§_-DR§/§_-9e§.as：四层构造 §_-W2§(乡村,3,14,2)/§_-DP§(城市,5,42,2)/§_-GQ§(Capital,5,42,2)/§_-Y2§(国王,7,42,1) 与 leagueAward 数组",
+   "raw/swf/scripts/§_-DR§/§_-0c§.as：父类 super(…, totalMatch, daysTo1stMatch, minRanking, leagueLocation)",
+   "raw/swf/scripts/§_-DR§/§_-W2§.as 等：bonusForWinGold/Crystal 与 general 列表",
+   "tmp/il2cpp/out/dump.cs：LeagueManager 静态常量 daysB4Match=28、playerRanking=1、prevLeagueId=0",
+   "project/data/save_schema.json：League*/TotalLeaguePassed/CompleteOneLeague 键与 LeagueStatus 三段格式"
+  ],
+  "confidence_levels": {
+   "high": "反汇编/AS3 直读",
+   "medium": "跨来源一致",
+   "todo": "材料未给出"
+  },
+  "_confidence": "medium",
+  "_confidence_note": "数值取自同游戏的 SWF(Flash) 版；C# 版 leagueAward[,] 在 LeagueManager.Initialization() 运行时生成，dump.cs 不展开，因此层级数值与 C# 侧可能存在版本差异。",
+  "_todo": [
+   "C# 版 leagueAward/matchAward 的运行时生成值（需 Frida dump 或 IDA 读常量池）",
+   "赛季总天数（简报称 30 天/季，材料未证实；CurrentDate 第 5 段样本为 28/14）",
+   "LeagueStatus 三段「胜/负/?」第三段语义",
+   "rankingPointBase、enemyRankingPoints 的取值"
+  ]
+ },
+ "league_ids": [
+  "village",
+  "city",
+  "capital",
+  "king"
+ ],
+ "advance_rule": {
+  "min_ranking_field_zh": "名次 <= min_ranking 则晋级（§_-0c§.canProceedToNextOrNot）",
+  "king_is_final": true,
+  "reward_rank_range": [
+   1,
+   4
+  ],
+  "note_zh": "每层 league_award 恰好 4 档（§_-0c§.returnReward 把名次夹到 1..4）；Pass=true 表示通过该名次晋级"
+ },
+ "constants": {
+  "days_before_match": 28,
+  "days_before_match_source": "dump.cs LeagueManager.daysB4Match（.cctor 常量）",
+  "player_start_ranking": 1,
+  "start_league_id": 0,
+  "start_league_source": "dump.cs LeagueManager.prevLeagueId=0 / playerRanking=1",
+  "season_days": null,
+  "season_days_note": "TODO：无材料；save_schema date.family 的 CurrentDate 第 5 段样本 28/14"
+ },
+ "leagues": {
+  "village": {
+   "id": "village",
+   "display_name": "Village League",
+   "display_name_zh": "乡村",
+   "league_id": 0,
+   "total_match": 3,
+   "days_to_first_match": 14,
+   "min_ranking": 2,
+   "bonus_for_win_gold": 250,
+   "bonus_for_win_kurestal": 0,
+   "league_award": [
+    {
+     "gold": 2000,
+     "kurestal": 30,
+     "pass": true,
+     "rank": 1
+    },
+    {
+     "gold": 1500,
+     "kurestal": 20,
+     "pass": true,
+     "rank": 2
+    },
+    {
+     "gold": 1000,
+     "kurestal": 15,
+     "pass": false,
+     "rank": 3
+    },
+    {
+     "gold": 500,
+     "kurestal": 10,
+     "pass": false,
+     "rank": 4
+    }
+   ],
+   "generals": [
+    {
+     "name": "Osmon",
+     "strength": 2
+    },
+    {
+     "name": "Mack",
+     "strength": 2
+    },
+    {
+     "name": "Charles",
+     "strength": 2
+    }
+   ],
+   "next_league": "city",
+   "standings": {
+    "_purpose": "本层参赛 4 人（玩家 + 3 名对手）的排名表与对阵卡名次。名字与 generals 前 3 名同序，玩家不在名单里（由存档胜负派生）。",
+    "_source": "原版实拍 tmp/shots/orig/ingame_league_ranking.png（第 1 场后 4 行：排位/名字/胜利数/失败数/评分 = 1 你 1/0/1100、2 CHARLES 1/0/1100、3 MACK 0/1/950、4 OSMON 0/1/950）与 ingame_league_match2.png（第 2 场对阵卡：你 排位 1 / 评分 1100，MACK 排位 3 / 评分 950）。",
+    "_confidence": "medium：第 1 轮（玩家胜 OSMON、CHARLES 胜 MACK）为实拍直读；第 2、3 轮两名对手互战的结果材料未给出，按演示需要补齐并在本段注明。",
+    "player_start_rank": 99,
+    "rival_start_rank": 0,
+    "rounds_note_zh": "result_by_round[i] = 第 i+1 轮：W 该轮胜 / L 该轮负 / - 该轮与本玩家对战（对手战绩取玩家该场结果的反面）或轮空",
+    "rivals": [
+     {
+      "name": "Osmon",
+      "result_by_round": [
+       "-",
+       "W",
+       "W"
+      ]
+     },
+     {
+      "name": "Mack",
+      "result_by_round": [
+       "L",
+       "-",
+       "L"
+      ]
+     },
+     {
+      "name": "Charles",
+      "result_by_round": [
+       "W",
+       "L",
+       "-"
+      ]
+     }
+    ]
+   },
+   "_source": "raw/swf/scripts/§_-DR§/§_-9e§.as: 乡村 award 数组 + §_-W2§ 构造 (3,14,2), bonus 250/0",
+   "_confidence": "medium",
+   "_todo": [
+    "将军第三个构造参数（2/3/4/5）的确切语义：疑为将军队伍强度档位"
+   ]
+  },
+  "city": {
+   "id": "city",
+   "display_name": "City League",
+   "display_name_zh": "城市",
+   "league_id": 1,
+   "total_match": 5,
+   "days_to_first_match": 42,
+   "min_ranking": 2,
+   "bonus_for_win_gold": 300,
+   "bonus_for_win_kurestal": 0,
+   "league_award": [
+    {
+     "gold": 3000,
+     "kurestal": 50,
+     "pass": true,
+     "rank": 1
+    },
+    {
+     "gold": 2000,
+     "kurestal": 40,
+     "pass": true,
+     "rank": 2
+    },
+    {
+     "gold": 1500,
+     "kurestal": 30,
+     "pass": false,
+     "rank": 3
+    },
+    {
+     "gold": 800,
+     "kurestal": 20,
+     "pass": false,
+     "rank": 4
+    }
+   ],
+   "generals": [
+    {
+     "name": "William",
+     "strength": 3
+    },
+    {
+     "name": "Drake",
+     "strength": 3
+    },
+    {
+     "name": "Corbiel",
+     "strength": 3
+    },
+    {
+     "name": "Athalos",
+     "strength": 4
+    },
+    {
+     "name": "Norbert",
+     "strength": 4
+    }
+   ],
+   "next_league": "capital",
+   "standings": {
+    "_purpose": "本层参赛 4 人（玩家 + 3 名对手）的排名表与对阵卡名次；名字取 generals 前 3 名，第 4、5 场的将军是不入榜的追加对手。",
+    "_source": "结构照乡村层实拍（tmp/shots/orig/ingame_league_ranking.png）。城市层原版排名表未截到。",
+    "_confidence": "low：4 行名单与逐轮胜负均为演示值（材料未给出），只保证与 generals 顺序、每轮两人互战/一人轮空的赛程自洽。",
+    "player_start_rank": 99,
+    "rival_start_rank": 0,
+    "rounds_note_zh": "result_by_round[i] = 第 i+1 轮：W 该轮胜 / L 该轮负 / - 该轮与本玩家对战（对手战绩取玩家该场结果的反面）或轮空",
+    "rivals": [
+     {
+      "name": "William",
+      "result_by_round": [
+       "-",
+       "L",
+       "W",
+       "W",
+       "-"
+      ]
+     },
+     {
+      "name": "Drake",
+      "result_by_round": [
+       "L",
+       "-",
+       "L",
+       "L",
+       "L"
+      ]
+     },
+     {
+      "name": "Corbiel",
+      "result_by_round": [
+       "W",
+       "W",
+       "-",
+       "-",
+       "W"
+      ]
+     }
+    ]
+   },
+   "_source": "raw/swf/scripts/§_-DR§/§_-9e§.as: 城市 award + §_-DP§(5,42,2), bonus 300/0",
+   "_confidence": "medium",
+   "_todo": []
+  },
+  "capital": {
+   "id": "capital",
+   "display_name": "Capital League",
+   "display_name_zh": "首都",
+   "league_id": 2,
+   "total_match": 5,
+   "days_to_first_match": 42,
+   "min_ranking": 2,
+   "bonus_for_win_gold": 500,
+   "bonus_for_win_kurestal": 0,
+   "league_award": [
+    {
+     "gold": 5000,
+     "kurestal": 80,
+     "pass": true,
+     "rank": 1
+    },
+    {
+     "gold": 3000,
+     "kurestal": 60,
+     "pass": true,
+     "rank": 2
+    },
+    {
+     "gold": 2000,
+     "kurestal": 40,
+     "pass": false,
+     "rank": 3
+    },
+    {
+     "gold": 1000,
+     "kurestal": 20,
+     "pass": false,
+     "rank": 4
+    }
+   ],
+   "generals": [
+    {
+     "name": "Lancelot",
+     "strength": 5
+    },
+    {
+     "name": "Orkenspock",
+     "strength": 5
+    },
+    {
+     "name": "Rouget",
+     "strength": 5
+    },
+    {
+     "name": "Tafford",
+     "strength": 5
+    },
+    {
+     "name": "Lottum",
+     "strength": 5
+    }
+   ],
+   "next_league": "king",
+   "standings": {
+    "_purpose": "本层参赛 4 人（玩家 + 3 名对手）的排名表与对阵卡名次；名字取 generals 前 3 名，第 4、5 场的将军是不入榜的追加对手。",
+    "_source": "结构照乡村层实拍（tmp/shots/orig/ingame_league_ranking.png）。首都层原版排名表未截到。",
+    "_confidence": "low：4 行名单与逐轮胜负均为演示值（材料未给出），只保证与 generals 顺序、每轮两人互战/一人轮空的赛程自洽。",
+    "player_start_rank": 99,
+    "rival_start_rank": 0,
+    "rounds_note_zh": "result_by_round[i] = 第 i+1 轮：W 该轮胜 / L 该轮负 / - 该轮与本玩家对战（对手战绩取玩家该场结果的反面）或轮空",
+    "rivals": [
+     {
+      "name": "Lancelot",
+      "result_by_round": [
+       "-",
+       "W",
+       "L",
+       "W",
+       "-"
+      ]
+     },
+     {
+      "name": "Orkenspock",
+      "result_by_round": [
+       "L",
+       "-",
+       "W",
+       "L",
+       "L"
+      ]
+     },
+     {
+      "name": "Rouget",
+      "result_by_round": [
+       "W",
+       "L",
+       "-",
+       "-",
+       "W"
+      ]
+     }
+    ]
+   },
+   "_source": "raw/swf/scripts/§_-DR§/§_-9e§.as: 首都 award + §_-GQ§(5,42,2), bonus 500/0",
+   "_confidence": "medium",
+   "_todo": []
+  },
+  "king": {
+   "id": "king",
+   "display_name": "King's League",
+   "display_name_zh": "国王",
+   "league_id": 3,
+   "total_match": 7,
+   "days_to_first_match": 42,
+   "min_ranking": 1,
+   "bonus_for_win_gold": 600,
+   "bonus_for_win_kurestal": 2,
+   "league_award": [
+    {
+     "gold": 8000,
+     "kurestal": 100,
+     "pass": true,
+     "rank": 1
+    },
+    {
+     "gold": 6000,
+     "kurestal": 80,
+     "pass": false,
+     "rank": 2
+    },
+    {
+     "gold": 4000,
+     "kurestal": 60,
+     "pass": false,
+     "rank": 3
+    },
+    {
+     "gold": 3000,
+     "kurestal": 50,
+     "pass": false,
+     "rank": 4
+    }
+   ],
+   "generals": [
+    {
+     "name": "Hadrian",
+     "strength": 5
+    },
+    {
+     "name": "Cyon",
+     "strength": 5
+    },
+    {
+     "name": "Theomestor",
+     "strength": 5
+    },
+    {
+     "name": "Nicholas",
+     "strength": 5
+    },
+    {
+     "name": "Ocke",
+     "strength": 5
+    },
+    {
+     "name": "Hawkin",
+     "strength": 5
+    },
+    {
+     "name": "Barthol",
+     "strength": 5
+    }
+   ],
+   "next_league": null,
+   "standings": {
+    "_purpose": "本层参赛 4 人（玩家 + 3 名对手）的排名表与对阵卡名次；名字取 generals 前 3 名，第 4~7 场的将军是不入榜的追加对手。",
+    "_source": "结构照乡村层实拍（tmp/shots/orig/ingame_league_ranking.png）。国王层原版排名表未截到。",
+    "_confidence": "low：4 行名单与逐轮胜负均为演示值（材料未给出），只保证与 generals 顺序、每轮两人互战/一人轮空的赛程自洽。",
+    "player_start_rank": 99,
+    "rival_start_rank": 0,
+    "rounds_note_zh": "result_by_round[i] = 第 i+1 轮：W 该轮胜 / L 该轮负 / - 该轮与本玩家对战（对手战绩取玩家该场结果的反面）或轮空",
+    "rivals": [
+     {
+      "name": "Hadrian",
+      "result_by_round": [
+       "-",
+       "W",
+       "L",
+       "W",
+       "-",
+       "W",
+       "-"
+      ]
+     },
+     {
+      "name": "Cyon",
+      "result_by_round": [
+       "L",
+       "-",
+       "W",
+       "L",
+       "L",
+       "-",
+       "W"
+      ]
+     },
+     {
+      "name": "Theomestor",
+      "result_by_round": [
+       "W",
+       "L",
+       "-",
+       "-",
+       "W",
+       "L",
+       "L"
+      ]
+     }
+    ]
+   },
+   "_source": "raw/swf/scripts/§_-DR§/§_-9e§.as: 国王 award + §_-Y2§(7,42,1), bonus 600/2",
+   "_confidence": "medium",
+   "_todo": []
+  }
+ },
+ "ranking": {
+  "fields_zh": {
+   "player": "阵营/玩家 id（Ranking.Player）",
+   "name": "将军名（Ranking.Name）",
+   "win": "胜场",
+   "loss": "负场",
+   "rating": "积分（Ranking.Rating）"
+  },
+  "source": "dump.cs Ranking 类字段；LeagueManager.playerRankingPoints / rankingList[,]",
+  "_confidence": "high",
+  "start_rating": 1000,
+  "win_rating": 100,
+  "loss_rating": 50,
+  "rating_formula_zh": "评分 = start_rating + 胜×win_rating − 负×loss_rating",
+  "_rating_source": "原版实拍 tmp/shots/orig/ingame_league_result.png 与 ingame_league_ranking.png 逐值直读：玩家胜一场 1000→1100（+100）；对手负一场 1000→950（−50）。Ranking.Rating 初值 1000（§_-A7§.GRating 默认）。",
+  "_todo": [
+   "门将初始 Rating=1000（§_-A7§.GRating 默认）之外的积分增减公式",
+   "对手互战（非玩家参与的两名对手）每轮胜负在原版运行时生成，本文件第 2 轮及以后为演示补齐（见各层 standings._confidence）"
+  ]
+ },
+ "tp_cap_by_layer": {
+  "base_full_tp": 15,
+  "increment_per_layer": [
+   1,
+   1,
+   2,
+   3
+  ],
+  "cumulative_bonus": [
+   1,
+   2,
+   4,
+   7
+  ],
+  "cap_after_layer": [
+   16,
+   17,
+   19,
+   22
+  ],
+  "note": "TP 上限按联赛层累加（GoldManager..ctor 的 iTPIncrement=[1,1,2,3]，GetMaxTP @0x5B1A98 按 LeagueManager.league 层数求和）；这里是基础 15 且未买训练设施时的值；TRAINING_1/TRAINING_2 再各 +3/+6（累加）。",
+  "source": [
+   "libil2cpp.so GoldManager..ctor @0x5B0610 (iBasedFullTP=15) / InitializeArray blob @0x2EFDE6 (iTPIncrement=[1,1,2,3])",
+   "libil2cpp.so GoldManager.GetMaxTP @0x5B1A98"
+  ],
+  "godot": "DayLoopSystem.TP_INC_PER_LEAGUE / league_tp_bonus() / full_tp_max()",
+  "_confidence": "high"
+ }
+}

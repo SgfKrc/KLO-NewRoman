@@ -1,0 +1,494 @@
+{
+ "_meta": {
+  "purpose": "围城/领地事件表：14 个领地的敌方配置、难度、所需天数、攻城费与奖励",
+  "sources": [
+   "project/data/locations.json：14 领地 enemy[3]=敌方数量、enemy[1]=阵型、enemy[2]=敌方总战力、difficulty、required_days、base_price",
+   "project/data/locations.json：siege_cost_formula = Σ(tier*10 + level^2*100) + price_table[type]",
+   "tmp/il2cpp/out/dump.cs：SiegeDataPrototype(difficulty/siegeCost/timeRequired/reward/battleUnitsData/siegeTitle/isSieged)、SiegeManager(siegeInterval, normal/enemy 列表, TklEvent[])、TklEventData(eventName/state/siegeDuration/enemySiegeAverageStats/defendBuildingCount)",
+   "tmp/il2cpp/out/dump.cs：Reward(gold/kurestal/trainingPoint)、TklEvent.EventState(UNAVAILABLE/AVAILABLE/IDLE/SIEGE/SIEGED)、SiegeManager.Type(DefaultSiege/EnemySiege)",
+   "project/data/save_schema.json：TKLEventsManagerSave 13 领地状态串（领地英文名,STATE,int,int,int;）"
+  ],
+  "confidence_levels": {
+   "high": "反汇编/数据文件直读",
+   "medium": "跨来源一致",
+   "todo": "材料未给出"
+  },
+  "_confidence": "medium",
+  "_todo": [
+   "siege_reward（gold/kurestal/trainingPoint）原版由 Reward 对象给出，材料未导出具体数值",
+   "siegeInterval（围城间隔天数）为运行时字段，未见常量",
+   "enemy 数组三个 int 的精确语义（locations.json 标 low）",
+   "siege_aux_arrays 的两个数组(500/1000/2000/5000 与 0/5/10/20)语义未确认"
+  ]
+ },
+ "types": {
+  "village": {
+   "siege_type_id": 0,
+   "base_price": 100,
+   "display_name_zh": "乡镇"
+  },
+  "town": {
+   "siege_type_id": 1,
+   "base_price": 300,
+   "display_name_zh": "城镇"
+  },
+  "city": {
+   "siege_type_id": 2,
+   "base_price": 600,
+   "display_name_zh": "城市"
+  },
+  "capital": {
+   "siege_type_id": 3,
+   "base_price": 1500,
+   "display_name_zh": "城堡"
+  }
+ },
+ "cost_formula": {
+  "formula": "siege_cost = Σ_over_units(tier*10 + level^2*100) + price_table[siege_type]",
+  "price_table": [
+   100,
+   300,
+   600,
+   1500
+  ],
+  "per_unit": "tier*10 + level*level*100",
+  "example_zh": "1 个 T2 Lv3 单位打乡镇 = (2*10 + 9*100) + 100 = 1020",
+  "_source": "locations.json siege_cost_formula（SWF §_-6R§.siegeCost 反编译）",
+  "_confidence": "high",
+  "_todo": [
+   "费用支付货币（Gold 还是 Kurestal）材料未确认"
+  ]
+ },
+ "event_states": [
+  "UNAVAILABLE",
+  "AVAILABLE",
+  "IDLE",
+  "SIEGE",
+  "SIEGED"
+ ],
+ "siege_manager_types": [
+  "DefaultSiege",
+  "EnemySiege"
+ ],
+ "reward_fields": [
+  "gold",
+  "kurestal",
+  "training_point"
+ ],
+ "enemy_state_fields": [
+  "event_name",
+  "state",
+  "siege_duration",
+  "enemy_siege_average_stats",
+  "defend_building_count"
+ ],
+ "siege_points": {
+  "village_01": {
+   "id": "village_01",
+   "name": "Hilltown 乡",
+   "name_clean": "Hilltown Hamlet",
+   "siege_type": "village",
+   "siege_type_id": 0,
+   "index_in_type": 0,
+   "difficulty": 1,
+   "required_days": 3,
+   "base_price": 100,
+   "enemy": {
+    "unit_count": 3,
+    "formation": 2,
+    "total_stats": 25,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:227-232 _VillageObj01",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "village_02": {
+   "id": "village_02",
+   "name": "Luogh 村",
+   "name_clean": "Luogh Village",
+   "siege_type": "village",
+   "siege_type_id": 0,
+   "index_in_type": 1,
+   "difficulty": 2,
+   "required_days": 3,
+   "base_price": 100,
+   "enemy": {
+    "unit_count": 3,
+    "formation": 3,
+    "total_stats": 30,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:233-238 _VillageObj02",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "village_03": {
+   "id": "village_03",
+   "name": "Jainesmire",
+   "name_clean": "Jainesmire",
+   "siege_type": "village",
+   "siege_type_id": 0,
+   "index_in_type": 2,
+   "difficulty": 3,
+   "required_days": 3,
+   "base_price": 100,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 4,
+    "total_stats": 40,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:239-244 _VillageObj03",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "village_04": {
+   "id": "village_04",
+   "name": "Tevmont",
+   "name_clean": "Tevmont",
+   "siege_type": "village",
+   "siege_type_id": 0,
+   "index_in_type": 3,
+   "difficulty": 3,
+   "required_days": 3,
+   "base_price": 100,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 4,
+    "total_stats": 45,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:245-250 _VillageObj04",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "village_05": {
+   "id": "village_05",
+   "name": "Kettsford 村",
+   "name_clean": "Kettsford Village",
+   "siege_type": "village",
+   "siege_type_id": 0,
+   "index_in_type": 4,
+   "difficulty": 4,
+   "required_days": 3,
+   "base_price": 100,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 1,
+    "total_stats": 59,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:251-257 _VillageObj05",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "village_06": {
+   "id": "village_06",
+   "name": "Bartarium",
+   "name_clean": "Bartarium",
+   "siege_type": "village",
+   "siege_type_id": 0,
+   "index_in_type": 5,
+   "difficulty": 4,
+   "required_days": 3,
+   "base_price": 100,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 0,
+    "total_stats": 70,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:258-264 _VillageObj06",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "town_01": {
+   "id": "town_01",
+   "name": "Hollorim",
+   "name_clean": "Hollorim",
+   "siege_type": "town",
+   "siege_type_id": 1,
+   "index_in_type": 0,
+   "difficulty": 3,
+   "required_days": 3,
+   "base_price": 300,
+   "enemy": {
+    "unit_count": 4,
+    "formation": 4,
+    "total_stats": 40,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:296-301 _TownObj01",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "town_02": {
+   "id": "town_02",
+   "name": "Drogus",
+   "name_clean": "Drogus",
+   "siege_type": "town",
+   "siege_type_id": 1,
+   "index_in_type": 1,
+   "difficulty": 4,
+   "required_days": 3,
+   "base_price": 300,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 3,
+    "total_stats": 59,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:302-307 _TownObj02",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "town_03": {
+   "id": "town_03",
+   "name": "Gladery",
+   "name_clean": "Gladery",
+   "siege_type": "town",
+   "siege_type_id": 1,
+   "index_in_type": 2,
+   "difficulty": 5,
+   "required_days": 3,
+   "base_price": 300,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 4,
+    "total_stats": 90,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:272-278 _TownObj03",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "town_04": {
+   "id": "town_04",
+   "name": "Cheviot",
+   "name_clean": "Cheviot",
+   "siege_type": "town",
+   "siege_type_id": 1,
+   "index_in_type": 3,
+   "difficulty": 5,
+   "required_days": 3,
+   "base_price": 300,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 0,
+    "total_stats": 110,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:279-285 _TownObj04",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "city_01": {
+   "id": "city_01",
+   "name": "Lundene",
+   "name_clean": "Lundene",
+   "siege_type": "city",
+   "siege_type_id": 2,
+   "index_in_type": 0,
+   "difficulty": 5,
+   "required_days": 5,
+   "base_price": 600,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 4,
+    "total_stats": 100,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:314-320 _CityObj01",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "city_02": {
+   "id": "city_02",
+   "name": "Jemsworth",
+   "name_clean": "Jemsworth",
+   "siege_type": "city",
+   "siege_type_id": 2,
+   "index_in_type": 1,
+   "difficulty": 5,
+   "required_days": 5,
+   "base_price": 600,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 5,
+    "total_stats": 125,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:321-327 _CityObj02",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "city_03": {
+   "id": "city_03",
+   "name": "Aldor",
+   "name_clean": "Aldor",
+   "siege_type": "city",
+   "siege_type_id": 2,
+   "index_in_type": 2,
+   "difficulty": 5,
+   "required_days": 5,
+   "base_price": 600,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 2,
+    "total_stats": 130,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:328-333 _CityObj03",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  },
+  "capital_01": {
+   "id": "capital_01",
+   "name": "Caldemount",
+   "name_clean": "Caldemount",
+   "siege_type": "capital",
+   "siege_type_id": 3,
+   "index_in_type": 0,
+   "difficulty": 5,
+   "required_days": 6,
+   "base_price": 1500,
+   "enemy": {
+    "unit_count": 5,
+    "formation": 1,
+    "total_stats": 150,
+    "battle_type": 2,
+    "battle_type_label": "围城"
+   },
+   "default_state": "UNAVAILABLE",
+   "reward": null,
+   "_source": "§_-6R§.as:336-341 §_-Wm§",
+   "_confidence": "high（静态字段）/ medium（enemy 语义）",
+   "_todo": [
+    "reward（gold/kurestal/training_point）",
+    "unlock_condition",
+    "yield（领地月度产出）"
+   ]
+  }
+ },
+ "gate": {
+  "_purpose": "围城开工门槛（本轮去掉了自造的 total_stats*0.8 启发式）",
+  "state_gate": {
+   "source": "TklEvent.EventState（dump.cs TklEventData.state）",
+   "rule": "只有 state == AVAILABLE 能开始围城。UNAVAILABLE=未开放 / IDLE=本月无事件 / SIEGE=围攻中 / SIEGED=已占领",
+   "confidence": "high（枚举与状态机来自 dump.cs；save_schema TKLEventsManagerSave 的『领地英文名,STATE,int,int,int;』是同一状态串）"
+  },
+  "stats_gate": null,
+  "stats_gate_note": "原版没有『玩家战力 ≥ 敌方×k』的解锁门槛：TklEventData.enemySiegeAverageStats 与 SiegeDataPrototype.difficulty 是战斗强度/展示值。旧实现的 total_stats*0.8 是自造启发式，已删除；required_stats 现在显式返回 null",
+  "cost_gate": {
+   "source": "SiegeDataPrototype.siegeCost",
+   "rule": "gold >= siege_cost（费用公式见本文件 cost_formula）",
+   "confidence": "high（SWF §_-6R§.siegeCost 反编译）"
+  },
+  "time_gate": {
+   "source": "SiegeDataPrototype.timeRequired",
+   "rule": "开始围城后需等 required_days 天才能结算（resolve_siege 校验 siege_end_day）",
+   "confidence": "high（siege_points[].required_days）"
+  },
+  "event_open": {
+   "source": "TklEventsManager.OnMonthPassed（月度把部分领地的 TklEvent 置为 AVAILABLE）",
+   "open_count": null,
+   "confidence": "medium（机制来自 TklEvent 生命周期）· todo（每月开放几处、概率、是否与敌袭交替）"
+  },
+  "_todo": [
+   "月度开放数量/概率未导出 → open_monthly_events(points, data, count, rng) 的 count 由调用方给（界面用演示值并标注）",
+   "EnemySiege（敌方来攻城）分支未实现 → city_defended 成就事件暂无触发源"
+  ]
+ }
+}

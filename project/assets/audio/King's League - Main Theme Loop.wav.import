@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dpvrvuv1qytw0"
+path="res://.godot/imported/King's League - Main Theme Loop.wav-ca0f3466195f74b1ba855ffbf202ec75.sample"
+
+[deps]
+
+source_file="res://assets/audio/King's League - Main Theme Loop.wav"
+dest_files=["res://.godot/imported/King's League - Main Theme Loop.wav-ca0f3466195f74b1ba855ffbf202ec75.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

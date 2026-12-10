@@ -1,0 +1,356 @@
+{
+	"_meta": {
+		"purpose": "KLO 地下城 1-7：标题/难度星级/房间数/boss/逐场文案/声望门槛/战斗背景",
+		"sources": [
+			"tmp/il2cpp/out/dump.cs：DungeonHelper(4073)/DungeonInfo(4074)/DungeonManager(4081)/DungeonMap.MapType(4084)/DungeonInit.DungeonState(4077)",
+			"ARM64 反汇编 DungeonHelper.InsertData（RVA 0x55768C）：7 个 DungeonInfo 内联字段写入 + il2cpp string literal 直读（ScriptString 二级解引用）",
+			"反汇编 DungeonManager.IsDungeonAvailable(0x55B5A8)/IsDungeonCompleted(0x555274)：进度语义",
+			"project/data/save_schema.json：DungeonManagerSave0 样本 \"Dungeon1;-1|Dungeon2;-1|...\"（7 段，-1 = 未进入）",
+			"project/data/achievements.json D1/D3/D6/D7：Chaos Caverns / Storm Legion / 'Dweller's Torment / Truth And Dare 与反汇编标题交叉一致",
+			"project/data/text_zh.json achievements.D1/D3/D6/D7（D2/D4/D5 原版无成就）",
+			"反汇编 BattleManager.ActivateReport(0x5EAA70)/SetPlayerExploreDungeon(0x5EC0EC)：Dungeon 战斗结算不激活任何面板，只写 PlayerPrefs \"PlayerExploreDungeon\"=isVictory（本轮补）"
+		],
+		"confidence_levels": {
+			"high": "反汇编/存档直读",
+			"medium": "跨来源一致",
+			"todo": "材料未给出"
+		},
+		"_confidence": "high",
+		"_confidence_note": "7 层全部字段来自 InsertData 反汇编（数值与字符串都是原版真值）；奖励确认为「原版就没有」，见 battle_result。",
+		"_todo": [
+			"奖励已结案：原版无独立奖励（battle_result）。仍缺：解锁条件的数值、每场房间的敌人编成、进度值是否兼作冷却天数。",
+			"解锁条件的数值（DungeonInit.condition 是 enum，真正触发在成就/事件回调 OnAchievementAchieved/OnDayPasssed 内）",
+			"每场房间的敌人编成（UnitGenerator.GenerateUnitsQuest 的 iStats/iUnits 由 Quest/Event 传入）",
+			"进度值是否兼作冷却天数（save_schema 疑问）"
+		]
+	},
+	"progress_semantics": {
+		"unlocked_value": 0,
+		"locked_value": -1,
+		"completed": "progress == room_number（DungeonManager.IsDungeonCompleted：cmp progress, roomNumber; cset eq）",
+		"available": "progress < room_number 且 progress >= 0（IsDungeonAvailable：b.ge → false；tst bit31 → false）",
+		"save_format": "Dungeon1;-1|Dungeon2;-1|Dungeon3;-1|Dungeon4;-1|Dungeon5;-1|Dungeon6;-1|Dungeon7;-1",
+		"source": "反汇编 DungeonManager.GetDungeonProgressData(0x55B98C)/GetDungeonProgressFor(0x557588) + save_schema 样本"
+	},
+	"reputation_enum": {
+		"Null": -1,
+		"Neutral": 0,
+		"Friendly": 1,
+		"Respected": 2,
+		"Honoured": 3
+	},
+	"dungeon_ids": [
+		"dungeon1",
+		"dungeon2",
+		"dungeon3",
+		"dungeon4",
+		"dungeon5",
+		"dungeon6",
+		"dungeon7"
+	],
+	"dungeons": {
+		"dungeon1": {
+			"id": "dungeon1",
+			"map_type": 0,
+			"map_type_name": "Dungeon1",
+			"title": "Chaos Caverns",
+			"difficulty": 3,
+			"room_number": 3,
+			"match_descs": [
+				"Malzahra's followers make it no easy task to enter his dwelling.",
+				"In the gloom of the cavern, more opponents hinder your path towards their leader.",
+				"At long last, Malzahra appears. Will a defeat bring him to his senses?"
+			],
+			"boss_desc": "Battle Mage Malzahra",
+			"boss_icon_sprite": "ui_dungeon_avatar_battlemage",
+			"dungeon_desc": "Having his territory constantly intruded upon, the Battle Mage Malzahra has taken up an offensive stance and has become extremely hostile, even towards the neighbouring towns near his cave shelters.\n\nIn fear of his rage, the townsfolk have asked for help to quell his overextended anger and clear his clouded judgement.",
+			"boss_defeat_speech": "Upon defeat, Malzahra comes to his senses in remorse. Apologizing to all present, he vows to pick up after his hostile actions and make it up to the victims of his blind rage.",
+			"battle_scene_background": 5,
+			"battle_scene_background_name": "QuestCave",
+			"quest_requirement": {
+				"golden": -1,
+				"blade": -1,
+				"royal": -1,
+				"shadow": -1
+			},
+			"quest_requirement_names": {
+				"golden": "Null",
+				"blade": "Null",
+				"royal": "Null",
+				"shadow": "Null"
+			},
+			"achievement_code": "D1",
+			"unlock_condition_enum": "Dungeon1Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Chaos Caverns dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）"
+		},
+		"dungeon2": {
+			"id": "dungeon2",
+			"map_type": 1,
+			"map_type_name": "Dungeon2",
+			"title": "Misty Shroud",
+			"difficulty": 3,
+			"room_number": 4,
+			"match_descs": [
+				"The attackers appear amidst the eerie fog. Draw your weapons!",
+				"That wasn't too hard - but catch a breath, there's still more!",
+				"Hang in there, a few more cuts and we should be able to draw the mastermind out - at least, I hope so!",
+				"Is that him...? That's Veizer the Phantom! So he was behind all the attacks. Don't let him get away!"
+			],
+			"boss_desc": "Phantom Veizer",
+			"boss_icon_sprite": "ui_dungeon_avatar_phantom",
+			"dungeon_desc": "Harvesters have been under constant attack at the Crystal Forest. Bounties for the mysterious attacker have been announced yet the mastermind to the attacks is nowhere to be seen. Perhaps cutting down his minions will draw him out?",
+			"boss_defeat_speech": "The Phantom reveals that he was hired to chase harvesters away from the fields, and will withdraw since he has met with defeat. However, you have no intention to capture him as your job of defending the harvesters is done.",
+			"battle_scene_background": 4,
+			"battle_scene_background_name": "QuestJungle",
+			"quest_requirement": {
+				"golden": -1,
+				"blade": -1,
+				"royal": -1,
+				"shadow": 1
+			},
+			"quest_requirement_names": {
+				"golden": "Null",
+				"blade": "Null",
+				"royal": "Null",
+				"shadow": "Friendly"
+			},
+			"achievement_code": null,
+			"unlock_condition_enum": "Dungeon2Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Misty Shroud dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）",
+			"achievement_code_note": "文案存在，但 achievements.json 里只有 D1/D3/D6/D7 四条；编码未导出 → null（不按序号臆造）"
+		},
+		"dungeon3": {
+			"id": "dungeon3",
+			"map_type": 2,
+			"map_type_name": "Dungeon3",
+			"title": "Storm Legion",
+			"difficulty": 4,
+			"room_number": 4,
+			"match_descs": [
+				"Before meeting you in battle, Katrine suggests a match between the clan's rookies as a proof of your strength.",
+				"Still not quite convinced, she suggests that you take on the advanced trainees.",
+				"Katrine's convinced, but the clan has been mesmerized by the battles and wonder if you would take on their special units force as well?",
+				"At last, the final battle. Katrine wishes you good luck and to not take the battle lightly."
+			],
+			"boss_desc": "Javelineer Katrine",
+			"boss_icon_sprite": "ui_dungeon_avatar_javenlineer",
+			"dungeon_desc": "From a prestigious clan of javelineers, Katrine undertakes her final test to battle those who are renowned for their strength and courage. She challenges you, with the promise of aiding you should she pass the endurance test.",
+			"boss_defeat_speech": "One should not let victory get to their head, or defeat into their hearts. The clan's motto is not to always attain victory, but to learn from defeats and rise above them. Having passed the endurance test, Katrine proceeds to her congratulatory ceremony.",
+			"battle_scene_background": 4,
+			"battle_scene_background_name": "QuestJungle",
+			"quest_requirement": {
+				"golden": -1,
+				"blade": 2,
+				"royal": -1,
+				"shadow": -1
+			},
+			"quest_requirement_names": {
+				"golden": "Null",
+				"blade": "Respected",
+				"royal": "Null",
+				"shadow": "Null"
+			},
+			"achievement_code": "D3",
+			"unlock_condition_enum": "Dungeon3Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Storm Legion dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）"
+		},
+		"dungeon4": {
+			"id": "dungeon4",
+			"map_type": 3,
+			"map_type_name": "Dungeon4",
+			"title": "Vanquish Valley",
+			"difficulty": 5,
+			"room_number": 5,
+			"match_descs": [
+				"The first match is to test one's battle basics. Are you ready?",
+				"Your basics are solid, but what edge does your team bring to the the battlefield?",
+				"Next up, a battle of the wits. After all, all brawn and no brains doesn't get one too far.",
+				"To eliminate those who aren't serious on recruiting her, a grueling battle before Jeanne takes the stage.",
+				"Jeanne has seen your battles from the sidelines so far, now she will test your strength in person."
+			],
+			"boss_desc": "Champion Jeanne",
+			"boss_icon_sprite": "ui_dungeon_avatar_champion",
+			"dungeon_desc": "Most top Battlethon teams boast of an anchor Champion. Trained to battle at a young age, Champions can easily carry a team. One of the top anchors is Jeanne, who has recently left her team due to disputes amongst the members. She is looking to join a new team, but only if they prove their worth.",
+			"boss_defeat_speech": "Jeanne is delighted with the strength of your team and can't wait to join. She excuses herself for a short break before returning to the battlefield, and promises to keep you posted.",
+			"battle_scene_background": 5,
+			"battle_scene_background_name": "QuestCave",
+			"quest_requirement": {
+				"golden": -1,
+				"blade": 3,
+				"royal": -1,
+				"shadow": -1
+			},
+			"quest_requirement_names": {
+				"golden": "Null",
+				"blade": "Honoured",
+				"royal": "Null",
+				"shadow": "Null"
+			},
+			"achievement_code": null,
+			"unlock_condition_enum": "Dungeon4Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Vanquish Valley dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）",
+			"achievement_code_note": "文案存在，但 achievements.json 里只有 D1/D3/D6/D7 四条；编码未导出 → null（不按序号臆造）"
+		},
+		"dungeon5": {
+			"id": "dungeon5",
+			"map_type": 4,
+			"map_type_name": "Dungeon5",
+			"title": "Justice Frontier",
+			"difficulty": 5,
+			"room_number": 5,
+			"match_descs": [
+				"Gustav sends his first squad, hoping he would not need to leave his post to intercept you.",
+				"Things do not go according to Gustav's plan - but he gives his second squad another try.",
+				"Gustav prepares to face you - only to be called for a royal mission.\n\nOf course, he sends another squad in his place.",
+				"His mission takes longer than expected, and hearing about your various activities in the kingdom, the worried guard sends another squadron.",
+				"Meeting you for the first time, Gustav feels that he may have had the wrong impression of you. Regardless, he challenges you to a battle to in hopes of knowing your intentions."
+			],
+			"boss_desc": "Royal Guard Gustav",
+			"boss_icon_sprite": "ui_dungeon_avatar_royalGuard",
+			"dungeon_desc": "Royal Outposts stationed at the frontiers are the main layer of Kurestal's defenses. The Guards are serious at their job, though some take it a bit too too seriously. Skeptical of your advances in the League, Gustav has taken it upon himself to ensure that you are not a threat to the kingdom.",
+			"boss_defeat_speech": "\"A man's sword tells many stories.\" Gustav relays, and confirms that you are no threat. Upon knowing your loyalty to the King, he also offers to lend you a hand if you ever need it.",
+			"battle_scene_background": 8,
+			"battle_scene_background_name": "SiegeCity",
+			"quest_requirement": {
+				"golden": -1,
+				"blade": -1,
+				"royal": 3,
+				"shadow": -1
+			},
+			"quest_requirement_names": {
+				"golden": "Null",
+				"blade": "Null",
+				"royal": "Honoured",
+				"shadow": "Null"
+			},
+			"achievement_code": null,
+			"unlock_condition_enum": "Dungeon5Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Justice Frontier dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）",
+			"achievement_code_note": "文案存在，但 achievements.json 里只有 D1/D3/D6/D7 四条；编码未导出 → null（不按序号臆造）"
+		},
+		"dungeon6": {
+			"id": "dungeon6",
+			"map_type": 5,
+			"map_type_name": "Dungeon6",
+			"title": "Dweller's Torment",
+			"difficulty": 5,
+			"room_number": 5,
+			"match_descs": [
+				"It seems that the dragon wasn't the only thing the wizard summoned to guard his treasure!",
+				"The undead warriors seem relentless... but what is that at the far back?",
+				"There's not one - but a caveful of dragons!\n\nThat lengend wasn't very accurate!",
+				"So many dragons, but where's the treasure?",
+				"I guess, the legends was referring to that huge Kuregon and not the smaller dragons.\n\nDon't run now, there's the treasure!"
+			],
+			"boss_desc": "Kuregon",
+			"boss_icon_sprite": "ui_dungeon_avatar_kuregon",
+			"dungeon_desc": "A dragon's lair has been found! Legend tells of a wizard who valued his treasure more than anything else. Knowing he would soon leave the world from old age, he summoned a deadly Kuregon to guard his treasure forever.\n\nTo avoid conflicts, the three guilds who have discovered the liar have decided to send you instead, should you be interested.",
+			"boss_defeat_speech": "Deadly the Kuregon was, but you proved that it is not undefeatable. The treasure is being split among the three guilds with no bloodshed among them, and you are given a generous portion.",
+			"battle_scene_background": 5,
+			"battle_scene_background_name": "QuestCave",
+			"quest_requirement": {
+				"golden": 3,
+				"blade": 3,
+				"royal": -1,
+				"shadow": 3
+			},
+			"quest_requirement_names": {
+				"golden": "Honoured",
+				"blade": "Honoured",
+				"royal": "Null",
+				"shadow": "Honoured"
+			},
+			"achievement_code": "D6",
+			"unlock_condition_enum": "Dungeon6Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Dweller's Torment dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）"
+		},
+		"dungeon7": {
+			"id": "dungeon7",
+			"map_type": 6,
+			"map_type_name": "Dungeon7",
+			"title": "Truth And Dare",
+			"difficulty": 5,
+			"room_number": 6,
+			"match_descs": [
+				"Garion is known as a steadfast and loyal knight - never yielding for the sake of his King.",
+				"Despite being known as Jevolt the Joker, he is definitely not the jester. Jevolt takes joy in battles, and is sure to have fun while clashing swords.",
+				"Mikael strength is said to be the least amongst the other knights, but his wits and tricks make up for it.",
+				"The newest addition to the Kurestal Knights, Xerome has proven himself more than worthy of the title.",
+				"Quereth is the most mysterious of the Kurestal Knights - that's because most who fight him in battle never live to tell his tales.",
+				"Kraig the Viceroy meets you before you reach the King's cell - but why is he here?"
+			],
+			"boss_desc": "Viceroy Kraig",
+			"boss_icon_sprite": "ui_dungeon_avatar_kraig",
+			"dungeon_desc": "Upon defeating the King, you come to realize that it is Kraig the Dark Knight standing in as the King. He explains that it is for His Majesty's safety, and requests that you wait to be knighted by His Majesty.\n\nAs you wait, a messenger rushes to tell you that the King has been captured and led to the catacombs. It comes as a shock when you see the Kurestal Knights there, preventing you from reaching the King.",
+			"boss_defeat_speech": "Upon defeating Kraig, he flees as you rescue the King from the depths of the dungeon. The Knights are surprised that you are not here to assassinate the King like they were told, and realize that someone must have set this up.\n\nThere is only one person on everyone's mind - but before dealing with him, the King's safety is given priority.",
+			"battle_scene_background": 9,
+			"battle_scene_background_name": "Catacombs",
+			"quest_requirement": {
+				"golden": -1,
+				"blade": -1,
+				"royal": -1,
+				"shadow": -1
+			},
+			"quest_requirement_names": {
+				"golden": "Null",
+				"blade": "Null",
+				"royal": "Null",
+				"shadow": "Null"
+			},
+			"achievement_code": "D7",
+			"unlock_condition_enum": "Dungeon7Condition",
+			"_confidence": "high",
+			"_source": "dump.cs DungeonHelper.InsertData（RVA 0x55768C）内联构造，字段偏移直读",
+			"achievement_text": "Complete the Truth And Dare dungeon.",
+			"achievement_text_source": "stringliteral.json（0x160D530..0x160D5C0，逐层一条）"
+		}
+	},
+	"version_evidence_zh": {
+		"claim": "地下城 1-7 是 2014 移动版（Unity/IL2CPP）新增内容，2013 Flash 版没有。",
+		"evidence": [
+			"SWF 二进制字符串检索：'Dungeon' 0 次、'Dungeon1' 0 次、'Catacomb' 0 次；同一 SWF 里 'Battlethon' 命中 22 次、'BlackMarket' 9 次（这两个 Flash 版有）。",
+			"raw/swf/scripts 的 537 个 AS3 脚本中没有 dungeon 相关类（战斗类型只见到 League/Quest/Siege/Lancer/Dragon/King）。",
+			"移动版 dump.cs 里 BattleType 明确有 Dungeon=6，且 DungeonManager/DungeonHelper/DungeonPanel 一整套；7 层标题与 achievements.json D1/D3/D6/D7 一致。"
+		],
+		"consequence_zh": "所以地下城没有 Ruffle 原版截图可对照；对照基线只能是移动版反汇编 + 素材图集（DungeonAtlas / Dungeon{1..7}Atlas / quest_cavern 等）+ 成就文案。",
+		"_confidence": "high"
+	},
+	"battle_result": {
+		"reward": null,
+		"reward_missing": true,
+		"note": "原版地下城战斗结束后没有任何奖励发放：不进结算面板、不写金/库雷斯塔/单位。",
+		"evidence": [
+			"dump.cs：DungeonManager 字段只有 material/dungeonProgress/OnDungeonProgressChanged/loadingDone；DungeonInfo 只有 mapType/state/bossDesc/bossIcon/dungeonTitle/dungeonDesc/difficulty/roomNumber/currentProgress/matchDescs/bossDefeatSpeech/qRequirement/battleSceneBackground；DungeonPanel 与 DungeonExploringPanel 无任何 gold/kurestal/reward 字段。",
+			"dump.cs：BattleManager 的结算族只有 GenerateBattleResultSiege/Battlethon/League/Ques/EventLancerSpearman —— 没有 GenerateBattleResultDungeon。",
+			"反汇编 BattleManager.ActivateReport(0x5EAA70)：按 BattleType 跳表（idx = table[battleType]-3）分支；Dungeon=6 → idx 4 → 0x5EAB20，函数直接 ret，一个结算面板都不激活。",
+			"反汇编 BattleManager.SetPlayerExploreDungeon(0x5EC0EC)：内容只有 PlayerPrefs.SetInt(\"PlayerExploreDungeon\", isVictory?1:0)（键名见 stringliteral.json 的 PlayerExploreDungeon）。"
+		],
+		"result_flag": {
+			"key": "PlayerExploreDungeon",
+			"values": {
+				"victory": 1,
+				"defeat": 0
+			},
+			"source": "BattleManager.SetPlayerExploreDungeon @0x5EC0EC"
+		},
+		"_confidence": "high（三处独立证据：无字段 / 无结算入口 / 只写标志位）"
+	}
+}

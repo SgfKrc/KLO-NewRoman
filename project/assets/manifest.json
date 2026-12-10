@@ -1,0 +1,5429 @@
+{
+ "generated": "2026-12-07T03:09:15",
+ "generator": "tmp/organize_assets.py + tmp/gen_spriteframes.py (v2 分类)",
+ "note": "素材来自 KLO.apk 解包（Unity 2017.4.29f1）。帧编号 NNN = 源图集 SpriteAtlases/<Unit>.bytes 内 alpha 连通域的阅读顺序（已用像素级精确匹配验证）。",
+ "source_root": "raw/apk/unpacked",
+ "counts": {
+  "units": 64,
+  "scenes": 16,
+  "ui": 43,
+  "audio": 21,
+  "textures_total": 725,
+  "unit_frames": 7376
+ },
+ "units": {
+  "abyssknight": {
+   "frames_dir": "res://assets/units/abyssknight/frames",
+   "frame_count": 96,
+   "tres": "res://assets/units/abyssknight/abyssknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 59,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 18,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 15,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 4,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "android": {
+   "frames_dir": "res://assets/units/android/frames",
+   "frame_count": 111,
+   "tres": "res://assets/units/android/android_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 81,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 8,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 21,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "archer": {
+   "frames_dir": "res://assets/units/archer/frames",
+   "frame_count": 116,
+   "tres": "res://assets/units/archer/archer_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 88,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 20,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 5,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "archmage": {
+   "frames_dir": "res://assets/units/archmage/frames",
+   "frame_count": 138,
+   "tres": "res://assets/units/archmage/archmage_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 95,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 27,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 12,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "assassin": {
+   "frames_dir": "res://assets/units/assassin/frames",
+   "frame_count": 83,
+   "tres": "res://assets/units/assassin/assassin_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 58,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 8,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 15,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 2,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "banditarcher": {
+   "frames_dir": "res://assets/units/banditarcher/frames",
+   "frame_count": 146,
+   "tres": "res://assets/units/banditarcher/banditarcher_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 102,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 1,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 24,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 19,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "banditmage": {
+   "frames_dir": "res://assets/units/banditmage/frames",
+   "frame_count": 126,
+   "tres": "res://assets/units/banditmage/banditmage_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 86,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 10,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 30,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "banditwarrior": {
+   "frames_dir": "res://assets/units/banditwarrior/frames",
+   "frame_count": 110,
+   "tres": "res://assets/units/banditwarrior/banditwarrior_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 71,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 17,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 18,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "battlemage": {
+   "frames_dir": "res://assets/units/battlemage/frames",
+   "frame_count": 91,
+   "tres": "res://assets/units/battlemage/battlemage_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 46,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 31,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 13,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "berserker": {
+   "frames_dir": "res://assets/units/berserker/frames",
+   "frame_count": 94,
+   "tres": "res://assets/units/berserker/berserker_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 66,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 3,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 24,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "bishop": {
+   "frames_dir": "res://assets/units/bishop/frames",
+   "frame_count": 126,
+   "tres": "res://assets/units/bishop/bishop_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 97,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 6,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 23,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "blackarcher": {
+   "frames_dir": "res://assets/units/blackarcher/frames",
+   "frame_count": 145,
+   "tres": "res://assets/units/blackarcher/blackarcher_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 99,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 8,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 19,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 19,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "blackknight": {
+   "frames_dir": "res://assets/units/blackknight/frames",
+   "frame_count": 120,
+   "tres": "res://assets/units/blackknight/blackknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 68,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 5,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 18,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 29,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "blackmage": {
+   "frames_dir": "res://assets/units/blackmage/frames",
+   "frame_count": 129,
+   "tres": "res://assets/units/blackmage/blackmage_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 106,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 16,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 3,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "blacktemplar": {
+   "frames_dir": "res://assets/units/blacktemplar/frames",
+   "frame_count": 121,
+   "tres": "res://assets/units/blacktemplar/blacktemplar_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 67,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 20,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 30,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "blackwarrior": {
+   "frames_dir": "res://assets/units/blackwarrior/frames",
+   "frame_count": 109,
+   "tres": "res://assets/units/blackwarrior/blackwarrior_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 75,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 2,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 15,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 17,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "attack",
+     "kind": "run",
+     "frames": [
+      87,
+      88
+     ]
+    }
+   ]
+  },
+  "champion": {
+   "frames_dir": "res://assets/units/champion/frames",
+   "frame_count": 107,
+   "tres": "res://assets/units/champion/champion_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 85,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 5,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 1,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 16,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "run",
+     "frames": [
+      43,
+      43
+     ]
+    }
+   ]
+  },
+  "cleric": {
+   "frames_dir": "res://assets/units/cleric/frames",
+   "frame_count": 126,
+   "tres": "res://assets/units/cleric/cleric_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 90,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 32,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "dragoon": {
+   "frames_dir": "res://assets/units/dragoon/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/dragoon/dragoon_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 58,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 16,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 16,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "drakeblue": {
+   "frames_dir": "res://assets/units/drakeblue/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/drakeblue/drakeblue_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 62,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 10,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 18,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "drakered": {
+   "frames_dir": "res://assets/units/drakered/frames",
+   "frame_count": 102,
+   "tres": "res://assets/units/drakered/drakered_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 72,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 13,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 17,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "fifthgoldknight": {
+   "frames_dir": "res://assets/units/fifthgoldknight/frames",
+   "frame_count": 94,
+   "tres": "res://assets/units/fifthgoldknight/fifthgoldknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 58,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 19,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 16,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "firstgoldknight": {
+   "frames_dir": "res://assets/units/firstgoldknight/frames",
+   "frame_count": 120,
+   "tres": "res://assets/units/firstgoldknight/firstgoldknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 75,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 16,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 1,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 28,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "run",
+     "frames": [
+      4,
+      4
+     ]
+    }
+   ]
+  },
+  "fourthgoldknight": {
+   "frames_dir": "res://assets/units/fourthgoldknight/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/fourthgoldknight/fourthgoldknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 76,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 11,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      52,
+      78,
+      79
+     ]
+    }
+   ]
+  },
+  "gladiator": {
+   "frames_dir": "res://assets/units/gladiator/frames",
+   "frame_count": 93,
+   "tres": "res://assets/units/gladiator/gladiator_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 71,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 18,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "hunter": {
+   "frames_dir": "res://assets/units/hunter/frames",
+   "frame_count": 148,
+   "tres": "res://assets/units/hunter/hunter_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 107,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 3,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 18,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 20,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "attack",
+     "kind": "run",
+     "frames": [
+      96,
+      98
+     ]
+    }
+   ]
+  },
+  "javelineer": {
+   "frames_dir": "res://assets/units/javelineer/frames",
+   "frame_count": 108,
+   "tres": "res://assets/units/javelineer/javelineer_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 69,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 12,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 22,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 5,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "king": {
+   "frames_dir": "res://assets/units/king/frames",
+   "frame_count": 94,
+   "tres": "res://assets/units/king/king_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 65,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 7,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 18,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 4,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "kni": {
+   "frames_dir": "res://assets/units/kni/frames",
+   "frame_count": 121,
+   "tres": "res://assets/units/kni/kni_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 69,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 18,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 30,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "kuregon": {
+   "frames_dir": "res://assets/units/kuregon/frames",
+   "frame_count": 47,
+   "tres": "res://assets/units/kuregon/kuregon_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 37,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 5,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 2,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      0,
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  "kurestalknight": {
+   "frames_dir": "res://assets/units/kurestalknight/frames",
+   "frame_count": 96,
+   "tres": "res://assets/units/kurestalknight/kurestalknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 78,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 11,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 3,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "kurestalmaiden": {
+   "frames_dir": "res://assets/units/kurestalmaiden/frames",
+   "frame_count": 138,
+   "tres": "res://assets/units/kurestalmaiden/kurestalmaiden_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 93,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 18,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 27,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "lancer": {
+   "frames_dir": "res://assets/units/lancer/frames",
+   "frame_count": 108,
+   "tres": "res://assets/units/lancer/lancer_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 84,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 3,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 18,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      5,
+      83,
+      102
+     ]
+    }
+   ]
+  },
+  "magician": {
+   "frames_dir": "res://assets/units/magician/frames",
+   "frame_count": 129,
+   "tres": "res://assets/units/magician/magician_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 83,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 23,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 20,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 3,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "nightshade": {
+   "frames_dir": "res://assets/units/nightshade/frames",
+   "frame_count": 96,
+   "tres": "res://assets/units/nightshade/nightshade_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 87,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 1,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 5,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "attack",
+     "kind": "run",
+     "frames": [
+      10,
+      10
+     ]
+    },
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      15,
+      16,
+      34
+     ]
+    }
+   ]
+  },
+  "phantom": {
+   "frames_dir": "res://assets/units/phantom/frames",
+   "frame_count": 107,
+   "tres": "res://assets/units/phantom/phantom_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 49,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 38,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 17,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      11,
+      13,
+      98
+     ]
+    }
+   ]
+  },
+  "ranger": {
+   "frames_dir": "res://assets/units/ranger/frames",
+   "frame_count": 145,
+   "tres": "res://assets/units/ranger/ranger_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 95,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 9,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 22,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 19,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "royalguard": {
+   "frames_dir": "res://assets/units/royalguard/frames",
+   "frame_count": 94,
+   "tres": "res://assets/units/royalguard/royalguard_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 74,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 6,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 10,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 4,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "royalknight": {
+   "frames_dir": "res://assets/units/royalknight/frames",
+   "frame_count": 121,
+   "tres": "res://assets/units/royalknight/royalknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 70,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 6,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 15,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 30,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "secondgoldknight": {
+   "frames_dir": "res://assets/units/secondgoldknight/frames",
+   "frame_count": 121,
+   "tres": "res://assets/units/secondgoldknight/secondgoldknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 62,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 16,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 29,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 14,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "sentinel": {
+   "frames_dir": "res://assets/units/sentinel/frames",
+   "frame_count": 144,
+   "tres": "res://assets/units/sentinel/sentinel_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 95,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 18,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 15,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 16,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "sniper": {
+   "frames_dir": "res://assets/units/sniper/frames",
+   "frame_count": 146,
+   "tres": "res://assets/units/sniper/sniper_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 91,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 13,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 24,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 18,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "spearman": {
+   "frames_dir": "res://assets/units/spearman/frames",
+   "frame_count": 109,
+   "tres": "res://assets/units/spearman/spearman_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 80,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 9,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 17,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      18,
+      21,
+      22
+     ]
+    }
+   ]
+  },
+  "thief": {
+   "frames_dir": "res://assets/units/thief/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/thief/thief_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 61,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 19,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 10,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "thirdgoldknight": {
+   "frames_dir": "res://assets/units/thirdgoldknight/frames",
+   "frame_count": 108,
+   "tres": "res://assets/units/thirdgoldknight/thirdgoldknight_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 79,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 9,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 17,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  "uassassin": {
+   "frames_dir": "res://assets/units/uassassin/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/uassassin/uassassin_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 60,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 17,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 13,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "uberserker": {
+   "frames_dir": "res://assets/units/uberserker/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/uberserker/uberserker_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 72,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 14,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "ubishop": {
+   "frames_dir": "res://assets/units/ubishop/frames",
+   "frame_count": 126,
+   "tres": "res://assets/units/ubishop/ubishop_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 96,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 14,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 16,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "ucrusader": {
+   "frames_dir": "res://assets/units/ucrusader/frames",
+   "frame_count": 102,
+   "tres": "res://assets/units/ucrusader/ucrusader_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 85,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 14,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      6,
+      82,
+      91
+     ]
+    }
+   ]
+  },
+  "uenchantress": {
+   "frames_dir": "res://assets/units/uenchantress/frames",
+   "frame_count": 171,
+   "tres": "res://assets/units/uenchantress/uenchantress_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 91,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 19,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 20,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 41,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "ugladiator": {
+   "frames_dir": "res://assets/units/ugladiator/frames",
+   "frame_count": 90,
+   "tres": "res://assets/units/ugladiator/ugladiator_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 80,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 2,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 8,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "attack",
+     "kind": "run",
+     "frames": [
+      30,
+      31
+     ]
+    }
+   ]
+  },
+  "uhero": {
+   "frames_dir": "res://assets/units/uhero/frames",
+   "frame_count": 93,
+   "tres": "res://assets/units/uhero/uhero_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 50,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 22,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 20,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "uhunter": {
+   "frames_dir": "res://assets/units/uhunter/frames",
+   "frame_count": 144,
+   "tres": "res://assets/units/uhunter/uhunter_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 124,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 18,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 1,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "run",
+     "frames": [
+      48,
+      48
+     ]
+    }
+   ]
+  },
+  "ukurestalmaiden": {
+   "frames_dir": "res://assets/units/ukurestalmaiden/frames",
+   "frame_count": 172,
+   "tres": "res://assets/units/ukurestalmaiden/ukurestalmaiden_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 97,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 21,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 24,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 30,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "ulancer": {
+   "frames_dir": "res://assets/units/ulancer/frames",
+   "frame_count": 108,
+   "tres": "res://assets/units/ulancer/ulancer_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 79,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 10,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 16,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      2,
+      3,
+      89
+     ]
+    }
+   ]
+  },
+  "upriest": {
+   "frames_dir": "res://assets/units/upriest/frames",
+   "frame_count": 124,
+   "tres": "res://assets/units/upriest/upriest_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 79,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 26,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 19,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  },
+  "uranger": {
+   "frames_dir": "res://assets/units/uranger/frames",
+   "frame_count": 147,
+   "tres": "res://assets/units/uranger/uranger_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 103,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 22,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 4,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 18,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "usentinel": {
+   "frames_dir": "res://assets/units/usentinel/frames",
+   "frame_count": 143,
+   "tres": "res://assets/units/usentinel/usentinel_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 108,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 11,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 23,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "usniper": {
+   "frames_dir": "res://assets/units/usniper/frames",
+   "frame_count": 143,
+   "tres": "res://assets/units/usniper/usniper_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 105,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 22,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 2,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 14,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "run",
+     "frames": [
+      12,
+      13
+     ]
+    }
+   ]
+  },
+  "uspearman": {
+   "frames_dir": "res://assets/units/uspearman/frames",
+   "frame_count": 108,
+   "tres": "res://assets/units/uspearman/uspearman_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 81,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 8,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 3,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 16,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": [
+    {
+     "animation": "die",
+     "kind": "synthetic",
+     "frames": [
+      75,
+      77,
+      79
+     ]
+    }
+   ]
+  },
+  "uthief": {
+   "frames_dir": "res://assets/units/uthief/frames",
+   "frame_count": 93,
+   "tres": "res://assets/units/uthief/uthief_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 75,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 4,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 11,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 3,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "warrior": {
+   "frames_dir": "res://assets/units/warrior/frames",
+   "frame_count": 109,
+   "tres": "res://assets/units/warrior/warrior_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 78,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 2,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 11,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 18,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "windwalker": {
+   "frames_dir": "res://assets/units/windwalker/frames",
+   "frame_count": 139,
+   "tres": "res://assets/units/windwalker/windwalker_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 105,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 12,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 21,
+     "loop": false,
+     "speed": 6.0
+    },
+    "effect": {
+     "count": 1,
+     "loop": false,
+     "speed": 8.0
+    }
+   },
+   "fallbacks": []
+  },
+  "wizard": {
+   "frames_dir": "res://assets/units/wizard/frames",
+   "frame_count": 141,
+   "tres": "res://assets/units/wizard/wizard_frames.tres",
+   "animations": {
+    "idle": {
+     "count": 102,
+     "loop": true,
+     "speed": 8.0
+    },
+    "attack": {
+     "count": 13,
+     "loop": true,
+     "speed": 8.0
+    },
+    "die": {
+     "count": 26,
+     "loop": false,
+     "speed": 6.0
+    }
+   },
+   "fallbacks": []
+  }
+ },
+ "archer_detail": {
+  "unit": "Archer",
+  "source": "raw/apk/frames/Archer",
+  "tres": "project/assets/units/archer/archer_frames.tres",
+  "sprite_frames_res": "res://assets/units/archer/archer_frames.tres",
+  "frames_dir": "assets/units/archer/frames",
+  "total_frames": 116,
+  "ext_resources": 116,
+  "thresholds": {
+   "tiny_ratio": 0.18,
+   "fall_aspect_min": 1.3,
+   "fall_aspect_k": 1.4,
+   "fall_bh_k": 0.9,
+   "die_area_min": 0.45,
+   "area_burst": 1.7,
+   "blue_k": 3.0,
+   "blue_burst": 0.1,
+   "lum_attack": 35.0,
+   "lum_k": 2.0,
+   "boundary_k": 1.35,
+   "min_seg": 4,
+   "attack_ratio": 0.25,
+   "die_ratio": 0.3
+  },
+  "median": {
+   "area": 3749.5,
+   "lum": 106.35,
+   "blue": 0.0259,
+   "bh": 79.0,
+   "mad_lum": 3.54999999999999
+  },
+  "derived": {
+   "lum_attack": 141.35,
+   "blue_burst": 0.1,
+   "aspect_fall": 1.3,
+   "bh_fall": 71.1,
+   "area_die": 1687.3,
+   "med_aspect": 0.887
+  },
+  "animations": {
+   "idle": {
+    "count": 88,
+    "loop": true,
+    "speed": 8.0,
+    "frames": [
+     "Archer_000.png",
+     "Archer_001.png",
+     "Archer_002.png",
+     "Archer_003.png",
+     "Archer_004.png",
+     "Archer_005.png",
+     "Archer_006.png",
+     "Archer_007.png",
+     "Archer_008.png",
+     "Archer_009.png",
+     "Archer_010.png",
+     "Archer_011.png",
+     "Archer_012.png",
+     "Archer_013.png",
+     "Archer_014.png",
+     "Archer_015.png",
+     "Archer_016.png",
+     "Archer_017.png",
+     "Archer_018.png",
+     "Archer_019.png",
+     "Archer_020.png",
+     "Archer_021.png",
+     "Archer_022.png",
+     "Archer_023.png",
+     "Archer_024.png",
+     "Archer_025.png",
+     "Archer_026.png",
+     "Archer_027.png",
+     "Archer_028.png",
+     "Archer_029.png",
+     "Archer_030.png",
+     "Archer_031.png",
+     "Archer_032.png",
+     "Archer_033.png",
+     "Archer_034.png",
+     "Archer_035.png",
+     "Archer_036.png",
+     "Archer_037.png",
+     "Archer_038.png",
+     "Archer_039.png",
+     "Archer_040.png",
+     "Archer_041.png",
+     "Archer_042.png",
+     "Archer_043.png",
+     "Archer_044.png",
+     "Archer_045.png",
+     "Archer_046.png",
+     "Archer_047.png",
+     "Archer_048.png",
+     "Archer_049.png",
+     "Archer_050.png",
+     "Archer_051.png",
+     "Archer_052.png",
+     "Archer_053.png",
+     "Archer_054.png",
+     "Archer_055.png",
+     "Archer_056.png",
+     "Archer_057.png",
+     "Archer_058.png",
+     "Archer_059.png",
+     "Archer_060.png",
+     "Archer_061.png",
+     "Archer_062.png",
+     "Archer_063.png",
+     "Archer_064.png",
+     "Archer_065.png",
+     "Archer_066.png",
+     "Archer_067.png",
+     "Archer_068.png",
+     "Archer_069.png",
+     "Archer_070.png",
+     "Archer_071.png",
+     "Archer_072.png",
+     "Archer_073.png",
+     "Archer_075.png",
+     "Archer_076.png",
+     "Archer_077.png",
+     "Archer_078.png",
+     "Archer_079.png",
+     "Archer_080.png",
+     "Archer_081.png",
+     "Archer_082.png",
+     "Archer_083.png",
+     "Archer_084.png",
+     "Archer_085.png",
+     "Archer_086.png",
+     "Archer_087.png",
+     "Archer_115.png"
+    ]
+   },
+   "attack": {
+    "count": 20,
+    "loop": true,
+    "speed": 8.0,
+    "frames": [
+     "Archer_088.png",
+     "Archer_089.png",
+     "Archer_090.png",
+     "Archer_091.png",
+     "Archer_092.png",
+     "Archer_093.png",
+     "Archer_094.png",
+     "Archer_095.png",
+     "Archer_096.png",
+     "Archer_097.png",
+     "Archer_098.png",
+     "Archer_099.png",
+     "Archer_100.png",
+     "Archer_101.png",
+     "Archer_102.png",
+     "Archer_103.png",
+     "Archer_105.png",
+     "Archer_106.png",
+     "Archer_107.png",
+     "Archer_110.png"
+    ]
+   },
+   "die": {
+    "count": 3,
+    "loop": false,
+    "speed": 6.0,
+    "frames": [
+     "Archer_111.png",
+     "Archer_113.png",
+     "Archer_114.png"
+    ]
+   },
+   "effect": {
+    "count": 5,
+    "loop": false,
+    "speed": 8.0,
+    "frames": [
+     "Archer_074.png",
+     "Archer_104.png",
+     "Archer_108.png",
+     "Archer_109.png",
+     "Archer_112.png"
+    ]
+   }
+  },
+  "fallbacks": [],
+  "segments": [
+   {
+    "start": 0,
+    "end": 9,
+    "n": 9,
+    "label": "idle",
+    "die": 0,
+    "attack": 2,
+    "idle": 7,
+    "effect": 0,
+    "mean_d": 0.0982
+   },
+   {
+    "start": 9,
+    "end": 18,
+    "n": 9,
+    "label": "idle",
+    "die": 0,
+    "attack": 0,
+    "idle": 9,
+    "effect": 0,
+    "mean_d": 0.1259
+   },
+   {
+    "start": 18,
+    "end": 27,
+    "n": 9,
+    "label": "idle",
+    "die": 0,
+    "attack": 1,
+    "idle": 8,
+    "effect": 0,
+    "mean_d": 0.1188
+   },
+   {
+    "start": 27,
+    "end": 37,
+    "n": 10,
+    "label": "idle",
+    "die": 0,
+    "attack": 1,
+    "idle": 9,
+    "effect": 0,
+    "mean_d": 0.1353
+   },
+   {
+    "start": 37,
+    "end": 47,
+    "n": 10,
+    "label": "idle",
+    "die": 0,
+    "attack": 1,
+    "idle": 9,
+    "effect": 0,
+    "mean_d": 0.1375
+   },
+   {
+    "start": 47,
+    "end": 60,
+    "n": 13,
+    "label": "idle",
+    "die": 0,
+    "attack": 1,
+    "idle": 12,
+    "effect": 0,
+    "mean_d": 0.1261
+   },
+   {
+    "start": 60,
+    "end": 74,
+    "n": 14,
+    "label": "idle",
+    "die": 0,
+    "attack": 3,
+    "idle": 11,
+    "effect": 0,
+    "mean_d": 0.1087
+   },
+   {
+    "start": 74,
+    "end": 88,
+    "n": 14,
+    "label": "idle",
+    "die": 0,
+    "attack": 0,
+    "idle": 13,
+    "effect": 1,
+    "mean_d": 0.156
+   },
+   {
+    "start": 88,
+    "end": 102,
+    "n": 14,
+    "label": "attack",
+    "die": 0,
+    "attack": 5,
+    "idle": 9,
+    "effect": 0,
+    "mean_d": 0.0786
+   },
+   {
+    "start": 102,
+    "end": 107,
+    "n": 5,
+    "label": "attack",
+    "die": 0,
+    "attack": 2,
+    "idle": 2,
+    "effect": 1,
+    "mean_d": 0.5054
+   },
+   {
+    "start": 107,
+    "end": 111,
+    "n": 4,
+    "label": "attack",
+    "die": 0,
+    "attack": 1,
+    "idle": 1,
+    "effect": 2,
+    "mean_d": 0.6554
+   },
+   {
+    "start": 111,
+    "end": 115,
+    "n": 4,
+    "label": "die",
+    "die": 2,
+    "attack": 1,
+    "idle": 0,
+    "effect": 1,
+    "mean_d": 0.542
+   },
+   {
+    "start": 115,
+    "end": 116,
+    "n": 1,
+    "label": "idle",
+    "die": 0,
+    "attack": 0,
+    "idle": 1,
+    "effect": 0,
+    "mean_d": 0.0
+   }
+  ],
+  "per_frame": [
+   {
+    "file": "Archer_000.png",
+    "index": 0,
+    "category": "attack",
+    "area": 4576,
+    "bw": 83,
+    "bh": 78,
+    "aspect": 1.064,
+    "lum": 199.8,
+    "hi": 0.3407,
+    "blue": 0.0323,
+    "bot": 79,
+    "adjacency": 0.0705
+   },
+   {
+    "file": "Archer_001.png",
+    "index": 1,
+    "category": "attack",
+    "area": 4223,
+    "bw": 80,
+    "bh": 78,
+    "aspect": 1.026,
+    "lum": 153.4,
+    "hi": 0.0999,
+    "blue": 0.0332,
+    "bot": 79,
+    "adjacency": 0.1518
+   },
+   {
+    "file": "Archer_002.png",
+    "index": 2,
+    "category": "idle",
+    "area": 3813,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.5,
+    "hi": 0.0139,
+    "blue": 0.0223,
+    "bot": 83,
+    "adjacency": 0.0318
+   },
+   {
+    "file": "Archer_003.png",
+    "index": 3,
+    "category": "idle",
+    "area": 3780,
+    "bw": 73,
+    "bh": 81,
+    "aspect": 0.901,
+    "lum": 102.4,
+    "hi": 0.0156,
+    "blue": 0.0241,
+    "bot": 82,
+    "adjacency": 0.1192
+   },
+   {
+    "file": "Archer_004.png",
+    "index": 4,
+    "category": "idle",
+    "area": 3713,
+    "bw": 67,
+    "bh": 82,
+    "aspect": 0.817,
+    "lum": 102.0,
+    "hi": 0.0145,
+    "blue": 0.0167,
+    "bot": 83,
+    "adjacency": 0.115
+   },
+   {
+    "file": "Archer_005.png",
+    "index": 5,
+    "category": "idle",
+    "area": 3725,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.0,
+    "hi": 0.0142,
+    "blue": 0.0354,
+    "bot": 80,
+    "adjacency": 0.1233
+   },
+   {
+    "file": "Archer_006.png",
+    "index": 6,
+    "category": "idle",
+    "area": 3626,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 114.8,
+    "hi": 0.0325,
+    "blue": 0.0245,
+    "bot": 81,
+    "adjacency": 0.1279
+   },
+   {
+    "file": "Archer_007.png",
+    "index": 7,
+    "category": "idle",
+    "area": 3725,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.0,
+    "hi": 0.0129,
+    "blue": 0.0354,
+    "bot": 80,
+    "adjacency": 0.0464
+   },
+   {
+    "file": "Archer_008.png",
+    "index": 8,
+    "category": "idle",
+    "area": 3743,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.2,
+    "hi": 0.0158,
+    "blue": 0.0361,
+    "bot": 80,
+    "adjacency": 0.2961
+   },
+   {
+    "file": "Archer_009.png",
+    "index": 9,
+    "category": "idle",
+    "area": 3852,
+    "bw": 86,
+    "bh": 81,
+    "aspect": 1.062,
+    "lum": 106.7,
+    "hi": 0.0096,
+    "blue": 0.0288,
+    "bot": 82,
+    "adjacency": 0.1562
+   },
+   {
+    "file": "Archer_010.png",
+    "index": 10,
+    "category": "idle",
+    "area": 3863,
+    "bw": 78,
+    "bh": 81,
+    "aspect": 0.963,
+    "lum": 106.3,
+    "hi": 0.008,
+    "blue": 0.0344,
+    "bot": 81,
+    "adjacency": 0.1512
+   },
+   {
+    "file": "Archer_011.png",
+    "index": 11,
+    "category": "idle",
+    "area": 3826,
+    "bw": 72,
+    "bh": 82,
+    "aspect": 0.878,
+    "lum": 104.1,
+    "hi": 0.0078,
+    "blue": 0.022,
+    "bot": 82,
+    "adjacency": 0.1939
+   },
+   {
+    "file": "Archer_012.png",
+    "index": 12,
+    "category": "idle",
+    "area": 3995,
+    "bw": 71,
+    "bh": 82,
+    "aspect": 0.866,
+    "lum": 105.3,
+    "hi": 0.0058,
+    "blue": 0.025,
+    "bot": 83,
+    "adjacency": 0.1788
+   },
+   {
+    "file": "Archer_013.png",
+    "index": 13,
+    "category": "idle",
+    "area": 3666,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 110.9,
+    "hi": 0.0161,
+    "blue": 0.0245,
+    "bot": 81,
+    "adjacency": 0.1401
+   },
+   {
+    "file": "Archer_014.png",
+    "index": 14,
+    "category": "idle",
+    "area": 3723,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 102.9,
+    "hi": 0.0145,
+    "blue": 0.0357,
+    "bot": 80,
+    "adjacency": 0.0934
+   },
+   {
+    "file": "Archer_015.png",
+    "index": 15,
+    "category": "idle",
+    "area": 3833,
+    "bw": 69,
+    "bh": 81,
+    "aspect": 0.852,
+    "lum": 103.5,
+    "hi": 0.0094,
+    "blue": 0.0313,
+    "bot": 82,
+    "adjacency": 0.0871
+   },
+   {
+    "file": "Archer_016.png",
+    "index": 16,
+    "category": "idle",
+    "area": 3716,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.0,
+    "hi": 0.0143,
+    "blue": 0.0358,
+    "bot": 80,
+    "adjacency": 0.0062
+   },
+   {
+    "file": "Archer_017.png",
+    "index": 17,
+    "category": "idle",
+    "area": 3714,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.1,
+    "hi": 0.0135,
+    "blue": 0.0358,
+    "bot": 80,
+    "adjacency": 0.2527
+   },
+   {
+    "file": "Archer_018.png",
+    "index": 18,
+    "category": "attack",
+    "area": 4397,
+    "bw": 84,
+    "bh": 82,
+    "aspect": 1.024,
+    "lum": 145.4,
+    "hi": 0.068,
+    "blue": 0.0384,
+    "bot": 83,
+    "adjacency": 0.2148
+   },
+   {
+    "file": "Archer_019.png",
+    "index": 19,
+    "category": "idle",
+    "area": 3632,
+    "bw": 70,
+    "bh": 81,
+    "aspect": 0.864,
+    "lum": 111.4,
+    "hi": 0.016,
+    "blue": 0.0245,
+    "bot": 82,
+    "adjacency": 0.0254
+   },
+   {
+    "file": "Archer_020.png",
+    "index": 20,
+    "category": "idle",
+    "area": 3616,
+    "bw": 70,
+    "bh": 80,
+    "aspect": 0.875,
+    "lum": 109.5,
+    "hi": 0.01,
+    "blue": 0.0254,
+    "bot": 81,
+    "adjacency": 0.1358
+   },
+   {
+    "file": "Archer_021.png",
+    "index": 21,
+    "category": "idle",
+    "area": 3813,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.5,
+    "hi": 0.0139,
+    "blue": 0.0223,
+    "bot": 83,
+    "adjacency": 0.155
+   },
+   {
+    "file": "Archer_022.png",
+    "index": 22,
+    "category": "idle",
+    "area": 3670,
+    "bw": 70,
+    "bh": 81,
+    "aspect": 0.864,
+    "lum": 111.6,
+    "hi": 0.0177,
+    "blue": 0.0251,
+    "bot": 81,
+    "adjacency": 0.1341
+   },
+   {
+    "file": "Archer_023.png",
+    "index": 23,
+    "category": "idle",
+    "area": 3693,
+    "bw": 66,
+    "bh": 81,
+    "aspect": 0.815,
+    "lum": 102.7,
+    "hi": 0.0146,
+    "blue": 0.0149,
+    "bot": 82,
+    "adjacency": 0.1305
+   },
+   {
+    "file": "Archer_024.png",
+    "index": 24,
+    "category": "idle",
+    "area": 3674,
+    "bw": 68,
+    "bh": 80,
+    "aspect": 0.85,
+    "lum": 111.7,
+    "hi": 0.0234,
+    "blue": 0.025,
+    "bot": 81,
+    "adjacency": 0.139
+   },
+   {
+    "file": "Archer_025.png",
+    "index": 25,
+    "category": "idle",
+    "area": 3717,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 103.0,
+    "hi": 0.0148,
+    "blue": 0.0355,
+    "bot": 79,
+    "adjacency": 0.0156
+   },
+   {
+    "file": "Archer_026.png",
+    "index": 26,
+    "category": "idle",
+    "area": 3720,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.1,
+    "hi": 0.0153,
+    "blue": 0.0368,
+    "bot": 80,
+    "adjacency": 0.234
+   },
+   {
+    "file": "Archer_027.png",
+    "index": 27,
+    "category": "attack",
+    "area": 4626,
+    "bw": 85,
+    "bh": 80,
+    "aspect": 1.062,
+    "lum": 150.3,
+    "hi": 0.0791,
+    "blue": 0.0376,
+    "bot": 81,
+    "adjacency": 0.2261
+   },
+   {
+    "file": "Archer_028.png",
+    "index": 28,
+    "category": "idle",
+    "area": 3610,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 114.1,
+    "hi": 0.0269,
+    "blue": 0.0241,
+    "bot": 81,
+    "adjacency": 0.1595
+   },
+   {
+    "file": "Archer_029.png",
+    "index": 29,
+    "category": "idle",
+    "area": 3851,
+    "bw": 74,
+    "bh": 80,
+    "aspect": 0.925,
+    "lum": 110.0,
+    "hi": 0.0413,
+    "blue": 0.0216,
+    "bot": 81,
+    "adjacency": 0.195
+   },
+   {
+    "file": "Archer_030.png",
+    "index": 30,
+    "category": "idle",
+    "area": 3800,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.5,
+    "hi": 0.0132,
+    "blue": 0.0229,
+    "bot": 83,
+    "adjacency": 0.15
+   },
+   {
+    "file": "Archer_031.png",
+    "index": 31,
+    "category": "idle",
+    "area": 3682,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 111.7,
+    "hi": 0.025,
+    "blue": 0.0253,
+    "bot": 81,
+    "adjacency": 0.1309
+   },
+   {
+    "file": "Archer_032.png",
+    "index": 32,
+    "category": "idle",
+    "area": 3698,
+    "bw": 66,
+    "bh": 81,
+    "aspect": 0.815,
+    "lum": 102.0,
+    "hi": 0.0141,
+    "blue": 0.0154,
+    "bot": 82,
+    "adjacency": 0.133
+   },
+   {
+    "file": "Archer_033.png",
+    "index": 33,
+    "category": "idle",
+    "area": 3752,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 112.0,
+    "hi": 0.0325,
+    "blue": 0.024,
+    "bot": 81,
+    "adjacency": 0.147
+   },
+   {
+    "file": "Archer_034.png",
+    "index": 34,
+    "category": "idle",
+    "area": 3715,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 103.0,
+    "hi": 0.0148,
+    "blue": 0.0369,
+    "bot": 79,
+    "adjacency": 0.0207
+   },
+   {
+    "file": "Archer_035.png",
+    "index": 35,
+    "category": "idle",
+    "area": 3723,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.1,
+    "hi": 0.0156,
+    "blue": 0.0365,
+    "bot": 80,
+    "adjacency": 0.0556
+   },
+   {
+    "file": "Archer_036.png",
+    "index": 36,
+    "category": "idle",
+    "area": 3743,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.2,
+    "hi": 0.0147,
+    "blue": 0.0377,
+    "bot": 80,
+    "adjacency": 0.2261
+   },
+   {
+    "file": "Archer_037.png",
+    "index": 37,
+    "category": "attack",
+    "area": 4619,
+    "bw": 85,
+    "bh": 81,
+    "aspect": 1.049,
+    "lum": 194.1,
+    "hi": 0.2659,
+    "blue": 0.0364,
+    "bot": 82,
+    "adjacency": 0.2207
+   },
+   {
+    "file": "Archer_038.png",
+    "index": 38,
+    "category": "idle",
+    "area": 4128,
+    "bw": 80,
+    "bh": 81,
+    "aspect": 0.988,
+    "lum": 104.0,
+    "hi": 0.0005,
+    "blue": 0.0446,
+    "bot": 82,
+    "adjacency": 0.2086
+   },
+   {
+    "file": "Archer_039.png",
+    "index": 39,
+    "category": "idle",
+    "area": 3764,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 108.9,
+    "hi": 0.03,
+    "blue": 0.0234,
+    "bot": 79,
+    "adjacency": 0.1329
+   },
+   {
+    "file": "Archer_040.png",
+    "index": 40,
+    "category": "idle",
+    "area": 3799,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.5,
+    "hi": 0.0142,
+    "blue": 0.0229,
+    "bot": 83,
+    "adjacency": 0.1511
+   },
+   {
+    "file": "Archer_041.png",
+    "index": 41,
+    "category": "idle",
+    "area": 3657,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 112.0,
+    "hi": 0.0186,
+    "blue": 0.0252,
+    "bot": 81,
+    "adjacency": 0.1342
+   },
+   {
+    "file": "Archer_042.png",
+    "index": 42,
+    "category": "idle",
+    "area": 3738,
+    "bw": 67,
+    "bh": 82,
+    "aspect": 0.817,
+    "lum": 101.0,
+    "hi": 0.0134,
+    "blue": 0.0214,
+    "bot": 83,
+    "adjacency": 0.1574
+   },
+   {
+    "file": "Archer_043.png",
+    "index": 43,
+    "category": "idle",
+    "area": 3703,
+    "bw": 70,
+    "bh": 79,
+    "aspect": 0.886,
+    "lum": 108.8,
+    "hi": 0.0235,
+    "blue": 0.0373,
+    "bot": 80,
+    "adjacency": 0.1464
+   },
+   {
+    "file": "Archer_044.png",
+    "index": 44,
+    "category": "idle",
+    "area": 3733,
+    "bw": 68,
+    "bh": 79,
+    "aspect": 0.861,
+    "lum": 103.2,
+    "hi": 0.0145,
+    "blue": 0.0372,
+    "bot": 80,
+    "adjacency": 0.043
+   },
+   {
+    "file": "Archer_045.png",
+    "index": 45,
+    "category": "idle",
+    "area": 3721,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 102.9,
+    "hi": 0.015,
+    "blue": 0.0368,
+    "bot": 79,
+    "adjacency": 0.0433
+   },
+   {
+    "file": "Archer_046.png",
+    "index": 46,
+    "category": "idle",
+    "area": 3726,
+    "bw": 68,
+    "bh": 78,
+    "aspect": 0.872,
+    "lum": 103.0,
+    "hi": 0.0145,
+    "blue": 0.0362,
+    "bot": 79,
+    "adjacency": 0.2285
+   },
+   {
+    "file": "Archer_047.png",
+    "index": 47,
+    "category": "attack",
+    "area": 4619,
+    "bw": 85,
+    "bh": 81,
+    "aspect": 1.049,
+    "lum": 194.1,
+    "hi": 0.2659,
+    "blue": 0.0364,
+    "bot": 82,
+    "adjacency": 0.2121
+   },
+   {
+    "file": "Archer_048.png",
+    "index": 48,
+    "category": "idle",
+    "area": 3753,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 106.4,
+    "hi": 0.0165,
+    "blue": 0.0266,
+    "bot": 79,
+    "adjacency": 0.0251
+   },
+   {
+    "file": "Archer_049.png",
+    "index": 49,
+    "category": "idle",
+    "area": 3770,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 109.2,
+    "hi": 0.0276,
+    "blue": 0.026,
+    "bot": 79,
+    "adjacency": 0.1501
+   },
+   {
+    "file": "Archer_050.png",
+    "index": 50,
+    "category": "idle",
+    "area": 3809,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.6,
+    "hi": 0.0139,
+    "blue": 0.0223,
+    "bot": 83,
+    "adjacency": 0.1901
+   },
+   {
+    "file": "Archer_051.png",
+    "index": 51,
+    "category": "idle",
+    "area": 3966,
+    "bw": 69,
+    "bh": 82,
+    "aspect": 0.841,
+    "lum": 105.2,
+    "hi": 0.0055,
+    "blue": 0.0313,
+    "bot": 82,
+    "adjacency": 0.1306
+   },
+   {
+    "file": "Archer_052.png",
+    "index": 52,
+    "category": "idle",
+    "area": 3738,
+    "bw": 67,
+    "bh": 82,
+    "aspect": 0.817,
+    "lum": 101.3,
+    "hi": 0.0136,
+    "blue": 0.0193,
+    "bot": 83,
+    "adjacency": 0.1473
+   },
+   {
+    "file": "Archer_053.png",
+    "index": 53,
+    "category": "idle",
+    "area": 3685,
+    "bw": 71,
+    "bh": 79,
+    "aspect": 0.899,
+    "lum": 106.6,
+    "hi": 0.016,
+    "blue": 0.0214,
+    "bot": 80,
+    "adjacency": 0.1231
+   },
+   {
+    "file": "Archer_054.png",
+    "index": 54,
+    "category": "idle",
+    "area": 3686,
+    "bw": 68,
+    "bh": 81,
+    "aspect": 0.84,
+    "lum": 113.5,
+    "hi": 0.0328,
+    "blue": 0.0244,
+    "bot": 82,
+    "adjacency": 0.1526
+   },
+   {
+    "file": "Archer_055.png",
+    "index": 55,
+    "category": "idle",
+    "area": 3758,
+    "bw": 69,
+    "bh": 79,
+    "aspect": 0.873,
+    "lum": 103.5,
+    "hi": 0.0141,
+    "blue": 0.0362,
+    "bot": 80,
+    "adjacency": 0.0156
+   },
+   {
+    "file": "Archer_056.png",
+    "index": 56,
+    "category": "idle",
+    "area": 3742,
+    "bw": 69,
+    "bh": 79,
+    "aspect": 0.873,
+    "lum": 103.2,
+    "hi": 0.0147,
+    "blue": 0.0371,
+    "bot": 80,
+    "adjacency": 0.1409
+   },
+   {
+    "file": "Archer_057.png",
+    "index": 57,
+    "category": "idle",
+    "area": 3770,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 110.4,
+    "hi": 0.0167,
+    "blue": 0.0377,
+    "bot": 81,
+    "adjacency": 0.1344
+   },
+   {
+    "file": "Archer_058.png",
+    "index": 58,
+    "category": "idle",
+    "area": 3815,
+    "bw": 68,
+    "bh": 80,
+    "aspect": 0.85,
+    "lum": 103.5,
+    "hi": 0.0102,
+    "blue": 0.0336,
+    "bot": 81,
+    "adjacency": 0.0917
+   },
+   {
+    "file": "Archer_059.png",
+    "index": 59,
+    "category": "idle",
+    "area": 3720,
+    "bw": 67,
+    "bh": 79,
+    "aspect": 0.848,
+    "lum": 102.0,
+    "hi": 0.0142,
+    "blue": 0.0274,
+    "bot": 80,
+    "adjacency": 0.3865
+   },
+   {
+    "file": "Archer_060.png",
+    "index": 60,
+    "category": "idle",
+    "area": 3839,
+    "bw": 94,
+    "bh": 81,
+    "aspect": 1.16,
+    "lum": 105.0,
+    "hi": 0.0138,
+    "blue": 0.0232,
+    "bot": 82,
+    "adjacency": 0.3601
+   },
+   {
+    "file": "Archer_061.png",
+    "index": 61,
+    "category": "attack",
+    "area": 4351,
+    "bw": 77,
+    "bh": 83,
+    "aspect": 0.928,
+    "lum": 145.9,
+    "hi": 0.0779,
+    "blue": 0.0329,
+    "bot": 83,
+    "adjacency": 0.169
+   },
+   {
+    "file": "Archer_062.png",
+    "index": 62,
+    "category": "attack",
+    "area": 3774,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 143.9,
+    "hi": 0.0829,
+    "blue": 0.0273,
+    "bot": 79,
+    "adjacency": 0.1365
+   },
+   {
+    "file": "Archer_063.png",
+    "index": 63,
+    "category": "idle",
+    "area": 3799,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.5,
+    "hi": 0.0142,
+    "blue": 0.0229,
+    "bot": 83,
+    "adjacency": 0.0622
+   },
+   {
+    "file": "Archer_064.png",
+    "index": 64,
+    "category": "idle",
+    "area": 3822,
+    "bw": 72,
+    "bh": 82,
+    "aspect": 0.878,
+    "lum": 103.8,
+    "hi": 0.0081,
+    "blue": 0.0217,
+    "bot": 82,
+    "adjacency": 0.1016
+   },
+   {
+    "file": "Archer_065.png",
+    "index": 65,
+    "category": "idle",
+    "area": 3725,
+    "bw": 67,
+    "bh": 82,
+    "aspect": 0.817,
+    "lum": 101.4,
+    "hi": 0.0142,
+    "blue": 0.018,
+    "bot": 83,
+    "adjacency": 0.157
+   },
+   {
+    "file": "Archer_066.png",
+    "index": 66,
+    "category": "idle",
+    "area": 3710,
+    "bw": 71,
+    "bh": 78,
+    "aspect": 0.91,
+    "lum": 109.4,
+    "hi": 0.0221,
+    "blue": 0.0369,
+    "bot": 79,
+    "adjacency": 0.155
+   },
+   {
+    "file": "Archer_067.png",
+    "index": 67,
+    "category": "idle",
+    "area": 3727,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 102.9,
+    "hi": 0.0148,
+    "blue": 0.0354,
+    "bot": 79,
+    "adjacency": 0.0103
+   },
+   {
+    "file": "Archer_068.png",
+    "index": 68,
+    "category": "idle",
+    "area": 3716,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 102.9,
+    "hi": 0.014,
+    "blue": 0.0363,
+    "bot": 79,
+    "adjacency": 0.0091
+   },
+   {
+    "file": "Archer_069.png",
+    "index": 69,
+    "category": "idle",
+    "area": 3725,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 103.1,
+    "hi": 0.0142,
+    "blue": 0.0357,
+    "bot": 79,
+    "adjacency": 0.0034
+   },
+   {
+    "file": "Archer_070.png",
+    "index": 70,
+    "category": "idle",
+    "area": 3724,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 103.0,
+    "hi": 0.0148,
+    "blue": 0.0357,
+    "bot": 79,
+    "adjacency": 0.0143
+   },
+   {
+    "file": "Archer_071.png",
+    "index": 71,
+    "category": "idle",
+    "area": 3723,
+    "bw": 69,
+    "bh": 78,
+    "aspect": 0.885,
+    "lum": 103.0,
+    "hi": 0.015,
+    "blue": 0.0373,
+    "bot": 79,
+    "adjacency": 0.0458
+   },
+   {
+    "file": "Archer_072.png",
+    "index": 72,
+    "category": "idle",
+    "area": 3729,
+    "bw": 68,
+    "bh": 78,
+    "aspect": 0.872,
+    "lum": 102.9,
+    "hi": 0.0156,
+    "blue": 0.0375,
+    "bot": 79,
+    "adjacency": 0.1886
+   },
+   {
+    "file": "Archer_073.png",
+    "index": 73,
+    "category": "attack",
+    "area": 3773,
+    "bw": 78,
+    "bh": 75,
+    "aspect": 1.04,
+    "lum": 143.1,
+    "hi": 0.0912,
+    "blue": 0.0199,
+    "bot": 76,
+    "adjacency": 0.684
+   },
+   {
+    "file": "Archer_074.png",
+    "index": 74,
+    "category": "effect",
+    "area": 607,
+    "bw": 40,
+    "bh": 57,
+    "aspect": 0.702,
+    "lum": 132.4,
+    "hi": 0.0329,
+    "blue": 0.1614,
+    "bot": 57,
+    "adjacency": 0.6769
+   },
+   {
+    "file": "Archer_075.png",
+    "index": 75,
+    "category": "idle",
+    "area": 3732,
+    "bw": 71,
+    "bh": 79,
+    "aspect": 0.899,
+    "lum": 105.3,
+    "hi": 0.0088,
+    "blue": 0.0238,
+    "bot": 80,
+    "adjacency": 0.1641
+   },
+   {
+    "file": "Archer_076.png",
+    "index": 76,
+    "category": "idle",
+    "area": 3595,
+    "bw": 70,
+    "bh": 81,
+    "aspect": 0.864,
+    "lum": 109.1,
+    "hi": 0.012,
+    "blue": 0.0225,
+    "bot": 82,
+    "adjacency": 0.1195
+   },
+   {
+    "file": "Archer_077.png",
+    "index": 77,
+    "category": "idle",
+    "area": 3800,
+    "bw": 73,
+    "bh": 82,
+    "aspect": 0.89,
+    "lum": 102.5,
+    "hi": 0.0132,
+    "blue": 0.0229,
+    "bot": 83,
+    "adjacency": 0.0308
+   },
+   {
+    "file": "Archer_078.png",
+    "index": 78,
+    "category": "idle",
+    "area": 3774,
+    "bw": 73,
+    "bh": 81,
+    "aspect": 0.901,
+    "lum": 102.5,
+    "hi": 0.0151,
+    "blue": 0.0238,
+    "bot": 82,
+    "adjacency": 0.0091
+   },
+   {
+    "file": "Archer_079.png",
+    "index": 79,
+    "category": "idle",
+    "area": 3780,
+    "bw": 73,
+    "bh": 81,
+    "aspect": 0.901,
+    "lum": 102.4,
+    "hi": 0.0156,
+    "blue": 0.0241,
+    "bot": 82,
+    "adjacency": 0.1425
+   },
+   {
+    "file": "Archer_080.png",
+    "index": 80,
+    "category": "idle",
+    "area": 3722,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 103.6,
+    "hi": 0.0126,
+    "blue": 0.0242,
+    "bot": 79,
+    "adjacency": 0.1212
+   },
+   {
+    "file": "Archer_081.png",
+    "index": 81,
+    "category": "idle",
+    "area": 3825,
+    "bw": 71,
+    "bh": 80,
+    "aspect": 0.887,
+    "lum": 104.5,
+    "hi": 0.0071,
+    "blue": 0.034,
+    "bot": 81,
+    "adjacency": 0.1685
+   },
+   {
+    "file": "Archer_082.png",
+    "index": 82,
+    "category": "idle",
+    "area": 3818,
+    "bw": 71,
+    "bh": 80,
+    "aspect": 0.887,
+    "lum": 110.7,
+    "hi": 0.0372,
+    "blue": 0.0225,
+    "bot": 81,
+    "adjacency": 0.0869
+   },
+   {
+    "file": "Archer_083.png",
+    "index": 83,
+    "category": "idle",
+    "area": 3711,
+    "bw": 71,
+    "bh": 80,
+    "aspect": 0.887,
+    "lum": 107.3,
+    "hi": 0.0092,
+    "blue": 0.0248,
+    "bot": 80,
+    "adjacency": 0.1412
+   },
+   {
+    "file": "Archer_084.png",
+    "index": 84,
+    "category": "idle",
+    "area": 3606,
+    "bw": 69,
+    "bh": 80,
+    "aspect": 0.863,
+    "lum": 110.1,
+    "hi": 0.0105,
+    "blue": 0.0258,
+    "bot": 81,
+    "adjacency": 0.1321
+   },
+   {
+    "file": "Archer_085.png",
+    "index": 85,
+    "category": "idle",
+    "area": 3691,
+    "bw": 70,
+    "bh": 80,
+    "aspect": 0.875,
+    "lum": 108.9,
+    "hi": 0.0108,
+    "blue": 0.0238,
+    "bot": 81,
+    "adjacency": 0.0786
+   },
+   {
+    "file": "Archer_086.png",
+    "index": 86,
+    "category": "idle",
+    "area": 3707,
+    "bw": 71,
+    "bh": 79,
+    "aspect": 0.899,
+    "lum": 105.6,
+    "hi": 0.0111,
+    "blue": 0.0248,
+    "bot": 80,
+    "adjacency": 0.1561
+   },
+   {
+    "file": "Archer_087.png",
+    "index": 87,
+    "category": "idle",
+    "area": 3687,
+    "bw": 66,
+    "bh": 81,
+    "aspect": 0.815,
+    "lum": 103.1,
+    "hi": 0.0152,
+    "blue": 0.0155,
+    "bot": 82,
+    "adjacency": 0.2021
+   },
+   {
+    "file": "Archer_088.png",
+    "index": 88,
+    "category": "attack",
+    "area": 4618,
+    "bw": 84,
+    "bh": 78,
+    "aspect": 1.077,
+    "lum": 153.6,
+    "hi": 0.099,
+    "blue": 0.0366,
+    "bot": 79,
+    "adjacency": 0.182
+   },
+   {
+    "file": "Archer_089.png",
+    "index": 89,
+    "category": "idle",
+    "area": 3740,
+    "bw": 70,
+    "bh": 79,
+    "aspect": 0.886,
+    "lum": 104.7,
+    "hi": 0.0102,
+    "blue": 0.0246,
+    "bot": 80,
+    "adjacency": 0.1337
+   },
+   {
+    "file": "Archer_090.png",
+    "index": 90,
+    "category": "idle",
+    "area": 3760,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 107.2,
+    "hi": 0.0186,
+    "blue": 0.0263,
+    "bot": 79,
+    "adjacency": 0.0603
+   },
+   {
+    "file": "Archer_091.png",
+    "index": 91,
+    "category": "attack",
+    "area": 3859,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 149.9,
+    "hi": 0.1143,
+    "blue": 0.0259,
+    "bot": 79,
+    "adjacency": 0.0
+   },
+   {
+    "file": "Archer_092.png",
+    "index": 92,
+    "category": "attack",
+    "area": 3859,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 149.9,
+    "hi": 0.1143,
+    "blue": 0.0259,
+    "bot": 79,
+    "adjacency": 0.0605
+   },
+   {
+    "file": "Archer_093.png",
+    "index": 93,
+    "category": "idle",
+    "area": 3868,
+    "bw": 76,
+    "bh": 78,
+    "aspect": 0.974,
+    "lum": 112.7,
+    "hi": 0.03,
+    "blue": 0.029,
+    "bot": 79,
+    "adjacency": 0.0559
+   },
+   {
+    "file": "Archer_094.png",
+    "index": 94,
+    "category": "attack",
+    "area": 3897,
+    "bw": 76,
+    "bh": 78,
+    "aspect": 0.974,
+    "lum": 190.5,
+    "hi": 0.3297,
+    "blue": 0.0251,
+    "bot": 79,
+    "adjacency": 0.078
+   },
+   {
+    "file": "Archer_095.png",
+    "index": 95,
+    "category": "idle",
+    "area": 3741,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 108.7,
+    "hi": 0.023,
+    "blue": 0.0243,
+    "bot": 79,
+    "adjacency": 0.0142
+   },
+   {
+    "file": "Archer_096.png",
+    "index": 96,
+    "category": "idle",
+    "area": 3747,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 108.1,
+    "hi": 0.0227,
+    "blue": 0.0259,
+    "bot": 79,
+    "adjacency": 0.0248
+   },
+   {
+    "file": "Archer_097.png",
+    "index": 97,
+    "category": "idle",
+    "area": 3786,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 109.2,
+    "hi": 0.0288,
+    "blue": 0.0259,
+    "bot": 79,
+    "adjacency": 0.0561
+   },
+   {
+    "file": "Archer_098.png",
+    "index": 98,
+    "category": "idle",
+    "area": 3783,
+    "bw": 75,
+    "bh": 78,
+    "aspect": 0.962,
+    "lum": 107.4,
+    "hi": 0.0288,
+    "blue": 0.0238,
+    "bot": 79,
+    "adjacency": 0.1142
+   },
+   {
+    "file": "Archer_099.png",
+    "index": 99,
+    "category": "idle",
+    "area": 3854,
+    "bw": 69,
+    "bh": 79,
+    "aspect": 0.873,
+    "lum": 102.3,
+    "hi": 0.0086,
+    "blue": 0.0768,
+    "bot": 80,
+    "adjacency": 0.17
+   },
+   {
+    "file": "Archer_100.png",
+    "index": 100,
+    "category": "attack",
+    "area": 4618,
+    "bw": 84,
+    "bh": 78,
+    "aspect": 1.077,
+    "lum": 153.6,
+    "hi": 0.099,
+    "blue": 0.0366,
+    "bot": 79,
+    "adjacency": 0.0723
+   },
+   {
+    "file": "Archer_101.png",
+    "index": 101,
+    "category": "idle",
+    "area": 4633,
+    "bw": 83,
+    "bh": 77,
+    "aspect": 1.078,
+    "lum": 111.2,
+    "hi": 0.0,
+    "blue": 0.038,
+    "bot": 78,
+    "adjacency": 0.4256
+   },
+   {
+    "file": "Archer_102.png",
+    "index": 102,
+    "category": "idle",
+    "area": 6374,
+    "bw": 113,
+    "bh": 80,
+    "aspect": 1.413,
+    "lum": 110.5,
+    "hi": 0.0047,
+    "blue": 0.4024,
+    "bot": 81,
+    "adjacency": 0.4046
+   },
+   {
+    "file": "Archer_103.png",
+    "index": 103,
+    "category": "idle",
+    "area": 3745,
+    "bw": 83,
+    "bh": 71,
+    "aspect": 1.169,
+    "lum": 106.5,
+    "hi": 0.0126,
+    "blue": 0.0077,
+    "bot": 72,
+    "adjacency": 0.6868
+   },
+   {
+    "file": "Archer_104.png",
+    "index": 104,
+    "category": "effect",
+    "area": 628,
+    "bw": 42,
+    "bh": 45,
+    "aspect": 0.933,
+    "lum": 106.7,
+    "hi": 0.0,
+    "blue": 0.1624,
+    "bot": 45,
+    "adjacency": 0.7757
+   },
+   {
+    "file": "Archer_105.png",
+    "index": 105,
+    "category": "attack",
+    "area": 11000,
+    "bw": 117,
+    "bh": 113,
+    "aspect": 1.035,
+    "lum": 124.8,
+    "hi": 0.0061,
+    "blue": 0.5991,
+    "bot": 113,
+    "adjacency": 0.1546
+   },
+   {
+    "file": "Archer_106.png",
+    "index": 106,
+    "category": "attack",
+    "area": 9136,
+    "bw": 115,
+    "bh": 111,
+    "aspect": 1.036,
+    "lum": 120.9,
+    "hi": 0.0007,
+    "blue": 0.5389,
+    "bot": 110,
+    "adjacency": 0.4713
+   },
+   {
+    "file": "Archer_107.png",
+    "index": 107,
+    "category": "idle",
+    "area": 4123,
+    "bw": 85,
+    "bh": 78,
+    "aspect": 1.09,
+    "lum": 105.1,
+    "hi": 0.0206,
+    "blue": 0.0,
+    "bot": 79,
+    "adjacency": 0.7448
+   },
+   {
+    "file": "Archer_108.png",
+    "index": 108,
+    "category": "effect",
+    "area": 330,
+    "bw": 38,
+    "bh": 25,
+    "aspect": 1.52,
+    "lum": 142.7,
+    "hi": 0.0,
+    "blue": 0.3121,
+    "bot": 26,
+    "adjacency": 0.4551
+   },
+   {
+    "file": "Archer_109.png",
+    "index": 109,
+    "category": "effect",
+    "area": 383,
+    "bw": 36,
+    "bh": 18,
+    "aspect": 2.0,
+    "lum": 82.3,
+    "hi": 0.0,
+    "blue": 0.0,
+    "bot": 19,
+    "adjacency": 0.7663
+   },
+   {
+    "file": "Archer_110.png",
+    "index": 110,
+    "category": "attack",
+    "area": 6395,
+    "bw": 90,
+    "bh": 108,
+    "aspect": 0.833,
+    "lum": 118.7,
+    "hi": 0.0116,
+    "blue": 0.3936,
+    "bot": 108,
+    "adjacency": 0.4806
+   },
+   {
+    "file": "Archer_111.png",
+    "index": 111,
+    "category": "attack",
+    "area": 4007,
+    "bw": 84,
+    "bh": 71,
+    "aspect": 1.183,
+    "lum": 141.5,
+    "hi": 0.0963,
+    "blue": 0.0,
+    "bot": 72,
+    "adjacency": 0.7324
+   },
+   {
+    "file": "Archer_112.png",
+    "index": 112,
+    "category": "effect",
+    "area": 390,
+    "bw": 38,
+    "bh": 16,
+    "aspect": 2.375,
+    "lum": 86.3,
+    "hi": 0.0,
+    "blue": 0.0,
+    "bot": 16,
+    "adjacency": 0.7524
+   },
+   {
+    "file": "Archer_113.png",
+    "index": 113,
+    "category": "die",
+    "area": 4326,
+    "bw": 152,
+    "bh": 66,
+    "aspect": 2.303,
+    "lum": 108.0,
+    "hi": 0.0069,
+    "blue": 0.012,
+    "bot": 66,
+    "adjacency": 0.1411
+   },
+   {
+    "file": "Archer_114.png",
+    "index": 114,
+    "category": "die",
+    "area": 4177,
+    "bw": 152,
+    "bh": 64,
+    "aspect": 2.375,
+    "lum": 107.6,
+    "hi": 0.0156,
+    "blue": 0.0158,
+    "bot": 65,
+    "adjacency": 0.6802
+   },
+   {
+    "file": "Archer_115.png",
+    "index": 115,
+    "category": "idle",
+    "area": 4850,
+    "bw": 90,
+    "bh": 82,
+    "aspect": 1.098,
+    "lum": 113.9,
+    "hi": 0.0177,
+    "blue": 0.2157,
+    "bot": 83,
+    "adjacency": null
+   }
+  ]
+ },
+ "unit_catalog": {
+  "unit_count": 64,
+  "total_frames": 7376,
+  "generated_units": [
+   "abyssknight",
+   "android",
+   "archer",
+   "archmage",
+   "assassin",
+   "banditarcher",
+   "banditmage",
+   "banditwarrior",
+   "battlemage",
+   "berserker",
+   "bishop",
+   "blackarcher",
+   "blackknight",
+   "blackmage",
+   "blacktemplar",
+   "blackwarrior",
+   "champion",
+   "cleric",
+   "dragoon",
+   "drakeblue",
+   "drakered",
+   "fifthgoldknight",
+   "firstgoldknight",
+   "fourthgoldknight",
+   "gladiator",
+   "hunter",
+   "javelineer",
+   "king",
+   "kni",
+   "kuregon",
+   "kurestalknight",
+   "kurestalmaiden",
+   "lancer",
+   "magician",
+   "nightshade",
+   "phantom",
+   "ranger",
+   "royalguard",
+   "royalknight",
+   "secondgoldknight",
+   "sentinel",
+   "sniper",
+   "spearman",
+   "thief",
+   "thirdgoldknight",
+   "uassassin",
+   "uberserker",
+   "ubishop",
+   "ucrusader",
+   "uenchantress",
+   "ugladiator",
+   "uhero",
+   "uhunter",
+   "ukurestalmaiden",
+   "ulancer",
+   "upriest",
+   "uranger",
+   "usentinel",
+   "usniper",
+   "uspearman",
+   "uthief",
+   "warrior",
+   "windwalker",
+   "wizard"
+  ],
+  "units": {
+   "AbyssKnight": {
+    "frames": 96,
+    "segments": 14,
+    "animations": {
+     "idle": 59,
+     "attack": 18,
+     "die": 15,
+     "effect": 4
+    },
+    "fallbacks": []
+   },
+   "Android": {
+    "frames": 111,
+    "segments": 13,
+    "animations": {
+     "idle": 81,
+     "attack": 8,
+     "die": 21,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "Archer": {
+    "frames": 116,
+    "segments": 13,
+    "animations": {
+     "idle": 88,
+     "attack": 20,
+     "die": 3,
+     "effect": 5
+    },
+    "fallbacks": []
+   },
+   "Archmage": {
+    "frames": 138,
+    "segments": 17,
+    "animations": {
+     "idle": 95,
+     "attack": 4,
+     "die": 27,
+     "effect": 12
+    },
+    "fallbacks": []
+   },
+   "Assassin": {
+    "frames": 83,
+    "segments": 11,
+    "animations": {
+     "idle": 58,
+     "attack": 8,
+     "die": 15,
+     "effect": 2
+    },
+    "fallbacks": []
+   },
+   "BanditArcher": {
+    "frames": 146,
+    "segments": 17,
+    "animations": {
+     "idle": 102,
+     "attack": 1,
+     "die": 24,
+     "effect": 19
+    },
+    "fallbacks": []
+   },
+   "BanditMage": {
+    "frames": 126,
+    "segments": 13,
+    "animations": {
+     "idle": 86,
+     "attack": 10,
+     "die": 30
+    },
+    "fallbacks": []
+   },
+   "BanditWarrior": {
+    "frames": 110,
+    "segments": 11,
+    "animations": {
+     "idle": 71,
+     "attack": 4,
+     "die": 17,
+     "effect": 18
+    },
+    "fallbacks": []
+   },
+   "BattleMage": {
+    "frames": 91,
+    "segments": 12,
+    "animations": {
+     "idle": 46,
+     "attack": 31,
+     "die": 13,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "Berserker": {
+    "frames": 94,
+    "segments": 10,
+    "animations": {
+     "idle": 66,
+     "attack": 3,
+     "die": 24,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "Bishop": {
+    "frames": 126,
+    "segments": 17,
+    "animations": {
+     "idle": 97,
+     "attack": 6,
+     "die": 23
+    },
+    "fallbacks": []
+   },
+   "BlackArcher": {
+    "frames": 145,
+    "segments": 13,
+    "animations": {
+     "idle": 99,
+     "attack": 8,
+     "die": 19,
+     "effect": 19
+    },
+    "fallbacks": []
+   },
+   "BlackKnight": {
+    "frames": 120,
+    "segments": 15,
+    "animations": {
+     "idle": 68,
+     "attack": 5,
+     "die": 18,
+     "effect": 29
+    },
+    "fallbacks": []
+   },
+   "BlackMage": {
+    "frames": 129,
+    "segments": 13,
+    "animations": {
+     "idle": 106,
+     "attack": 4,
+     "die": 16,
+     "effect": 3
+    },
+    "fallbacks": []
+   },
+   "BlackTemplar": {
+    "frames": 121,
+    "segments": 15,
+    "animations": {
+     "idle": 67,
+     "attack": 4,
+     "die": 20,
+     "effect": 30
+    },
+    "fallbacks": []
+   },
+   "BlackWarrior": {
+    "frames": 109,
+    "segments": 11,
+    "animations": {
+     "idle": 75,
+     "attack": 2,
+     "die": 15,
+     "effect": 17
+    },
+    "fallbacks": [
+     {
+      "animation": "attack",
+      "kind": "run",
+      "frames": [
+       87,
+       88
+      ]
+     }
+    ]
+   },
+   "Champion": {
+    "frames": 107,
+    "segments": 14,
+    "animations": {
+     "idle": 85,
+     "attack": 5,
+     "die": 1,
+     "effect": 16
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "run",
+      "frames": [
+       43,
+       43
+      ]
+     }
+    ]
+   },
+   "Cleric": {
+    "frames": 126,
+    "segments": 17,
+    "animations": {
+     "idle": 90,
+     "attack": 4,
+     "die": 32
+    },
+    "fallbacks": []
+   },
+   "Dragoon": {
+    "frames": 90,
+    "segments": 12,
+    "animations": {
+     "idle": 58,
+     "attack": 16,
+     "die": 16
+    },
+    "fallbacks": []
+   },
+   "DrakeBlue": {
+    "frames": 90,
+    "segments": 12,
+    "animations": {
+     "idle": 62,
+     "attack": 10,
+     "die": 18
+    },
+    "fallbacks": []
+   },
+   "DrakeRed": {
+    "frames": 102,
+    "segments": 13,
+    "animations": {
+     "idle": 72,
+     "attack": 13,
+     "die": 17
+    },
+    "fallbacks": []
+   },
+   "FifthGoldKnight": {
+    "frames": 94,
+    "segments": 11,
+    "animations": {
+     "idle": 58,
+     "attack": 19,
+     "die": 16,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "FirstGoldKnight": {
+    "frames": 120,
+    "segments": 15,
+    "animations": {
+     "idle": 75,
+     "attack": 16,
+     "die": 1,
+     "effect": 28
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "run",
+      "frames": [
+       4,
+       4
+      ]
+     }
+    ]
+   },
+   "FourthGoldKnight": {
+    "frames": 90,
+    "segments": 11,
+    "animations": {
+     "idle": 76,
+     "attack": 11,
+     "die": 3
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       52,
+       78,
+       79
+      ]
+     }
+    ]
+   },
+   "Gladiator": {
+    "frames": 93,
+    "segments": 13,
+    "animations": {
+     "idle": 71,
+     "attack": 4,
+     "die": 18
+    },
+    "fallbacks": []
+   },
+   "Hunter": {
+    "frames": 148,
+    "segments": 12,
+    "animations": {
+     "idle": 107,
+     "attack": 3,
+     "die": 18,
+     "effect": 20
+    },
+    "fallbacks": [
+     {
+      "animation": "attack",
+      "kind": "run",
+      "frames": [
+       96,
+       98
+      ]
+     }
+    ]
+   },
+   "Javelineer": {
+    "frames": 108,
+    "segments": 9,
+    "animations": {
+     "idle": 69,
+     "attack": 12,
+     "die": 22,
+     "effect": 5
+    },
+    "fallbacks": []
+   },
+   "King": {
+    "frames": 94,
+    "segments": 13,
+    "animations": {
+     "idle": 65,
+     "attack": 7,
+     "die": 18,
+     "effect": 4
+    },
+    "fallbacks": []
+   },
+   "Kni": {
+    "frames": 121,
+    "segments": 19,
+    "animations": {
+     "idle": 69,
+     "attack": 4,
+     "die": 18,
+     "effect": 30
+    },
+    "fallbacks": []
+   },
+   "Kuregon": {
+    "frames": 47,
+    "segments": 6,
+    "animations": {
+     "idle": 37,
+     "attack": 5,
+     "die": 3,
+     "effect": 2
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       0,
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   "KurestalKnight": {
+    "frames": 96,
+    "segments": 12,
+    "animations": {
+     "idle": 78,
+     "attack": 4,
+     "die": 11,
+     "effect": 3
+    },
+    "fallbacks": []
+   },
+   "KurestalMaiden": {
+    "frames": 138,
+    "segments": 18,
+    "animations": {
+     "idle": 93,
+     "attack": 18,
+     "die": 27
+    },
+    "fallbacks": []
+   },
+   "Lancer": {
+    "frames": 108,
+    "segments": 11,
+    "animations": {
+     "idle": 84,
+     "attack": 3,
+     "die": 3,
+     "effect": 18
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       5,
+       83,
+       102
+      ]
+     }
+    ]
+   },
+   "Magician": {
+    "frames": 129,
+    "segments": 14,
+    "animations": {
+     "idle": 83,
+     "attack": 23,
+     "die": 20,
+     "effect": 3
+    },
+    "fallbacks": []
+   },
+   "Nightshade": {
+    "frames": 96,
+    "segments": 10,
+    "animations": {
+     "idle": 87,
+     "attack": 1,
+     "die": 3,
+     "effect": 5
+    },
+    "fallbacks": [
+     {
+      "animation": "attack",
+      "kind": "run",
+      "frames": [
+       10,
+       10
+      ]
+     },
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       15,
+       16,
+       34
+      ]
+     }
+    ]
+   },
+   "Phantom": {
+    "frames": 107,
+    "segments": 12,
+    "animations": {
+     "idle": 49,
+     "attack": 38,
+     "die": 3,
+     "effect": 17
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       11,
+       13,
+       98
+      ]
+     }
+    ]
+   },
+   "Ranger": {
+    "frames": 145,
+    "segments": 15,
+    "animations": {
+     "idle": 95,
+     "attack": 9,
+     "die": 22,
+     "effect": 19
+    },
+    "fallbacks": []
+   },
+   "RoyalGuard": {
+    "frames": 94,
+    "segments": 11,
+    "animations": {
+     "idle": 74,
+     "attack": 6,
+     "die": 10,
+     "effect": 4
+    },
+    "fallbacks": []
+   },
+   "RoyalKnight": {
+    "frames": 121,
+    "segments": 14,
+    "animations": {
+     "idle": 70,
+     "attack": 6,
+     "die": 15,
+     "effect": 30
+    },
+    "fallbacks": []
+   },
+   "SecondGoldKnight": {
+    "frames": 121,
+    "segments": 16,
+    "animations": {
+     "idle": 62,
+     "attack": 16,
+     "die": 29,
+     "effect": 14
+    },
+    "fallbacks": []
+   },
+   "Sentinel": {
+    "frames": 144,
+    "segments": 20,
+    "animations": {
+     "idle": 95,
+     "attack": 18,
+     "die": 15,
+     "effect": 16
+    },
+    "fallbacks": []
+   },
+   "Sniper": {
+    "frames": 146,
+    "segments": 16,
+    "animations": {
+     "idle": 91,
+     "attack": 13,
+     "die": 24,
+     "effect": 18
+    },
+    "fallbacks": []
+   },
+   "Spearman": {
+    "frames": 109,
+    "segments": 13,
+    "animations": {
+     "idle": 80,
+     "attack": 9,
+     "die": 3,
+     "effect": 17
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       18,
+       21,
+       22
+      ]
+     }
+    ]
+   },
+   "Thief": {
+    "frames": 90,
+    "segments": 12,
+    "animations": {
+     "idle": 61,
+     "attack": 19,
+     "die": 10
+    },
+    "fallbacks": []
+   },
+   "ThirdGoldKnight": {
+    "frames": 108,
+    "segments": 15,
+    "animations": {
+     "idle": 79,
+     "attack": 9,
+     "die": 3,
+     "effect": 17
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       1,
+       2,
+       3
+      ]
+     }
+    ]
+   },
+   "UAssassin": {
+    "frames": 90,
+    "segments": 11,
+    "animations": {
+     "idle": 60,
+     "attack": 17,
+     "die": 13
+    },
+    "fallbacks": []
+   },
+   "UBerserker": {
+    "frames": 90,
+    "segments": 10,
+    "animations": {
+     "idle": 72,
+     "attack": 4,
+     "die": 14
+    },
+    "fallbacks": []
+   },
+   "UBishop": {
+    "frames": 126,
+    "segments": 17,
+    "animations": {
+     "idle": 96,
+     "attack": 14,
+     "die": 16
+    },
+    "fallbacks": []
+   },
+   "UCrusader": {
+    "frames": 102,
+    "segments": 11,
+    "animations": {
+     "idle": 85,
+     "attack": 14,
+     "die": 3
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       6,
+       82,
+       91
+      ]
+     }
+    ]
+   },
+   "UEnchantress": {
+    "frames": 171,
+    "segments": 26,
+    "animations": {
+     "idle": 91,
+     "attack": 19,
+     "die": 20,
+     "effect": 41
+    },
+    "fallbacks": []
+   },
+   "UGladiator": {
+    "frames": 90,
+    "segments": 10,
+    "animations": {
+     "idle": 80,
+     "attack": 2,
+     "die": 8
+    },
+    "fallbacks": [
+     {
+      "animation": "attack",
+      "kind": "run",
+      "frames": [
+       30,
+       31
+      ]
+     }
+    ]
+   },
+   "UHero": {
+    "frames": 93,
+    "segments": 11,
+    "animations": {
+     "idle": 50,
+     "attack": 22,
+     "die": 20,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "UHunter": {
+    "frames": 144,
+    "segments": 18,
+    "animations": {
+     "idle": 124,
+     "attack": 18,
+     "die": 1,
+     "effect": 1
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "run",
+      "frames": [
+       48,
+       48
+      ]
+     }
+    ]
+   },
+   "UKurestalMaiden": {
+    "frames": 172,
+    "segments": 24,
+    "animations": {
+     "idle": 97,
+     "attack": 21,
+     "die": 24,
+     "effect": 30
+    },
+    "fallbacks": []
+   },
+   "ULancer": {
+    "frames": 108,
+    "segments": 14,
+    "animations": {
+     "idle": 79,
+     "attack": 10,
+     "die": 3,
+     "effect": 16
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       2,
+       3,
+       89
+      ]
+     }
+    ]
+   },
+   "UPriest": {
+    "frames": 124,
+    "segments": 16,
+    "animations": {
+     "idle": 79,
+     "attack": 26,
+     "die": 19
+    },
+    "fallbacks": []
+   },
+   "URanger": {
+    "frames": 147,
+    "segments": 14,
+    "animations": {
+     "idle": 103,
+     "attack": 22,
+     "die": 4,
+     "effect": 18
+    },
+    "fallbacks": []
+   },
+   "USentinel": {
+    "frames": 143,
+    "segments": 18,
+    "animations": {
+     "idle": 108,
+     "attack": 11,
+     "die": 23,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "USniper": {
+    "frames": 143,
+    "segments": 16,
+    "animations": {
+     "idle": 105,
+     "attack": 22,
+     "die": 2,
+     "effect": 14
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "run",
+      "frames": [
+       12,
+       13
+      ]
+     }
+    ]
+   },
+   "USpearman": {
+    "frames": 108,
+    "segments": 10,
+    "animations": {
+     "idle": 81,
+     "attack": 8,
+     "die": 3,
+     "effect": 16
+    },
+    "fallbacks": [
+     {
+      "animation": "die",
+      "kind": "synthetic",
+      "frames": [
+       75,
+       77,
+       79
+      ]
+     }
+    ]
+   },
+   "UThief": {
+    "frames": 93,
+    "segments": 11,
+    "animations": {
+     "idle": 75,
+     "attack": 4,
+     "die": 11,
+     "effect": 3
+    },
+    "fallbacks": []
+   },
+   "Warrior": {
+    "frames": 109,
+    "segments": 11,
+    "animations": {
+     "idle": 78,
+     "attack": 2,
+     "die": 11,
+     "effect": 18
+    },
+    "fallbacks": []
+   },
+   "Windwalker": {
+    "frames": 139,
+    "segments": 15,
+    "animations": {
+     "idle": 105,
+     "attack": 12,
+     "die": 21,
+     "effect": 1
+    },
+    "fallbacks": []
+   },
+   "Wizard": {
+    "frames": 141,
+    "segments": 20,
+    "animations": {
+     "idle": 102,
+     "attack": 13,
+     "die": 26
+    },
+    "fallbacks": []
+   }
+  },
+  "note": "units 里是每兵种 SpriteFrames 的接入信息（tres 路径 / 帧数 / 动画名 + 帧数 + loop + speed）；unit_catalog 保留分段统计与兜底记录。动画名固定为 idle/attack/die(/effect)，命名见 docs/spriteframes-all.md。"
+ },
+ "scenes": [
+  {
+   "source": "raw/apk/unpacked/textures/MapAtlas.png",
+   "godot": "res://assets/scenes/MapAtlas.png",
+   "bytes": 899397,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/capital.png",
+   "godot": "res://assets/scenes/capital.png",
+   "bytes": 637307,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/catacombs.png",
+   "godot": "res://assets/scenes/catacombs.png",
+   "bytes": 573686,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/city.png",
+   "godot": "res://assets/scenes/city.png",
+   "bytes": 643379,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/citysiege_city.png",
+   "godot": "res://assets/scenes/citysiege_city.png",
+   "bytes": 628517,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/citysiege_city_depth.png",
+   "godot": "res://assets/scenes/citysiege_city_depth.png",
+   "bytes": 38722,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/citysiege_town.png",
+   "godot": "res://assets/scenes/citysiege_town.png",
+   "bytes": 637661,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/citysiege_town_depth.png",
+   "godot": "res://assets/scenes/citysiege_town_depth.png",
+   "bytes": 53231,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/king_chamber.png",
+   "godot": "res://assets/scenes/king_chamber.png",
+   "bytes": 634410,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/quest_cavern.png",
+   "godot": "res://assets/scenes/quest_cavern.png",
+   "bytes": 633473,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/quest_cavern_depth.png",
+   "godot": "res://assets/scenes/quest_cavern_depth.png",
+   "bytes": 65294,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/quest_forest.png",
+   "godot": "res://assets/scenes/quest_forest.png",
+   "bytes": 566833,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/quest_forest_depth.png",
+   "godot": "res://assets/scenes/quest_forest_depth.png",
+   "bytes": 64772,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/quest_town.png",
+   "godot": "res://assets/scenes/quest_town.png",
+   "bytes": 623762,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/quest_town_depth.png",
+   "godot": "res://assets/scenes/quest_town_depth.png",
+   "bytes": 40670,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/village.png",
+   "godot": "res://assets/scenes/village.png",
+   "bytes": 564374,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  }
+ ],
+ "ui": [
+  {
+   "source": "raw/apk/unpacked/textures/AchievementsAtlas.png",
+   "godot": "res://assets/ui/AchievementsAtlas.png",
+   "bytes": 590614,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/AtlasUpgradeFacility.png",
+   "godot": "res://assets/ui/AtlasUpgradeFacility.png",
+   "bytes": 1190206,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Background.png",
+   "godot": "res://assets/ui/Background.png",
+   "bytes": 593,
+   "width": 32,
+   "height": 32,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Background_r2.png",
+   "godot": "res://assets/ui/Background_r2.png",
+   "bytes": 593,
+   "width": 32,
+   "height": 32,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Background_r3.png",
+   "godot": "res://assets/ui/Background_r3.png",
+   "bytes": 593,
+   "width": 32,
+   "height": 32,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/BattleSceneAtlas.png",
+   "godot": "res://assets/ui/BattleSceneAtlas.png",
+   "bytes": 606980,
+   "width": 1024,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/BattlethonAtlas.png",
+   "godot": "res://assets/ui/BattlethonAtlas.png",
+   "bytes": 1061117,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/BlackMarketAtlas.png",
+   "godot": "res://assets/ui/BlackMarketAtlas.png",
+   "bytes": 166050,
+   "width": 512,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/ClassAdvAtlas.png",
+   "godot": "res://assets/ui/ClassAdvAtlas.png",
+   "bytes": 102466,
+   "width": 512,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/ClassAdvPEAtlas.png",
+   "godot": "res://assets/ui/ClassAdvPEAtlas.png",
+   "bytes": 233831,
+   "width": 2048,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/ClassDBAtlas.png",
+   "godot": "res://assets/ui/ClassDBAtlas.png",
+   "bytes": 175518,
+   "width": 512,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/CreditAtlas.png",
+   "godot": "res://assets/ui/CreditAtlas.png",
+   "bytes": 46401,
+   "width": 512,
+   "height": 256,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/CreditPointAtlas.png",
+   "godot": "res://assets/ui/CreditPointAtlas.png",
+   "bytes": 126741,
+   "width": 512,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/DimBackground.png",
+   "godot": "res://assets/ui/DimBackground.png",
+   "bytes": 92,
+   "width": 16,
+   "height": 16,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon1Atlas.png",
+   "godot": "res://assets/ui/Dungeon1Atlas.png",
+   "bytes": 1510807,
+   "width": 1024,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon2Atlas.png",
+   "godot": "res://assets/ui/Dungeon2Atlas.png",
+   "bytes": 1567191,
+   "width": 1024,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon3Atlas.png",
+   "godot": "res://assets/ui/Dungeon3Atlas.png",
+   "bytes": 1516906,
+   "width": 1024,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon4Atlas.png",
+   "godot": "res://assets/ui/Dungeon4Atlas.png",
+   "bytes": 1578478,
+   "width": 1024,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon5Atlas.png",
+   "godot": "res://assets/ui/Dungeon5Atlas.png",
+   "bytes": 1643428,
+   "width": 1024,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon6Atlas.png",
+   "godot": "res://assets/ui/Dungeon6Atlas.png",
+   "bytes": 1555658,
+   "width": 1024,
+   "height": 2048,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/Dungeon7Atlas.png",
+   "godot": "res://assets/ui/Dungeon7Atlas.png",
+   "bytes": 1738283,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/DungeonAtlas.png",
+   "godot": "res://assets/ui/DungeonAtlas.png",
+   "bytes": 405430,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/EndGameAtlas.png",
+   "godot": "res://assets/ui/EndGameAtlas.png",
+   "bytes": 278855,
+   "width": 512,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/GenericWindowAtlas.png",
+   "godot": "res://assets/ui/GenericWindowAtlas.png",
+   "bytes": 712829,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/InitAtlas.png",
+   "godot": "res://assets/ui/InitAtlas.png",
+   "bytes": 36806,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/InputFieldBackground.png",
+   "godot": "res://assets/ui/InputFieldBackground.png",
+   "bytes": 725,
+   "width": 32,
+   "height": 32,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/InputFieldBackground_r2.png",
+   "godot": "res://assets/ui/InputFieldBackground_r2.png",
+   "bytes": 725,
+   "width": 32,
+   "height": 32,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/InputFieldBackground_r3.png",
+   "godot": "res://assets/ui/InputFieldBackground_r3.png",
+   "bytes": 725,
+   "width": 32,
+   "height": 32,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/LabelBackground.png",
+   "godot": "res://assets/ui/LabelBackground.png",
+   "bytes": 418,
+   "width": 64,
+   "height": 64,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/LevelUpAtlas.png",
+   "godot": "res://assets/ui/LevelUpAtlas.png",
+   "bytes": 134490,
+   "width": 1024,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/LoadingWallAtlas.png",
+   "godot": "res://assets/ui/LoadingWallAtlas.png",
+   "bytes": 89306,
+   "width": 1024,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/MainMenuAtlas.png",
+   "godot": "res://assets/ui/MainMenuAtlas.png",
+   "bytes": 2256095,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/MainMenuPointAtlas.png",
+   "godot": "res://assets/ui/MainMenuPointAtlas.png",
+   "bytes": 109926,
+   "width": 512,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/NotificationAtlas.png",
+   "godot": "res://assets/ui/NotificationAtlas.png",
+   "bytes": 610762,
+   "width": 1024,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/PremiumAtlas.png",
+   "godot": "res://assets/ui/PremiumAtlas.png",
+   "bytes": 1634090,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/QuestAtlas.png",
+   "godot": "res://assets/ui/QuestAtlas.png",
+   "bytes": 686361,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/RecruitmentAtlas.png",
+   "godot": "res://assets/ui/RecruitmentAtlas.png",
+   "bytes": 563591,
+   "width": 2048,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/SettingAtlas.png",
+   "godot": "res://assets/ui/SettingAtlas.png",
+   "bytes": 392161,
+   "width": 1024,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/SiegeAtlas.png",
+   "godot": "res://assets/ui/SiegeAtlas.png",
+   "bytes": 412163,
+   "width": 1024,
+   "height": 512,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/SmallAvatarsAtlas.png",
+   "godot": "res://assets/ui/SmallAvatarsAtlas.png",
+   "bytes": 1163366,
+   "width": 1024,
+   "height": 1024,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/ToolTipAtlas.png",
+   "godot": "res://assets/ui/ToolTipAtlas.png",
+   "bytes": 426,
+   "width": 64,
+   "height": 64,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/TutorialAtlas.png",
+   "godot": "res://assets/ui/TutorialAtlas.png",
+   "bytes": 7277,
+   "width": 256,
+   "height": 256,
+   "mode": "RGBA"
+  },
+  {
+   "source": "raw/apk/unpacked/textures/UIProfileBoxAtlas.png",
+   "godot": "res://assets/ui/UIProfileBoxAtlas.png",
+   "bytes": 29231,
+   "width": 512,
+   "height": 512,
+   "mode": "RGB"
+  }
+ ],
+ "audio": [
+  {
+   "source": "raw/apk/unpacked/audio/AchievementUnlocked.wav",
+   "godot": "res://assets/audio/AchievementUnlocked.wav",
+   "bytes": 170538,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Arrow.wav",
+   "godot": "res://assets/audio/Arrow.wav",
+   "bytes": 41494,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/BattleLose.wav",
+   "godot": "res://assets/audio/BattleLose.wav",
+   "bytes": 558126,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/BattleWin.wav",
+   "godot": "res://assets/audio/BattleWin.wav",
+   "bytes": 359088,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Clash1.wav",
+   "godot": "res://assets/audio/Clash1.wav",
+   "bytes": 47254,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/ClassAdvanced.wav",
+   "godot": "res://assets/audio/ClassAdvanced.wav",
+   "bytes": 146126,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Clicked.wav",
+   "godot": "res://assets/audio/Clicked.wav",
+   "bytes": 3472,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Fireball.wav",
+   "godot": "res://assets/audio/Fireball.wav",
+   "bytes": 97630,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/GotHitByFireball.wav",
+   "godot": "res://assets/audio/GotHitByFireball.wav",
+   "bytes": 149324,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/GotShot.wav",
+   "godot": "res://assets/audio/GotShot.wav",
+   "bytes": 38820,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/King's League - Main Theme Loop.wav",
+   "godot": "res://assets/audio/King's League - Main Theme Loop.wav",
+   "bytes": 10206764,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/LeagueComing.wav",
+   "godot": "res://assets/audio/LeagueComing.wav",
+   "bytes": 687204,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/LevelUp.wav",
+   "godot": "res://assets/audio/LevelUp.wav",
+   "bytes": 155354,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Locked.wav",
+   "godot": "res://assets/audio/Locked.wav",
+   "bytes": 10062,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Notification.wav",
+   "godot": "res://assets/audio/Notification.wav",
+   "bytes": 172890,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/TKL2 - At War!.wav",
+   "godot": "res://assets/audio/TKL2 - At War!.wav",
+   "bytes": 7898156,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/TKL2 - The Village.wav",
+   "godot": "res://assets/audio/TKL2 - The Village.wav",
+   "bytes": 16238636,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Transition.wav",
+   "godot": "res://assets/audio/Transition.wav",
+   "bytes": 221228,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/TransitionOut.wav",
+   "godot": "res://assets/audio/TransitionOut.wav",
+   "bytes": 67980,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/UnderAttack.wav",
+   "godot": "res://assets/audio/UnderAttack.wav",
+   "bytes": 148908,
+   "width": null,
+   "height": null,
+   "mode": null
+  },
+  {
+   "source": "raw/apk/unpacked/audio/Upgrade.wav",
+   "godot": "res://assets/audio/Upgrade.wav",
+   "bytes": 155354,
+   "width": null,
+   "height": null,
+   "mode": null
+  }
+ ]
+}

@@ -1,0 +1,293 @@
+{
+  "_meta": {
+    "purpose": "升级设施（UpgradeFacility）——4 类 × 4 级建筑升级：行政厅 / 训练场 / 战斗总部 / 任务公会。原版不是 5 座职业建筑（那套是 UpgradeClass，存档键 UpgradeKnight 等），而是 4 条设施线共 16 项。",
+    "version": "1.0",
+    "sources": [
+      "tmp/il2cpp/out/dump.cs `UpgradeFacilityManager`（TDI 4456）：`UpgradeType {ADMIN=0, TRAINING=1, BATTLE=2, QUEST=3}`、`UpgradeItem` 16 项（ADMIN_1..QUEST_4）、四条 `int[]` 费用数组、`currentAdmin/Training/Battle/QuestCount`、常量 `SIEGE_LOOT_IMPROVE_MULTIPLIER=1.2`、`SIEGE_COST_REDUCTION_MULTIPLIER=0.8`。",
+      "libil2cpp.so 反汇编 `UpgradeFacilityManager.GetUpgradeCost(UpgradeType)` @0x775014：`cost = costs[currentCount + 1]`；`currentCount >= costs.Length - 1` 时返回哨兵 **999999999**（0x3B9AC9FF）。`Upgrade(UpgradeType)` @0x7764F8：`currentCount >= costs.Length` 返回 false；通过则 `currentCount++`；第 3 次（count 变 3）额外触发一次 UI/音效调用，然后 `CheckAchievementUnlock()` 与 `OnUpgrade(type)` 事件。",
+      "raw/apk/assets/bin/Data/9d0bda44e4a344de5aab8f67ea6b38dc（Lobby 场景）里 pid=7314 的 `UpgradeFacilityManager` MonoBehaviour 序列化数据（UnityPy 解析）：四条费用数组全部是 **[1500, 3000, 20000, 50000]**，`currentAdmin/Training/Battle/QuestCount` 初值 **-1**，`datas` 列表为空（运行时由 `PopulateDatas()` 生成）。",
+      "raw/apk/unpacked/PlayerPrefs.decoded.txt：`UpgradeFacilitySave0 :: -1,-1,-1,-1`、`TempUpgradeFacilitySave0` 同上；`PrefsName` 字符串 `UpgradeFacilitySave` / `TempUpgradeFacilitySave`（stringliteral 0x1610FA8 / 0x1610FB0）。",
+      "stringliteral.json 0x16153E0–0x1615558：16 项的 `title` + `iconSpriteName`（`ui_upgfac_upgtier_<cat><1..4>`）+ `description` 原文（下方 items 的 *_en 字段为逐字原文）。",
+      "docs/il2cpp-spec.md §3.3（存档键全集）、docs/systems.md（四系统体例：材料没有的值不补）。"
+    ],
+    "_confidence": {
+      "费用数组": "high（从 APK 场景序列化数据直读 + GetUpgradeCost 反汇编交叉验证；四条相同是原版数据本身，不修正）",
+      "等级上限": "high（count 从 -1 起到 3，共 4 级；costs.Length=4）",
+      "存档格式": "high（PlayerPrefs 实值 `-1,-1,-1,-1`）",
+      "效果文本": "high（stringliteral 原文）",
+      "效果数值": "high：MAX TP +3 / +6、siege loot ×1.2、siege cost ×0.8、training ×2；medium：领土收益 +20%（百分比语义明确，基数公式未导出）、水晶双倍；low/TODO：quest3『more rewards』倍率、battle3 的『days』缩减比例"
+    },
+    "_todo": [
+      "`datas`（title/description/cost 三元组）在场景里为空，`PopulateDatas()` 运行时构造；items 的 title/description 按 stringliteral 的 [title][icon][desc] 三元组顺序对齐，quest2/quest3 在字符串池里位置互换（按 iconSpriteName 对齐，置信度 medium）",
+      "效果的具体作用点（`IncreaseMaxTpUponUpgrade` 之外的收入/水晶/siege 结算改写位置）未逐一定位；`IncreaseMaxTpUponUpgrade(UpgradeType)` 在 dump.cs 里无函数体，调用点待补",
+      "battle3 `Costs and days spent on sieges are slightly reduced.` 只导出 cost×0.8 常量；days 缩减比例未导出 → null",
+      "quest3 `Quests give more rewards.` 倍率未导出 → null（不猜）",
+      "升级是否扣除 Gold 在 `UpgradeFacilityManager.Upgrade()` 里**没有**扣款（反汇编确认），扣费发生在 UI 层；本重制把扣款收口到系统层的 `upgrade()` 并返回 gold 余额，语义等价"
+    ]
+  },
+
+  "save": {
+    "key": "UpgradeFacilitySave",
+    "temp_key": "TempUpgradeFacilitySave",
+    "format": "count_admin,count_training,count_battle,count_quest（逗号分隔的 4 个 int）",
+    "initial_counts": [-1, -1, -1, -1],
+    "level_sentinel": 999999999,
+    "count_semantics": "count = 已购级数 - 1；-1 = 未升级，3 = 已升到第 4 级（满级）；显示等级 = count + 1"
+  },
+
+  "categories": [
+    {
+      "id": "admin",
+      "type": 0,
+      "name_zh": "行政厅",
+      "name_en": "Administration",
+      "save_index": 0,
+      "costs": [1500, 3000, 20000, 50000],
+      "cost_note": "APK Lobby 场景序列化值；四条设施线相同",
+      "items": [
+        {
+          "level": 1,
+          "item": "ADMIN_1",
+          "title_en": "Far Reach",
+          "title_zh": "远疆征募",
+          "description_en": "Recruits can be hired from the Forest and Mountain.",
+          "description_zh": "可从森林与山地招募新兵。",
+          "icon_sprite": "ui_upgfac_upgtier_admin1",
+          "effect": {"kind": "unlock_recruit_places", "places": ["forest", "mountain"]}
+        },
+        {
+          "level": 2,
+          "item": "ADMIN_2",
+          "title_en": "Royal Scout",
+          "title_zh": "王庭斥候",
+          "description_en": "Recruits can be hired from the City.",
+          "description_zh": "可从城市招募新兵。",
+          "icon_sprite": "ui_upgfac_upgtier_admin2",
+          "effect": {"kind": "unlock_recruit_places", "places": ["city"]}
+        },
+        {
+          "level": 3,
+          "item": "ADMIN_3",
+          "title_en": "Prime Tributes",
+          "title_zh": "上等贡赋",
+          "description_en": "Conquered territories provide 20% more income.",
+          "description_zh": "已占领领地的月度收入 +20%。",
+          "icon_sprite": "ui_upgfac_upgtier_admin3",
+          "effect": {"kind": "territory_income_bonus_pct", "value": 20}
+        },
+        {
+          "level": 4,
+          "item": "ADMIN_4",
+          "title_en": "Crystaville",
+          "title_zh": "水晶之城",
+          "description_en": "Conquered territories provide double the amount of crystals.",
+          "description_zh": "已占领领地的水晶产出翻倍。",
+          "icon_sprite": "ui_upgfac_upgtier_admin4",
+          "effect": {"kind": "territory_crystal_multiplier", "value": 2.0}
+        }
+      ]
+    },
+    {
+      "id": "training",
+      "type": 1,
+      "name_zh": "训练场",
+      "name_en": "Training Facilities",
+      "save_index": 1,
+      "costs": [1500, 3000, 20000, 50000],
+      "cost_note": "APK Lobby 场景序列化值；四条设施线相同",
+      "items": [
+        {
+          "level": 1,
+          "item": "TRAINING_1",
+          "title_en": "Train Hard",
+          "title_zh": "苦练",
+          "description_en": "Increases maximum training points by 3.",
+          "description_zh": "训练点上限 +3。",
+          "icon_sprite": "ui_upgfac_upgtier_train1",
+          "effect": {"kind": "max_tp_bonus", "value": 3}
+        },
+        {
+          "level": 2,
+          "item": "TRAINING_2",
+          "title_en": "Workout",
+          "title_zh": "强化训练",
+          "description_en": "Increases maximum training points by 6.",
+          "description_zh": "训练点上限 +6。",
+          "icon_sprite": "ui_upgfac_upgtier_train2",
+          "effect": {"kind": "max_tp_bonus", "value": 6}
+        },
+        {
+          "level": 3,
+          "item": "TRAINING_3",
+          "title_en": "Buff Up",
+          "title_zh": "进阶课程",
+          "description_en": "Unlocks Advanced Training.",
+          "description_zh": "解锁进阶训练。",
+          "icon_sprite": "ui_upgfac_upgtier_train3",
+          "effect": {"kind": "unlock_advanced_training", "value": true}
+        },
+        {
+          "level": 4,
+          "item": "TRAINING_4",
+          "title_en": "Muscle Mania",
+          "title_zh": "肌肉狂热",
+          "description_en": "Doubles the effectiveness of trainings.",
+          "description_zh": "训练效果翻倍。",
+          "icon_sprite": "ui_upgfac_upgtier_train4",
+          "effect": {"kind": "training_effectiveness_multiplier", "value": 2.0}
+        }
+      ]
+    },
+    {
+      "id": "battle",
+      "type": 2,
+      "name_zh": "战斗总部",
+      "name_en": "Battle Headquarters",
+      "save_index": 2,
+      "costs": [1500, 3000, 20000, 50000],
+      "cost_note": "APK Lobby 场景序列化值；四条设施线相同",
+      "items": [
+        {
+          "level": 1,
+          "item": "BATTLE_1",
+          "title_en": "Lavish Returns",
+          "title_zh": "丰厚战利",
+          "description_en": "Siege loot is increased by 20%.",
+          "description_zh": "围城战利品 +20%。",
+          "icon_sprite": "ui_upgfac_upgtier_battle1",
+          "effect": {"kind": "siege_loot_multiplier", "value": 1.2}
+        },
+        {
+          "level": 2,
+          "item": "BATTLE_2",
+          "title_en": "Upperclass",
+          "title_zh": "上流军团",
+          "description_en": "Unlocks Class Upgrades.",
+          "description_zh": "解锁职业升级（Class Upgrade 建筑）。",
+          "icon_sprite": "ui_upgfac_upgtier_battle2",
+          "effect": {"kind": "unlock_class_upgrades", "value": true}
+        },
+        {
+          "level": 3,
+          "item": "BATTLE_3",
+          "title_en": "Rapid Fire",
+          "title_zh": "速攻",
+          "description_en": "Costs and days spent on sieges are slightly reduced.",
+          "description_zh": "围城费用与所需天数略微降低。",
+          "icon_sprite": "ui_upgfac_upgtier_battle3",
+          "effect": {"kind": "siege_cost_reduction", "cost_multiplier": 0.8, "days_multiplier": null}
+        },
+        {
+          "level": 4,
+          "item": "BATTLE_4",
+          "title_en": "Breakthrough",
+          "title_zh": "突破",
+          "description_en": "Unlocks Final Class Advancements.",
+          "description_zh": "解锁最终职业进阶。",
+          "icon_sprite": "ui_upgfac_upgtier_battle4",
+          "effect": {"kind": "unlock_final_class_advancements", "value": true}
+        }
+      ]
+    },
+    {
+      "id": "quest",
+      "type": 3,
+      "name_zh": "任务公会",
+      "name_en": "Quest Union",
+      "save_index": 3,
+      "costs": [1500, 3000, 20000, 50000],
+      "cost_note": "APK Lobby 场景序列化值；四条设施线相同",
+      "items": [
+        {
+          "level": 1,
+          "item": "QUEST_1",
+          "title_en": "Glorify",
+          "title_zh": "荣耀宣告",
+          "description_en": "Unlocks Quests from Blades of Glory.",
+          "description_zh": "解锁「荣耀之刃」任务线。",
+          "icon_sprite": "ui_upgfac_upgtier_quest1",
+          "effect": {"kind": "unlock_quest_faction", "faction": "blade", "faction_name_en": "Blades of Glory"}
+        },
+        {
+          "level": 2,
+          "item": "QUEST_2",
+          "title_en": "Shady Deals",
+          "title_zh": "暗影交易",
+          "description_en": "Unlocks Quests from Shadow Corps.",
+          "description_zh": "解锁「暗影军团」任务线。",
+          "icon_sprite": "ui_upgfac_upgtier_quest2",
+          "effect": {"kind": "unlock_quest_faction", "faction": "shadow", "faction_name_en": "Shadow Corps"}
+        },
+        {
+          "level": 3,
+          "item": "QUEST_3",
+          "title_en": "Karma",
+          "title_zh": "因果",
+          "description_en": "Quests give more rewards.",
+          "description_zh": "任务奖励提升。",
+          "icon_sprite": "ui_upgfac_upgtier_quest3",
+          "effect": {"kind": "quest_reward_multiplier", "value": null, "value_note": "原版只给『more rewards』定性描述，倍率未导出 → null"}
+        },
+        {
+          "level": 4,
+          "item": "QUEST_4",
+          "title_en": "Favourable",
+          "title_zh": "声望之惠",
+          "description_en": "Quests give double the amount of reputation points.",
+          "description_zh": "任务声望点翻倍。",
+          "icon_sprite": "ui_upgfac_upgtier_quest4",
+          "effect": {"kind": "quest_reputation_multiplier", "value": 2.0}
+        }
+      ]
+    }
+  ],
+
+  "constants": {
+    "siege_loot_improve_multiplier": 1.2,
+    "siege_cost_reduction_multiplier": 0.8,
+    "max_count": 4,
+    "_source": "dump.cs UpgradeFacilityManager 常量字段；max_count = costs.Length"
+  },
+
+  "ui": {
+    "atlas": "res://assets/ui/AtlasUpgradeFacility.png",
+    "sprite_atlas": "AtlasUpgradeFacility",
+    "atlas_note": "sprite rect 已由 data/ui_sprites.json 导出（tmp/atlas_detail/build_ui_sprites.py 从 APK 的 UIAtlas 序列化直读），本界面直接查表取图：upgpanel_* 行标签、upgtier_* 格子、upgfacbtn_* 升级按钮、upgraded_label、upginfo_bg 右栏、upgsel_* 升级选择双卡、uui_top_close_bar 关闭条。",
+    "_source": "stringliteral 0x1615558-0x1615568（btn<?>_ 前缀）、0x16122E0/0x16122F0（两条 UI 标题）、0x160E358；SWF 类 §_-3-§/§_-5n§/§_-Sx§/§_-8R§/§_-T5§/§_-0u§/§_-VN§（raw/swf/scripts/§_-EY§/）",
+    "row_labels": {"admin": "主管", "training": "训练", "battle": "战斗", "quest": "任务"},
+    "row_sprites": {
+      "admin": "ui_upgfac_upgpanel_admin",
+      "training": "ui_upgfac_upgpanel_training",
+      "battle": "ui_upgfac_upgpanel_battle",
+      "quest": "ui_upgfac_upgpanel_quest"
+    },
+    "panel_titles": {
+      "admin": "行政办公室",
+      "training": "训练设施",
+      "battle": "战斗总部",
+      "quest": "任务总汇"
+    },
+    "hint_select": "明智地选择升级会让你赢得更多的胜利。",
+    "hint_facility": "拥有更多的设施会带来更多的联赛荣耀。",
+    "fac_card_title": "设施",
+    "fac_card_state": "可进行升级",
+    "unit_card_title": "部队",
+    "unit_card_locked": ["需要升级", "作战总部", "高级职业"],
+    "confirm_upgrade": "升级设施",
+    "button_prefixes": {"admin": "btn_u_admin", "training": "btn_u_training", "battle": "btn_u_battle", "quest": "btn_u_quest"},
+    "quest_header_en": "QUEST UNION",
+    "battle_header_en": "BATTLE HEADQUARTERS",
+    "_source_labels": "行标签与面板名从 Ruffle 实拍（tmp/shots/orig/ingame_upgrade_facility.png）与 SWF 类字符串直读：§_-5n§/§_-Sx§/§_-8R§/§_-T5§ 的 super(...,\"<设施名>\") 与 FacTitle1..4",
+    "_atlas_language": "APK 图集是英文美术（FACILITIES/UNITS/ADMIN/TRAINING/BATTLE/QUEST/UPGRADE FACILITY），中文版在原位置覆写文本；本界面在贴图上覆盖中文标签（见 docs/upgrade-facility-ui.md）"
+  },
+
+  "swf_compare": {
+    "_why": "Ruffle 实拍的是 SWF 版（舞台 700×480）；APK 版与 SWF 版数值不同，界面按 SWF 重做、数值仍以 APK 为准（本文件 categories[].costs 是唯一事实源）",
+    "costs_swf": [1500, 3000, 12000, 30000],
+    "costs_apk": [1500, 3000, 20000, 50000],
+    "source": "raw/swf/scripts/§_-EY§/§_-3-§.as 第 23 行 §_-7s§:Array = new Array(1500,3000,12000,30000)",
+    "tier_count_swf": 4,
+    "tier_count_apk": 4,
+    "note": "两侧都是 4 级；早期文档写的「5 格」是误读（详见 docs/upgrade-facility-ui.md §2 的像素证据）"
+  }
+}

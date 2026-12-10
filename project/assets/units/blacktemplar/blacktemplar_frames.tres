@@ -1,0 +1,637 @@
+[gd_resource type="SpriteFrames" load_steps=122 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_000.png" id="1_0"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_001.png" id="1_1"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_002.png" id="1_2"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_003.png" id="1_3"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_004.png" id="1_4"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_005.png" id="1_5"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_006.png" id="1_6"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_007.png" id="1_7"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_008.png" id="1_8"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_009.png" id="1_9"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_010.png" id="1_10"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_011.png" id="1_11"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_012.png" id="1_12"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_013.png" id="1_13"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_014.png" id="1_14"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_015.png" id="1_15"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_016.png" id="1_16"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_017.png" id="1_17"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_018.png" id="1_18"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_019.png" id="1_19"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_020.png" id="1_20"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_021.png" id="1_21"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_022.png" id="1_22"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_023.png" id="1_23"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_024.png" id="1_24"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_025.png" id="1_25"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_026.png" id="1_26"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_027.png" id="1_27"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_028.png" id="1_28"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_029.png" id="1_29"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_030.png" id="1_30"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_031.png" id="1_31"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_032.png" id="1_32"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_033.png" id="1_33"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_034.png" id="1_34"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_035.png" id="1_35"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_036.png" id="1_36"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_037.png" id="1_37"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_038.png" id="1_38"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_039.png" id="1_39"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_040.png" id="1_40"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_041.png" id="1_41"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_042.png" id="1_42"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_043.png" id="1_43"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_044.png" id="1_44"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_045.png" id="1_45"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_046.png" id="1_46"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_047.png" id="1_47"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_048.png" id="1_48"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_049.png" id="1_49"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_050.png" id="1_50"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_051.png" id="1_51"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_052.png" id="1_52"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_053.png" id="1_53"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_054.png" id="1_54"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_055.png" id="1_55"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_056.png" id="1_56"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_057.png" id="1_57"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_058.png" id="1_58"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_059.png" id="1_59"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_060.png" id="1_60"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_061.png" id="1_61"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_062.png" id="1_62"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_063.png" id="1_63"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_064.png" id="1_64"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_065.png" id="1_65"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_066.png" id="1_66"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_067.png" id="1_67"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_068.png" id="1_68"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_069.png" id="1_69"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_070.png" id="1_70"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_071.png" id="1_71"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_072.png" id="1_72"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_073.png" id="1_73"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_074.png" id="1_74"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_075.png" id="1_75"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_076.png" id="1_76"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_077.png" id="1_77"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_078.png" id="1_78"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_079.png" id="1_79"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_080.png" id="1_80"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_081.png" id="1_81"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_082.png" id="1_82"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_083.png" id="1_83"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_084.png" id="1_84"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_085.png" id="1_85"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_086.png" id="1_86"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_087.png" id="1_87"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_088.png" id="1_88"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_089.png" id="1_89"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_090.png" id="1_90"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_091.png" id="1_91"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_092.png" id="1_92"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_093.png" id="1_93"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_094.png" id="1_94"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_095.png" id="1_95"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_096.png" id="1_96"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_097.png" id="1_97"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_098.png" id="1_98"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_099.png" id="1_99"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_100.png" id="1_100"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_101.png" id="1_101"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_102.png" id="1_102"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_103.png" id="1_103"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_104.png" id="1_104"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_105.png" id="1_105"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_106.png" id="1_106"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_107.png" id="1_107"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_108.png" id="1_108"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_109.png" id="1_109"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_110.png" id="1_110"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_111.png" id="1_111"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_112.png" id="1_112"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_113.png" id="1_113"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_114.png" id="1_114"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_115.png" id="1_115"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_116.png" id="1_116"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_117.png" id="1_117"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_118.png" id="1_118"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_119.png" id="1_119"]
+[ext_resource type="Texture2D" path="res://assets/units/blacktemplar/frames/BlackTemplar_120.png" id="1_120"]
+
+[resource]
+animations = [{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_0")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_1")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_2")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_3")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_4")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_5")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_6")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_7")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_8")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_9")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_10")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_11")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_12")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_13")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_14")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_15")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_16")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_17")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_18")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_19")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_20")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_21")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_22")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_23")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_24")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_25")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_26")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_27")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_28")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_29")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_30")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_31")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_32")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_33")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_34")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_35")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_36")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_37")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_38")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_39")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_40")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_41")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_42")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_43")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_44")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_45")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_46")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_47")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_48")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_49")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_50")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_51")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_52")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_53")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_54")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_55")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_56")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_57")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_58")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_59")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_60")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_113")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_114")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_115")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_116")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_117")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_118")
+}
+],
+"loop": true,
+"name": &"idle",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_67")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_68")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_69")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_70")
+}
+],
+"loop": true,
+"name": &"attack",
+"speed": 8.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_62")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_63")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_64")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_65")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_72")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_74")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_77")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_80")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_81")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_84")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_87")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_90")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_91")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_95")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_97")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_98")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_101")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_104")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_107")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_110")
+}
+],
+"loop": false,
+"name": &"die",
+"speed": 6.0
+},
+{
+"frames": [
+{
+"duration": 1.0,
+"texture": ExtResource("1_61")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_66")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_71")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_73")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_75")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_76")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_78")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_79")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_82")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_83")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_85")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_86")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_88")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_89")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_92")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_93")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_94")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_96")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_99")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_100")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_102")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_103")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_105")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_106")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_108")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_109")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_111")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_112")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_119")
+},
+{
+"duration": 1.0,
+"texture": ExtResource("1_120")
+}
+],
+"loop": false,
+"name": &"effect",
+"speed": 8.0
+}]

@@ -1,0 +1,366 @@
+{
+  "_meta": {
+    "purpose": "职业树 / 阶位进阶 / 升级技能树 / 战斗常量与公式。数据模型以 docs/il2cpp-spec.md 为准；Archer 线完整，其余线骨架。",
+    "version": "0.2-draft",
+    "sources": [
+      "docs/il2cpp-spec.md（UnitEnum 64 顺序、UnitInfo.tier/advClasses、GetKurestalCost、GetLevelRequiredFor、UnitBattleBase 常量、伤害公式、BattleType）—— 主依据",
+      "raw/swf/scripts/§_-EY§/Upgrade_Unit_{0Knight,1Warrior,2Magician,3Archer,4Thief}.as（5 线 × 5 组 × A/B 技能中文）",
+      "raw/swf/scripts/§_-EY§/§_-WE§.as（升级价格 §_-7s§）",
+      "raw/swf/scripts/TrainingAvatar_*.as（36 类，验证分支结构）",
+      "raw/swf/scripts/§_-5z§/§_-Ab§.as（成长权重 5 组 × 3 档）",
+      "raw/swf/scripts/§_-5z§/§_-CS§.as（战斗阵型 7 数组）",
+      "raw/apk/unpacked/PlayerPrefs.decoded.txt ClassDBSave0（47 职业）"
+    ]
+  },
+
+  "advancement_rules": {
+    "description_zh": "职业进阶规则（il2cpp-spec §4 反汇编确认）",
+    "kurestal_cost": {"tier1_to_tier2": 20, "tier2_to_tier3": 50, "other": 0},
+    "level_requirement": 5,
+    "level_requirement_note": "GetLevelRequiredFor(int tier) 被编译为 return 5，参数被优化掉 → 所有进阶都要等级 5",
+    "mechanics": "UpgradeTo(unit, to) 只改 Unit.Id / Unit.SortingId / Unit.Name 并解锁 ClassDB 条目；属性与等级保留",
+    "_source": "docs/il2cpp-spec.md §4（ClassAdvHelper.GetKurestalCost 反汇编，csel）",
+    "_confidence": "high",
+    "_todo": ["进阶后 STR/STA/INT/AGI 是否重置或按 classStatBonuses 重算", "进阶是否消耗别的资源（Gold？）"]
+  },
+
+  "unit_enum_order": {
+    "_meta": {
+      "purpose": "UnitEnum 64 个的权威顺序（il2cpp-spec §3.1）。分组标注是按位置推断的职业线，用于给 tiers 建树。",
+      "confidence": "顺序 high；分组 medium"
+    },
+    "raw_groups": {
+      "knight_line": ["Knight", "Royal_Knight", "Kurestal_Knight"],
+      "warrior_line": ["Warrior", "Lancer", "Gladiator", "Spearman", "Berserker"],
+      "thief_line": ["Thief", "Assassin"],
+      "archer_line": ["Archer", "Hunter", "Ranger", "Sniper", "Sentinel"],
+      "magician_line": ["Magician", "Wizard", "Cleric", "Kurestal_Maiden", "Bishop"],
+      "elite_u": ["UCrusader", "UHero", "ULancer", "UGladiator", "USpearman", "UBerserker", "UThief", "UAssassin", "UHunter", "URanger", "USniper", "USentinel", "UEnchantress", "UPriest", "UKurestal_Maiden", "UBishop"],
+      "legendary": ["BattleMage", "Champion", "Javelineer", "Phantom", "RoyalGuard", "AbyssKnight", "Archmage", "Dragoon", "Nightshade", "Windwalker", "AndroidGuy"],
+      "boss_enemy": ["King", "FirstGoldKnight", "SecondGoldKnight", "ThirdGoldKnight", "FourthGoldKnight", "FifthGoldKnight", "BlackArcher", "BanditArcher", "BanditMage", "BanditWarrior", "DrakeBlue", "DrakeRed", "BlackKnight", "BlackMage", "BlackTemplar", "BlackWarrior", "Kuregon"]
+    },
+    "count_check": {"total": 64, "knight_line": 3, "warrior_line": 5, "thief_line": 2, "archer_line": 5, "magician_line": 5, "elite_u": 16, "legendary": 11, "boss_enemy": 17},
+    "_todo": ["UCrusader 归属哪条线（U 系 16 个 vs 主线 U 需求：Knight2 + Warrior5 + Thief2 + Archer4 + Magician4 = 17，差 1）"]
+  },
+
+  "archer": {
+    "id": "archer",
+    "name": "Archer",
+    "name_zh": "弓箭手",
+    "unit_category_id": 1,
+    "tree_shape": "T1 → T2A/T2B → T3A/T3B（1-2-2）",
+    "nodes": {
+      "archer": {"enum": "Archer", "tier": 1, "branch": "base", "parent": null, "advClasses": ["hunter", "ranger"]},
+      "hunter": {"enum": "Hunter", "tier": 2, "branch": "a", "parent": "archer", "advClasses": ["sniper", "sentinel"], "tier_note": "A/B 顺序待确认"},
+      "ranger": {"enum": "Ranger", "tier": 2, "branch": "b", "parent": "archer", "advClasses": ["sniper", "sentinel"], "tier_note": "A/B 顺序待确认"},
+      "sniper": {"enum": "Sniper", "tier": 3, "branch": "a", "parent": ["hunter", "ranger"], "advClasses": []},
+      "sentinel": {"enum": "Sentinel", "tier": 3, "branch": "b", "parent": ["hunter", "ranger"], "advClasses": []}
+    },
+    "elite_variants": {
+      "uhunter": {"of": "hunter", "swf": "TrainingAvatar_Archer_U_T2A"},
+      "uranger": {"of": "ranger", "swf": "TrainingAvatar_Archer_U_T2B"},
+      "usniper": {"of": "sniper", "swf": "TrainingAvatar_Archer_U_T3A"},
+      "usentinel": {"of": "sentinel", "swf": "TrainingAvatar_Archer_U_T3B"},
+      "unlock_condition": "TODO（推测与 Upgrade_Unit_3Archer 技能树相关）"
+    },
+    "swf_class_mapping": {
+      "TrainingAvatar_Archer_T1": "archer",
+      "TrainingAvatar_Archer_T2A": "hunter",
+      "TrainingAvatar_Archer_T2B": "ranger",
+      "TrainingAvatar_Archer_T3A": "sniper",
+      "TrainingAvatar_Archer_T3B": "sentinel",
+      "TrainingAvatar_Archer_U_T2A": "uhunter",
+      "TrainingAvatar_Archer_U_T2B": "uranger",
+      "TrainingAvatar_Archer_U_T3A": "usniper",
+      "TrainingAvatar_Archer_U_T3B": "usentinel",
+      "_confidence": "medium",
+      "_basis_zh": "UnitEnum 顺序 [Archer, Hunter, Ranger, Sniper, Sentinel] 与 TrainingAvatar 的 [T1, T2A, T2B, T3A, T3B] 位次一一对应；SWF 本身不含职业名字符串，无法直接验证"
+    },
+    "swf_battle_classes": {
+      "present": ["ArcherT2A", "ArcherT2B", "ArcherT3A", "ArcherT3B"],
+      "with_u_variants": ["ArcherT2A_U", "ArcherT2B_U", "ArcherT3A_U", "ArcherT3B_U"],
+      "missing": ["ArcherT1"],
+      "files_per_class": ["ATTACK", "DIE", "HOLD", "IDLE", "KNOCKBACK", "WALK", "Sprite"],
+      "count": {"total_archer_files": 56, "battle_action_files": 56, "classes": 8}
+    },
+    "upgrade_tree": {
+      "building_zh": "哨兵尖塔",
+      "upgrade_id": 3,
+      "save_key": "UpgradeArcher",
+      "save_value_sample": "0/0/0/0/0",
+      "max_level": 5,
+      "cost_by_level": [10, 20, 40, 80, 100],
+      "cost_note": "§_-WE§.§_-7s§ = [10,20,40,80,100,999999999]；第 6 档为封顶哨兵。这 5 个价格疑似 Gold（进阶另需 Kurestal 20/50）",
+      "choice_rule": "每级 A/B 二选一，UserSelectionArray = [0,0,0,0,0]",
+      "nodes": [
+        {"level": 0, "A": {"title": "精准投射", "desc": "稍微增加攻击力."}, "B": {"title": "长程瞄准", "desc": "弓箭手射击更快."}},
+        {"level": 1, "A": {"title": "锐利目光", "desc": "稍许增加暴击出现几率."}, "B": {"title": "扫射", "desc": "增加攻击速度."}},
+        {"level": 2, "A": {"title": "神射手", "desc": "极大增加暴击伤害."}, "B": {"title": "穿刺投射", "desc": "增加更多攻击力."}},
+        {"level": 3, "A": {"title": "箭雨", "desc": "增加更多攻击速度."}, "B": {"title": "敏捷目光", "desc": "弓箭手射击更远."}},
+        {"level": 4, "A": {"title": "旋转射击", "desc": "增加射出额外后推力的弓箭的几率."}, "B": {"title": "双重射击", "desc": "弓箭手有一定几率施展双重攻击."}}
+      ],
+      "effect_mapping": {
+        "note_zh": "技能标题→classStatBonuses 字段的映射为推断（low），需与 UnitBattleManager 的 iDodgeProbablity/iDoubleShotProbablity 等字段对照",
+        "精准投射": "physicalAtk +", "长程瞄准": "attackSpeed +（远程射速）",
+        "锐利目光": "criticalRate +", "扫射": "attackSpeed +",
+        "神射手": "criticalDamage +", "穿刺投射": "physicalAtk ++",
+        "箭雨": "attackSpeed ++", "敏捷目光": "AtkRange +（BaseArcherRange=380 起点）",
+        "旋转射击": "knockbackPower + 或 isBeingBlast", "双重射击": "iDoubleShotProbablity +"
+      },
+      "_confidence": "high",
+      "_source": "§_-EY§/Upgrade_Unit_3Archer.as"
+    },
+    "_source": "il2cpp-spec §3.1/§4；§_-EY§/Upgrade_Unit_3Archer.as；TrainingAvatar_Archer_*.as；§_-KP§",
+    "_confidence": "medium",
+    "_todo": ["hunter/ranger 与 T2A/T2B 的 A/B 顺序", "sniper/sentinel 与 T3A/T3B 的 A/B 顺序", "U 系解锁条件", "技能→属性映射"]
+  },
+
+  "knight": {
+    "id": "knight",
+    "name": "Knight",
+    "name_zh": "骑士",
+    "unit_category_id": 0,
+    "tree_shape": "T1 → T2 → T3 单线（UnitEnum 3 个，TrainingAvatar 也只有 T1/T2/T3）",
+    "nodes": {
+      "knight": {"enum": "Knight", "tier": 1, "branch": "base", "parent": null, "advClasses": ["royal_knight"]},
+      "royal_knight": {"enum": "Royal_Knight", "tier": 2, "branch": "base", "parent": "knight", "advClasses": ["kurestal_knight"]},
+      "kurestal_knight": {"enum": "Kurestal_Knight", "tier": 3, "branch": "base", "parent": "royal_knight", "advClasses": []}
+    },
+    "elite_variants": {"ucrusader": {"of": "royal_knight?"}, "note": "SWF 只有 TrainingAvatar_Knight_U_T2 / U_T3 两个 U 类，与 U 系 1-2 个相符", "unlock_condition": "TODO"},
+    "swf_class_mapping": {"TrainingAvatar_Knight_T1": "knight", "TrainingAvatar_Knight_T2": "royal_knight", "TrainingAvatar_Knight_T3": "kurestal_knight", "_confidence": "medium"},
+    "upgrade_tree": {
+      "building_zh": "守护者大厅",
+      "upgrade_id": 0,
+      "save_key": "UpgradeKnight",
+      "max_level": 5,
+      "cost_by_level": [10, 20, 40, 80, 100],
+      "nodes": [
+        {"level": 0, "A": {"title": "稳重持剑", "desc": "稍微增加攻击力."}, "B": {"title": "稳重姿态", "desc": "稍微增加防御力."}},
+        {"level": 1, "A": {"title": "凌波微步", "desc": "稍微增加移动速度."}, "B": {"title": "坚毅的决心", "desc": "稍微增加最大生命值."}},
+        {"level": 2, "A": {"title": "勇敢的心", "desc": "减少物理攻击造成的伤害."}, "B": {"title": "保守的思想", "desc": "减少魔法攻击造成的伤害."}},
+        {"level": 3, "A": {"title": "责任深重", "desc": "减少被推后的几率."}, "B": {"title": "骑士精神", "desc": "增加共多最大生命值."}},
+        {"level": 4, "A": {"title": "英勇打击", "desc": "更多的推后敌人."}, "B": {"title": "闪亮的铠甲", "desc": "减少物理攻击以及魔法攻击造成的伤害."}}
+      ]
+    },
+    "_source": "il2cpp-spec UnitEnum;§_-EY§/Upgrade_Unit_0Knight.as",
+    "_confidence": "medium",
+    "_todo": ["Knight 线是否真的单线（3 个 UnitEnum 支持单线）", "原文『增加共多』保留原样"]
+  },
+
+  "warrior": {
+    "id": "warrior",
+    "name": "Warrior",
+    "name_zh": "勇士",
+    "unit_category_id": 3,
+    "tree_shape": "T1 → T2A/T2B → T3A/T3B（5 个 UnitEnum）",
+    "nodes": {
+      "warrior": {"enum": "Warrior", "tier": 1, "branch": "base", "parent": null, "advClasses": ["lancer", "gladiator"]},
+      "lancer": {"enum": "Lancer", "tier": 2, "branch": "a", "parent": "warrior", "advClasses": ["spearman", "berserker"]},
+      "gladiator": {"enum": "Gladiator", "tier": 2, "branch": "b", "parent": "warrior", "advClasses": ["spearman", "berserker"]},
+      "spearman": {"enum": "Spearman", "tier": 3, "branch": "a", "parent": ["lancer", "gladiator"], "advClasses": []},
+      "berserker": {"enum": "Berserker", "tier": 3, "branch": "b", "parent": ["lancer", "gladiator"], "advClasses": []}
+    },
+    "elite_variants": {"ulancer": {"of": "lancer"}, "ugladiator": {"of": "gladiator"}, "uspearman": {"of": "spearman"}, "uberserker": {"of": "berserker"}, "uhero": {"of": "?"}},
+    "swf_class_mapping": {
+      "TrainingAvatar_Warrior_T1": "warrior",
+      "TrainingAvatar_Warrior_T2A": "lancer",
+      "TrainingAvatar_Warrior_T2B": "gladiator",
+      "TrainingAvatar_Warrior_T3A": "spearman",
+      "TrainingAvatar_Warrior_T3B": "berserker",
+      "_confidence": "medium"
+    },
+    "upgrade_tree": {
+      "building_zh": "勇气壁垒",
+      "upgrade_id": 1,
+      "save_key": "UpgradeWarrior",
+      "max_level": 5,
+      "cost_by_level": [10, 20, 40, 80, 100],
+      "nodes": [
+        {"level": 0, "A": {"title": "鲁莽之刺", "desc": "稍微增加攻击力."}, "B": {"title": "锋利的刀刃", "desc": "稍许增加暴击出现几率."}},
+        {"level": 1, "A": {"title": "锁甲", "desc": "稍微增加防御力."}, "B": {"title": "荣誉之盾", "desc": "稍微增加最大生命值."}},
+        {"level": 2, "A": {"title": "铁头", "desc": "减少被推后的几率."}, "B": {"title": "急速冲刺", "desc": "稍微增加移动速度."}},
+        {"level": 3, "A": {"title": "集中突刺", "desc": "增加暴击出现几率."}, "B": {"title": "精准切割", "desc": "靠暴击极大增加伤害."}},
+        {"level": 4, "A": {"title": "骑士精神", "desc": "减少物理攻击以及魔法攻击造成的伤害."}, "B": {"title": "警惕四周", "desc": "增加共多最大生命值."}}
+      ]
+    },
+    "_source": "il2cpp-spec UnitEnum;§_-EY§/Upgrade_Unit_1Warrior.as",
+    "_confidence": "medium",
+    "_todo": ["lancer/gladiator 与 T2A/T2B 的顺序", "UHero 对应哪条 Warrior 支线"]
+  },
+
+  "thief": {
+    "id": "thief",
+    "name": "Thief",
+    "name_zh": "盗贼",
+    "unit_category_id": 2,
+    "tree_shape": "T2 → T3（只有 2 个 UnitEnum，SWF 也只有 TrainingAvatar_Thief_T2/T3）",
+    "nodes": {
+      "thief": {"enum": "Thief", "tier": 2, "branch": "base", "parent": null, "advClasses": ["assassin"], "tier_note": "盗贼无 T1；起始阶为 T2"},
+      "assassin": {"enum": "Assassin", "tier": 3, "branch": "base", "parent": "thief", "advClasses": []}
+    },
+    "elite_variants": {"uthief": {"of": "thief"}, "uassassin": {"of": "assassin"}},
+    "swf_class_mapping": {"TrainingAvatar_Thief_T2": "thief", "TrainingAvatar_Thief_T3": "assassin", "TrainingAvatar_Thief_U_T2": "uthief", "TrainingAvatar_Thief_U_T3": "uassassin", "_confidence": "medium"},
+    "upgrade_tree": {
+      "building_zh": "混沌之穴",
+      "upgrade_id": 4,
+      "save_key": "UpgradeThief",
+      "max_level": 5,
+      "cost_by_level": [10, 20, 40, 80, 100],
+      "nodes": [
+        {"level": 0, "A": {"title": "狡猾之行", "desc": "稍微增加攻击力."}, "B": {"title": "偷袭", "desc": "稍许增加暴击出现几率."}},
+        {"level": 1, "A": {"title": "烈风进攻", "desc": "极大增加暴击伤害."}, "B": {"title": "热情似火", "desc": "极大增加攻击力."}},
+        {"level": 2, "A": {"title": "准备充分", "desc": "稍微增加最大生命值."}, "B": {"title": "阴影步伐", "desc": "增加躲闪几率."}},
+        {"level": 3, "A": {"title": "精准目标", "desc": "增加攻击贯穿敌人防御的几率."}, "B": {"title": "无限惊喜", "desc": "攻击有更高的击退力量."}},
+        {"level": 4, "A": {"title": "机警", "desc": "增加伤害减免的几率."}, "B": {"title": "安静的战斗", "desc": "极大增加暴击出现几率."}}
+      ]
+    },
+    "_source": "il2cpp-spec UnitEnum;§_-EY§/Upgrade_Unit_4Thief.as",
+    "_confidence": "medium",
+    "_todo": ["盗贼 T2 的解锁条件", "『增加躲闪几率』对应 iDodgeProbablity"]
+  },
+
+  "magician": {
+    "id": "magician",
+    "name": "Magician",
+    "name_zh": "魔法师",
+    "unit_category_id": 4,
+    "tree_shape": "T1 → T2A/T2B → T3A/T3B（5 个 UnitEnum）",
+    "nodes": {
+      "magician": {"enum": "Magician", "tier": 1, "branch": "base", "parent": null, "advClasses": ["wizard", "cleric"]},
+      "wizard": {"enum": "Wizard", "tier": 2, "branch": "a", "parent": "magician", "advClasses": ["kurestal_maiden", "bishop"]},
+      "cleric": {"enum": "Cleric", "tier": 2, "branch": "b", "parent": "magician", "advClasses": ["kurestal_maiden", "bishop"]},
+      "kurestal_maiden": {"enum": "Kurestal_Maiden", "tier": 3, "branch": "a", "parent": ["wizard", "cleric"], "advClasses": []},
+      "bishop": {"enum": "Bishop", "tier": 3, "branch": "b", "parent": ["wizard", "cleric"], "advClasses": []}
+    },
+    "elite_variants": {"uenchantress": {"of": "?"}, "upriest": {"of": "?"}, "ukurestal_maiden": {"of": "kurestal_maiden"}, "ubishop": {"of": "bishop"}},
+    "swf_class_mapping": {
+      "TrainingAvatar_Magician_T1": "magician",
+      "TrainingAvatar_Magician_T2A": "wizard",
+      "TrainingAvatar_Magician_T2B": "cleric",
+      "TrainingAvatar_Magician_T3A": "kurestal_maiden",
+      "TrainingAvatar_Magician_T3B": "bishop",
+      "_confidence": "medium"
+    },
+    "upgrade_tree": {
+      "building_zh": "奥术密室",
+      "upgrade_id": 2,
+      "save_key": "UpgradeMagician",
+      "max_level": 5,
+      "cost_by_level": [10, 20, 40, 80, 100],
+      "nodes": [
+        {"level": 0, "A": {"title": "神秘的圣歌", "desc": "稍许增加魔法攻击威力."}, "B": {"title": "急速施法", "desc": "施法时间减少了."}},
+        {"level": 1, "A": {"title": "冥想进攻", "desc": "稍许增加暴击出现几率."}, "B": {"title": "远视", "desc": "稍微增加施法距离."}},
+        {"level": 2, "A": {"title": "占卜焦点", "desc": "增加暴击出现几率."}, "B": {"title": "廉价的魔咒", "desc": "极大增加暴击伤害."}},
+        {"level": 3, "A": {"title": "内心的精神", "desc": "进一步降低施法时间."}, "B": {"title": "视野之雾", "desc": "增加施法距离."}},
+        {"level": 4, "A": {"title": "全能", "desc": "增加魔法攻击威力."}, "B": {"title": "魔法召唤", "desc": "增加暴击造成的伤害."}}
+      ]
+    },
+    "_source": "il2cpp-spec UnitEnum;§_-EY§/Upgrade_Unit_2Magician.as",
+    "_confidence": "medium",
+    "_todo": ["UEnchantress/UPriest 对应哪条支线", "施法距离 → BaseMageRange=300 的加成方式"]
+  },
+
+  "battle_constants": {
+    "_meta": {
+      "purpose": "UnitBattleBase 常量（il2cpp-spec §3.2 从 dump.cs 原文抄录）。Godot 端应原样作为基线。",
+      "confidence": "high"
+    },
+    "ratio": 1,
+    "BaseHp": 20,
+    "BaseMovementSpd": 138,
+    "BaseCriticalRate": 10,
+    "BaseCriticalDmg": 1.5,
+    "BaseKnockBackPower": 180,
+    "BaseKnockBackPower_Range": 90,
+    "BaseArcherRange": 380,
+    "BaseMageRange": 300,
+    "BaseHealerRange": 420,
+    "BaseArcherAttSpeed": 90,
+    "BaseMageAttSpeed": 110,
+    "_source": "docs/il2cpp-spec.md §3.2（dump.cs UnitBattleBase 原文）",
+    "_confidence": "high",
+    "_todo": ["Knight/Warrior/Thief 的近战 AtkRange 常数（spec 只给 _Range=90 与远程三档）", "BaseHealerRange=420 的有效范围判定"]
+  },
+
+  "damage_formula": {
+    "_meta": {"purpose": "物理/魔法伤害与暴击（il2cpp-spec §3.2 反汇编确认）", "confidence": "high"},
+    "physical": {
+      "formula": "dmg = opptP_Atk - P_Def; if (dmg > 0) currentHP -= dmg; else currentHP -= 1",
+      "min_damage": 1,
+      "clamp": "currentHP <= 0 → currentHP = 0, state = 5(dead), isDead = true",
+      "method": "UnitBattleManager.CalculateHP(float opptP_Atk, int battleId)"
+    },
+    "magic": {
+      "formula": "dmg = opptM_Atk - M_Def; 同构",
+      "method": "UnitBattleManager.CalculateHPMagic"
+    },
+    "critical": {
+      "roll": "UnityEngine.Random.Range(1, 100) < CriticalRate",
+      "multiplier": "CriticalDmg（基线 1.5）",
+      "method": "UnitBattleManager.GetCriticalRate"
+    },
+    "knockback": {
+      "method": "UnitBattleManager.KnockBackPosition(opptP_Atk, opptKnockback_Power, battleId, isMagicalAtk, isRangeAtk, opptId)",
+      "note_zh": "击退位移由攻击力与击退力共同决定，按 battleId 有职业特例分支；具体位移公式未反汇编",
+      "_confidence": "medium"
+    },
+    "_source": "docs/il2cpp-spec.md §3.2",
+    "_confidence": "high",
+    "_todo": ["KnockBackPosition 的分支细节", "isDoubleShot / iDodgeProbablity 的判定顺序"]
+  },
+
+  "battle_types": {
+    "_meta": {"purpose": "BattleType 8 类结算（il2cpp-spec §3.2）", "confidence": "high"},
+    "values": {"League": 0, "Quest": 1, "Siege": 2, "Lancer": 3, "Dragon": 4, "King": 5, "Dungeon": 6, "Battlethon": 7},
+    "settlement": "BattleManager 为每类提供 GenerateBattleResult*（金币/Kurestal/TP、排名、任务声望）",
+    "_source": "docs/il2cpp-spec.md §3.2",
+    "_confidence": "high",
+    "_todo": ["各类结算的奖励表（LeagueManager.leagueAward/matchAward 等运行时生成，spec 未展开）"]
+  },
+
+  "growth_weights": {
+    "_meta": {
+      "purpose": "§_-Ab§ 的 5 组成长权重 [STR, AGI, INT, STA]，每组 3 档。这是 SWF 侧的实现；C# 侧对应 UnitGenerator 的 stats* 表（未导出）。数组值 100% 直读，线归属是推断。",
+      "confidence": "值 high / 归属 low",
+      "note": "不要与 classStatBonuses 混淆：classStatBonuses 是职业的 11 项永久加成，growth_weights 是升级时的四维分配比例"
+    },
+    "knight_candidate": {"symbol": "§_-Rs§", "tiers": [[0.2, 0.3, 0.1, 0.4], [0.2, 0.3, 0.2, 0.3], [0.3, 0.3, 0.2, 0.2]], "reason": "T1 STA 0.4 最高 → 坦克向", "_confidence": "low"},
+    "warrior_candidate": {"symbol": "§_-Op§", "tiers": [[0.4, 0.2, 0.1, 0.3], [0.3, 0.3, 0.1, 0.3], [0.4, 0.3, 0.1, 0.2]], "reason": "STR 0.4 最高", "_confidence": "low"},
+    "thief_candidate": {"symbol": "§_-Sz§", "tiers": [[0.3, 0.3, 0.1, 0.3], [0.3, 0.4, 0.1, 0.2], [0.2, 0.3, 0.2, 0.3]], "reason": "STR/AGI 均衡", "_confidence": "low"},
+    "archer_candidate": {"symbol": "§_-Rw§", "tiers": [[0.3, 0.4, 0.1, 0.2], [0.2, 0.5, 0.1, 0.2], [0.3, 0.3, 0.2, 0.2]], "reason": "AGI 0.4/0.5 最高、INT 0.1 最低 → 敏捷向", "_confidence": "medium"},
+    "magician_candidate": {"symbol": "§_-Vi§", "tiers": [[0.1, 0.3, 0.4, 0.2], [0.1, 0.4, 0.4, 0.1], [0.1, 0.3, 0.3, 0.3]], "reason": "INT 0.4 最高", "_confidence": "low"},
+    "_source": "§_-5z§/§_-Ab§.as 构造函数 127-133 行",
+    "_todo": ["§_-Ab§ 680-1210 行 if-else 链的 jobClass → 权重映射", "三档是否严格对应 T1/T2/T3"]
+  },
+
+  "base_stat": {"_baseSP": 10, "_source": "§_-Ab§._baseSP = 10", "_confidence": "high", "meaning_zh": "单位技能点基数，用途 TODO"},
+
+  "unlock_save_keys": {
+    "_meta": {"purpose": "5 条线的进阶选择存档键（il2cpp-spec §3.3）", "confidence": "high"},
+    "keys": ["UpgradeKnight", "UpgradeWarrior", "UpgradeThief", "UpgradeArcher", "UpgradeMagician"],
+    "format": "五段斜杠分隔 '0/0/0/0/0'，PlayerPrefs 样本全为 0",
+    "meaning": "每条线的 A/B 分支选择与已投入等级（具体五段含义 TODO）",
+    "_source": "il2cpp-spec §3.3；PlayerPrefs UpgradeArcher='0/0/0/0/0'",
+    "_confidence": "medium",
+    "_todo": ["五段依次代表哪 5 个决策点"]
+  },
+
+  "class_db_reference": {
+    "_meta": {"purpose": "PlayerPrefs.ClassDBSave0 的 47 职业解锁表（swf 版存档快照，与 UnitEnum 64 有交集但不完全一致）", "confidence": "high"},
+    "count": 47,
+    "unlocked_in_sample": ["Knight", "Dragoon"],
+    "all": ["Knight", "Warrior", "Royal_Knight", "Lancer", "Kurestal_Knight", "Gladiator", "Archer", "Spearman", "Hunter", "Berserker", "Sentinel", "Magician", "Ranger", "Wizard", "Sniper", "Kurestal_Maiden", "Thief", "Cleric", "Assassin", "Bishop", "UCrusader", "ULancer", "UHero", "UGladiator", "UHunter", "USpearman", "USentinel", "UBerserker", "URanger", "UEnchantress", "USniper", "UKurestal_Maiden", "UThief", "UPriest", "UAssassin", "UBishop", "RoyalGuard", "Champion", "Javelineer", "BattleMage", "Phantom", "Nightshade", "AbyssKnight", "Dragoon", "Windwalker", "Archmage", "AndroidGuy"],
+    "_source": "PlayerPrefs.decoded.txt ClassDBSave0 / TempClassDBSave0",
+    "_confidence": "high",
+    "_todo": ["这 47 个与 UnitEnum 64 的差集：UnitEnum 多出 King/GoldKnight×5/Black*/Bandit*/Drake*/Kuregon（17 个 Boss/敌方），ClassDB 是玩家可解锁集合"]
+  },
+
+  "unit_category_enum": {
+    "_meta": {"purpose": "UnitCategory 与 ClassType 两套枚举，顺序不同", "confidence": "high"},
+    "UnitCategory": {"Knight": 0, "Archer": 1, "Thief": 2, "Warrior": 3, "Magician": 4},
+    "ClassType": {"Knight": 0, "Warrior": 1, "Thief": 2, "Archer": 3, "Magician": 4},
+    "_source": "il2cpp-spec §3.1",
+    "_confidence": "high",
+    "warning_zh": "units.json 的 unitCategory_id 用的是 UnitCategory 顺序"
+  }
+}

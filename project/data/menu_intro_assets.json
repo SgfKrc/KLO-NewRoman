@@ -1,0 +1,76 @@
+{
+  "generator": "tmp/extract_menu_assets.py",
+  "generated": "2026-12-08",
+  "note": "主菜单/启动页/制作组页缺失素材的截图裁剪产物。全部由原版 Ruffle 截图或 APK 图集只读裁剪而成，没有生成/绘制任何像素。坐标 rect 为 PIL 的 [left, top, right, bottom]（原图坐标系）。",
+  "confidence_legend": {
+    "high": "APK 图集原件直接裁剪/抠色，线条与色彩来自原始资源",
+    "medium": "原版 Ruffle 截图裁剪；截图是 SWF 舞台缩放后的位图，边缘有抗锯齿损失，抠色边缘可能有 1-2px 残留"
+  },
+  "assets": [
+    {
+      "file": "res://assets/intro/king_portrait.png",
+      "size": [157, 216],
+      "source": "tmp/shots/orig/o4_town.png",
+      "source_what": "原版主菜单（王座厅）右侧王座上的国王立绘",
+      "crop_rect": [714, 460, 906, 692],
+      "method": "背景区域生长分割（bg_grow：四边种子、step_tol=20、V<0.90、S<0.40 才算背景色域）+ 剔除地面黄线(R>195 & G>160 & B<185 & R-B>55)+ 闭运算/填洞 + 最大连通域 + alpha 1px 收缩 + 0.8px 羽化",
+      "confidence": "medium",
+      "used_in": "scripts/scenes/main_menu.gd _build_king()（右侧 KING_RECT）",
+      "known_issues": "王冠上方有 1-2px 浅色残线；地面黄线已剔除，王座底座下方保留原图阴影。"
+    },
+    {
+      "file": "res://assets/intro/premium_badge.png",
+      "size": [259, 218],
+      "source": "tmp/shots/orig/o4_town.png",
+      "source_what": "原版主菜单右上 PREMIUM CONTENT 徽章（橙缎带 + 白圆盘 + 骑士插画）",
+      "crop_rect": [652, 228, 928, 458],
+      "method": "HSV 阈值（S>0.32 或 V>0.93 或 V<0.45）+ 最大连通域 + 闭运算/填洞 + 0.7px 羽化",
+      "confidence": "medium",
+      "used_in": "scripts/scenes/main_menu.gd _build_brand()（PREMIUM_RECT，替换旧同色面板占位）",
+      "known_issues": "徽章外圈的浅粉光晕有极淡残留，在白底/浅底上不可见。"
+    },
+    {
+      "file": "res://assets/intro/sponsor_077.png",
+      "size": [138, 34],
+      "source": "tmp/shots/orig/o1_menu.png",
+      "source_what": "原版启动页/主菜单底栏的赞助商 077.com 彩色 logo（黑鬼脸 + 红字）",
+      "crop_rect": [544, 676, 716, 744],
+      "method": "背景区域生长分割（深紫噪点底：step_tol=26、V<0.42、S<0.82）+ 闭运算/填洞 + 0.6px 羽化",
+      "confidence": "medium",
+      "used_in": "scripts/scenes/main_menu.gd _build_brand()（SPONSOR_RECT，替换原“077.com”文字）",
+      "known_issues": "无（深紫噪点底已完全剔除）。"
+    },
+    {
+      "file": "res://assets/intro/kurechii_logo.png",
+      "size": [500, 295],
+      "source": "raw/apk/unpacked/textures/InitAtlas.png",
+      "source_what": "Kurechii Studio 标识（深紫字 + 红/青/深紫三角，图集内自带不透明白底）",
+      "crop_rect": [0, 90, 520, 392],
+      "method": "从四边泛洪白色 → 外部白底透明、内部白保留（不伤图形分色），0.6px 羽化",
+      "confidence": "high",
+      "used_in": "备用（深色字版，适合浅色/白色背景）；当前场景未使用",
+      "known_issues": "图形左边缘即图集 x=0，左侧白边被图集装箱裁到，标识本身完整。"
+    },
+    {
+      "file": "res://assets/intro/kurechii_logo_light.png",
+      "size": [185, 29],
+      "source": "tmp/shots/orig/o1_menu.png",
+      "source_what": "原版启动页/主菜单底栏的 Kurechii 标识白字版（白字 + 红/青三角，深紫噪点底）",
+      "crop_rect": [282, 680, 500, 744],
+      "method": "背景区域生长分割（深紫噪点底：step_tol=34、V<0.45、S<0.92）+ 保留最大 12 个连通域（三角 + 字母，滤掉噪点碎块）+ 0.6px 羽化",
+      "confidence": "medium",
+      "used_in": "scripts/scenes/credits.gd（KurechiiLogo）、scripts/scenes/splash.gd（studio 段 + 标题段底栏）",
+      "known_issues": "深紫分色三角与背景同色，按原版呈现方式隐没（原版截图该位置同样不可见）；分辨率 185×29，放大超过 ~2x 会发糊。"
+    }
+  ],
+  "not_exported": [
+    {
+      "what": "APK 图集中的国王立绘独立 sprite",
+      "reason": "MainMenuAtlas / 全部 725 张 textures 中无对应 sprite（menu-save 遗留 1 已确认为图集缺失，故只能走截图裁剪）"
+    },
+    {
+      "what": "PREMIUM CONTENT 徽章的图集原件",
+      "reason": "PremiumAtlas 只有买断/角色按钮与描述面板，没有主菜单右上徽章"
+    }
+  ]
+}

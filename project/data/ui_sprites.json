@@ -1,0 +1,7475 @@
+{
+ "_meta": {
+  "purpose": "Unity UIAtlas (NGUI) 序列化 sprite rect：图集名 -> {sprite 名: [x, y, w, h]}",
+  "semantics": "rect 为图集左上角原点到 sprite 左上角，单位像素，与 Godot AtlasTexture.region 一致",
+  "source": "raw/apk/assets/bin/Data/* 的 UIAtlas MonoBehaviour（UnityPy 读原始字节，无 typetree 手解）",
+  "method": "int32 name_len | name(pad4) | float32 rect(+padding 字段)；列表前 int32 = count，count_match 表示解出条数与序列化条数一致",
+  "confidence": "high（rect 已用 klo_ui.gd 实机裁切截图逐张核对；count_match=false 的图集见 docs/ui-atlas-detail.md 缺口）",
+  "generator": "tmp/atlas_detail/build_ui_sprites.py"
+ },
+ "AchievementsAtlas": {
+  "source": "1f77d09a1c22da6438e956dc8e653b71",
+  "serialized_count": 78,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_achievements_medals_bg_empty": [
+    1018.0,
+    651.0,
+    122.0,
+    121.0
+   ],
+   "ui_achievement_summary_progress_emptybar": [
+    1018.0,
+    629.0,
+    607.0,
+    21.0
+   ],
+   "ui_achievement_summary_progress_indicator": [
+    136.0,
+    225.0,
+    96.0,
+    43.0
+   ],
+   "purple_bar_slice": [
+    233.0,
+    227.0,
+    12.0,
+    41.0
+   ],
+   "ui_achievement_fulllist_categorybtn_selected_optimized": [
+    65.0,
+    5.0,
+    3.0,
+    65.0
+   ],
+   "ui_achievement_fulllist_categorybtn_idle_optimized": [
+    61.0,
+    5.0,
+    3.0,
+    65.0
+   ],
+   "ui_achievements_medals_rec_16_grey": [
+    756.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_08_grey": [
+    640.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_01_grey": [
+    640.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_06_grey": [
+    756.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_11_grey": [
+    766.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_01_grey": [
+    766.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_03_grey": [
+    766.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_01_grey": [
+    640.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_05_grey": [
+    630.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_04_grey": [
+    514.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_03_grey": [
+    514.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_04_grey": [
+    630.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_03_grey": [
+    640.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_06_grey": [
+    640.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_04_grey": [
+    640.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_01_grey": [
+    1018.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_03_grey": [
+    1008.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_02_grey": [
+    892.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_02_grey": [
+    1018.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_04_grey": [
+    892.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_02_grey": [
+    1008.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_05_grey": [
+    766.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_10_grey": [
+    882.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_05_grey": [
+    766.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_04_grey": [
+    766.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_09_grey": [
+    882.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_02_grey": [
+    892.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_15_grey": [
+    892.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_01_grey": [
+    892.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_03_grey": [
+    892.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_07_grey": [
+    126.0,
+    71.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_08_grey": [
+    136.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_07_grey": [
+    136.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_02_grey": [
+    262.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_05_grey": [
+    262.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_01_grey": [
+    262.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_12_grey": [
+    262.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_03_grey": [
+    252.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_04_grey": [
+    252.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_02_grey": [
+    262.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_03_grey": [
+    0.0,
+    71.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_07_grey": [
+    136.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_05_grey": [
+    136.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_01_grey": [
+    136.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_06_grey": [
+    136.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_05_grey": [
+    504.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_09_grey": [
+    504.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_06_grey": [
+    388.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_02_grey": [
+    514.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_04_grey": [
+    514.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievementBar_20x20x20_W670_H74": [
+    0.0,
+    10.0,
+    60.0,
+    60.0
+   ],
+   "ui_achievement_summary_progress_fill_6x6x6_Width606": [
+    233.0,
+    205.0,
+    18.0,
+    21.0
+   ],
+   "ui_siege_siegeimg_smalldivider": [
+    246.0,
+    266.0,
+    2.0,
+    2.0
+   ],
+   "ui_achievements_medals_title_06": [
+    0.0,
+    473.0,
+    135.0,
+    137.0
+   ],
+   "ui_achievements_medals_title_03": [
+    0.0,
+    335.0,
+    135.0,
+    137.0
+   ],
+   "ui_achievements_medals_title_04": [
+    0.0,
+    197.0,
+    135.0,
+    137.0
+   ],
+   "ui_achievements_medals_title_02": [
+    0.0,
+    887.0,
+    135.0,
+    137.0
+   ],
+   "ui_achievements_medals_title_05": [
+    0.0,
+    749.0,
+    135.0,
+    137.0
+   ],
+   "ui_achievements_medals_title_01": [
+    0.0,
+    611.0,
+    135.0,
+    137.0
+   ],
+   "ui_achievement_fulllist_score_10": [
+    1141.0,
+    673.0,
+    82.0,
+    99.0
+   ],
+   "ui_achievement_fulllist_score_30": [
+    1144.0,
+    926.0,
+    82.0,
+    98.0
+   ],
+   "ui_achievement_fulllist_score_15": [
+    1144.0,
+    827.0,
+    82.0,
+    98.0
+   ],
+   "ui_achievements_medals_rec_13_grey": [
+    514.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_14_grey": [
+    514.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_06_bg_grey": [
+    388.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_03_bg_grey": [
+    378.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_04_bg_grey": [
+    378.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_02_bg_grey": [
+    262.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_01_bg_grey": [
+    388.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_05_bg_grey": [
+    388.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_07_bg_grey": [
+    388.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_17_grey": [
+    388.0,
+    773.0,
+    125.0,
+    125.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "AtlasUpgradeFacility": {
+  "source": "11ed3c8161357be46afadb03a8520bbd",
+  "serialized_count": 139,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_upgsel_fac_idle": [
+    481.0,
+    1563.0,
+    480.0,
+    485.0
+   ],
+   "ui_upgsel_unit_rover": [
+    0.0,
+    591.0,
+    480.0,
+    485.0
+   ],
+   "ui_upgsel_unit_idle": [
+    0.0,
+    1563.0,
+    480.0,
+    485.0
+   ],
+   "ui_upgsel_fac_rover": [
+    0.0,
+    1077.0,
+    480.0,
+    485.0
+   ],
+   "ui_upgfac_upgpanel_quest": [
+    605.0,
+    1215.0,
+    166.0,
+    117.0
+   ],
+   "ui_upgfac_upgpanel_battle": [
+    772.0,
+    1215.0,
+    166.0,
+    117.0
+   ],
+   "ui_upgfac_upgpanel_training": [
+    1229.0,
+    1581.0,
+    166.0,
+    117.0
+   ],
+   "ui_upgfac_upgpanel_admin": [
+    1396.0,
+    1581.0,
+    166.0,
+    117.0
+   ],
+   "ui_upgfac_upgtier_admin4_i": [
+    872.0,
+    1490.0,
+    77.0,
+    72.0
+   ],
+   "ui_upgfac_upgtier_battle3_i": [
+    1810.0,
+    1420.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_battle1_i": [
+    1731.0,
+    1420.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_train3_i": [
+    1810.0,
+    1491.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_quest4_i": [
+    1588.0,
+    1286.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_quest3_i": [
+    1667.0,
+    1349.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_train1_i": [
+    1588.0,
+    1357.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_battle2_i": [
+    904.0,
+    943.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_battle4_i": [
+    872.0,
+    1348.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_train4_i": [
+    872.0,
+    1419.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_quest2_i": [
+    1731.0,
+    1491.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_quest1_i": [
+    662.0,
+    892.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_train2_i": [
+    583.0,
+    892.0,
+    78.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_admin2_i": [
+    1447.0,
+    1241.0,
+    77.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_admin1_i": [
+    1824.0,
+    1349.0,
+    77.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_admin3_i": [
+    1746.0,
+    1349.0,
+    77.0,
+    70.0
+   ],
+   "ui_upgfac_upgtier_bgprogress_idle": [
+    1085.0,
+    1469.0,
+    140.0,
+    114.0
+   ],
+   "ui_upgfac_upgtier_bgprogress_on": [
+    1085.0,
+    1354.0,
+    140.0,
+    114.0
+   ],
+   "ui_upgfac_upgtier_bgprogress_unav": [
+    1226.0,
+    1466.0,
+    140.0,
+    114.0
+   ],
+   "ui_upgfac_upgtier_bgend_idle": [
+    1070.0,
+    1121.0,
+    123.0,
+    114.0
+   ],
+   "ui_upgfac_upgtier_bgend_unav": [
+    874.0,
+    1014.0,
+    123.0,
+    114.0
+   ],
+   "ui_upgfac_upgtier_bgend_on": [
+    481.0,
+    982.0,
+    123.0,
+    114.0
+   ],
+   "ui_upgfac_upgfacbtn_unav": [
+    605.0,
+    1333.0,
+    266.0,
+    114.0
+   ],
+   "ui_upgfac_upgfacbtn_idle": [
+    605.0,
+    1448.0,
+    266.0,
+    114.0
+   ],
+   "ui_upgfac_upgfacbtn_on": [
+    962.0,
+    1584.0,
+    266.0,
+    114.0
+   ],
+   "ui_upgfac_upgtier_admin4_u": [
+    1902.0,
+    1348.0,
+    73.0,
+    68.0
+   ],
+   "ui_upgfac_upgtier_quest1_u": [
+    1825.0,
+    1146.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_battle3_u": [
+    1672.0,
+    1080.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_quest2_u": [
+    631.0,
+    758.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_battle2_u": [
+    1900.0,
+    1213.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_battle4_u": [
+    1514.0,
+    1083.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_quest3_u": [
+    1438.0,
+    1038.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_quest4_u": [
+    1597.0,
+    1146.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_train1_u": [
+    1675.0,
+    1147.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_train2_u": [
+    1750.0,
+    1147.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_battle1_u": [
+    481.0,
+    714.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_train4_u": [
+    733.0,
+    797.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_train3_u": [
+    808.0,
+    797.0,
+    74.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_admin3_u": [
+    1900.0,
+    1146.0,
+    73.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_admin2_u": [
+    630.0,
+    691.0,
+    73.0,
+    66.0
+   ],
+   "ui_upgfac_upgtier_admin1_u": [
+    481.0,
+    647.0,
+    73.0,
+    66.0
+   ],
+   "ui_upgfac_resource_bar": [
+    206.0,
+    23.0,
+    140.0,
+    32.0
+   ],
+   "ui_upgfac_upgtier_background": [
+    2042.0,
+    1562.0,
+    5.0,
+    486.0
+   ],
+   "ui_upg_upginfo_bg": [
+    1601.0,
+    1562.0,
+    300.0,
+    486.0
+   ],
+   "ogress_background": [
+    962.0,
+    1699.0,
+    638.0,
+    349.0
+   ],
+   "ogress_bg_idle": [
+    1902.0,
+    1733.0,
+    139.0,
+    315.0
+   ],
+   "ogress_bg_unav": [
+    1902.0,
+    1417.0,
+    139.0,
+    315.0
+   ],
+   "ogress_endbg_unav": [
+    481.0,
+    1247.0,
+    123.0,
+    315.0
+   ],
+   "ogress_endbg_idle": [
+    961.0,
+    1247.0,
+    123.0,
+    315.0
+   ],
+   "ass_thief_idle": [
+    1367.0,
+    1463.0,
+    130.0,
+    117.0
+   ],
+   "ass_mage_idle": [
+    1498.0,
+    1444.0,
+    130.0,
+    117.0
+   ],
+   "ass_archer_on": [
+    743.0,
+    1097.0,
+    130.0,
+    117.0
+   ],
+   "ass_warr_on": [
+    1216.0,
+    1230.0,
+    130.0,
+    117.0
+   ],
+   "ass_knight_idle": [
+    1357.0,
+    1345.0,
+    130.0,
+    117.0
+   ],
+   "ass_knight_on": [
+    612.0,
+    1097.0,
+    130.0,
+    117.0
+   ],
+   "ass_thief_on": [
+    939.0,
+    1129.0,
+    130.0,
+    117.0
+   ],
+   "ass_archer_idle": [
+    481.0,
+    1097.0,
+    130.0,
+    117.0
+   ],
+   "ass_mage_on": [
+    1226.0,
+    1348.0,
+    130.0,
+    117.0
+   ],
+   "ass_warr_idle": [
+    1085.0,
+    1236.0,
+    130.0,
+    117.0
+   ],
+   "anch_bot_bg_selected": [
+    707.0,
+    963.0,
+    101.0,
+    133.0
+   ],
+   "anch_bot_bg_on": [
+    1629.0,
+    1428.0,
+    101.0,
+    133.0
+   ],
+   "anch_top_bg_on": [
+    605.0,
+    963.0,
+    101.0,
+    133.0
+   ],
+   "anch_top_bg_selected": [
+    481.0,
+    848.0,
+    101.0,
+    133.0
+   ],
+   "anch_top_bg_idle": [
+    1347.0,
+    1213.0,
+    99.0,
+    131.0
+   ],
+   "anch_bot_bg_idle": [
+    1488.0,
+    1312.0,
+    99.0,
+    131.0
+   ],
+   "anch_top_bg_unav": [
+    1194.0,
+    1102.0,
+    95.0,
+    127.0
+   ],
+   "anch_bot_bg_unav": [
+    998.0,
+    993.0,
+    95.0,
+    127.0
+   ],
+   "er_icon_m_4a_o": [
+    1365.0,
+    1145.0,
+    74.0,
+    67.0
+   ],
+   "tier_icon_k_2a_o": [
+    1290.0,
+    1145.0,
+    74.0,
+    67.0
+   ],
+   "tier_icon_k_4b_o": [
+    1967.0,
+    1280.0,
+    74.0,
+    67.0
+   ],
+   "er_icon_m_5a_o": [
+    1817.0,
+    1281.0,
+    74.0,
+    67.0
+   ],
+   "tier_icon_k_2b_o": [
+    1892.0,
+    1280.0,
+    74.0,
+    67.0
+   ],
+   "ier_icon_t_5b_o": [
+    1522.0,
+    1150.0,
+    74.0,
+    67.0
+   ],
+   "ier_icon_t_2b_o": [
+    1600.0,
+    1213.0,
+    74.0,
+    67.0
+   ],
+   "_tier_icon_w_2b_o": [
+    1742.0,
+    1281.0,
+    74.0,
+    67.0
+   ],
+   "_tier_icon_w_1b_o": [
+    1525.0,
+    1218.0,
+    74.0,
+    67.0
+   ],
+   "_tier_icon_w_1a_o": [
+    1667.0,
+    1281.0,
+    74.0,
+    67.0
+   ],
+   "tier_icon_k_3a_o": [
+    1290.0,
+    1077.0,
+    73.0,
+    67.0
+   ],
+   "ier_icon_t_1b_o": [
+    1364.0,
+    1077.0,
+    73.0,
+    67.0
+   ],
+   "er_icon_m_4b_o": [
+    1189.0,
+    1034.0,
+    73.0,
+    67.0
+   ],
+   "ier_icon_t_5a_o": [
+    1440.0,
+    1105.0,
+    73.0,
+    67.0
+   ],
+   "ier_icon_t_4b_o": [
+    556.0,
+    758.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_k_4a_o": [
+    1447.0,
+    1173.0,
+    74.0,
+    67.0
+   ],
+   "tier_icon_a_3a_o": [
+    1319.0,
+    943.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_k_3b_o": [
+    1244.0,
+    943.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_k_5b_o": [
+    1054.0,
+    837.0,
+    74.0,
+    66.0
+   ],
+   "ier_icon_t_3b_o": [
+    1133.0,
+    900.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_a_1b_o": [
+    1589.0,
+    1079.0,
+    74.0,
+    66.0
+   ],
+   "er_icon_m_2b_o": [
+    1747.0,
+    1080.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_a_4a_o": [
+    1413.0,
+    971.0,
+    74.0,
+    66.0
+   ],
+   "er_icon_m_5b_o": [
+    1513.0,
+    1016.0,
+    74.0,
+    66.0
+   ],
+   "_tier_icon_w_2a_o": [
+    891.0,
+    809.0,
+    74.0,
+    66.0
+   ],
+   "_tier_icon_w_3a_o": [
+    658.0,
+    825.0,
+    74.0,
+    66.0
+   ],
+   "_tier_icon_w_4a_o": [
+    583.0,
+    825.0,
+    74.0,
+    66.0
+   ],
+   "_tier_icon_w_5a_o": [
+    481.0,
+    781.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_k_1b_o": [
+    1750.0,
+    1214.0,
+    74.0,
+    66.0
+   ],
+   "_tier_icon_w_4b_o": [
+    1675.0,
+    1214.0,
+    74.0,
+    66.0
+   ],
+   "er_icon_m_3a_o": [
+    983.0,
+    926.0,
+    74.0,
+    66.0
+   ],
+   "_tier_icon_w_5b_o": [
+    1094.0,
+    971.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_a_5a_o": [
+    904.0,
+    876.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_a_4b_o": [
+    816.0,
+    864.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_a_2a_o": [
+    741.0,
+    864.0,
+    74.0,
+    66.0
+   ],
+   "ier_icon_t_3a_o": [
+    1825.0,
+    1213.0,
+    74.0,
+    66.0
+   ],
+   "er_icon_m_2a_o": [
+    1169.0,
+    967.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_k_5a_o": [
+    1263.0,
+    1010.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_k_1a_o": [
+    1338.0,
+    1010.0,
+    74.0,
+    66.0
+   ],
+   "ier_icon_t_1a_o": [
+    979.0,
+    859.0,
+    74.0,
+    66.0
+   ],
+   "ier_icon_t_4a_o": [
+    1058.0,
+    904.0,
+    74.0,
+    66.0
+   ],
+   "tier_icon_a_2b_o": [
+    1974.0,
+    1146.0,
+    73.0,
+    66.0
+   ],
+   "tier_icon_a_3b_o": [
+    1588.0,
+    1012.0,
+    73.0,
+    66.0
+   ],
+   "tier_icon_a_5b_o": [
+    1822.0,
+    1079.0,
+    73.0,
+    66.0
+   ],
+   "ier_icon_t_2a_o": [
+    1664.0,
+    1013.0,
+    73.0,
+    66.0
+   ],
+   "_tier_icon_w_3b_o": [
+    556.0,
+    691.0,
+    73.0,
+    66.0
+   ],
+   "er_icon_m_1b_o": [
+    883.0,
+    742.0,
+    73.0,
+    66.0
+   ],
+   "er_icon_m_3b_o": [
+    966.0,
+    792.0,
+    73.0,
+    66.0
+   ],
+   "tier_icon_a_1a_o": [
+    780.0,
+    730.0,
+    73.0,
+    66.0
+   ],
+   "er_icon_m_1a_o": [
+    706.0,
+    730.0,
+    73.0,
+    66.0
+   ],
+   "tton_bg_unav": [
+    1975.0,
+    1216.0,
+    69.0,
+    63.0
+   ],
+   "tton_bg_idle": [
+    1976.0,
+    1353.0,
+    69.0,
+    63.0
+   ],
+   "lobby_top_bar_resources_kurestal": [
+    842.0,
+    1032.0,
+    29.0,
+    27.0
+   ],
+   "ui_management_unit_bg": [
+    809.0,
+    1027.0,
+    32.0,
+    32.0
+   ],
+   "uui_top_helpbar_grey": [
+    0.0,
+    56.0,
+    960.0,
+    48.0
+   ],
+   "lobby_top_bar_resources_gold": [
+    706.0,
+    798.0,
+    24.0,
+    26.0
+   ],
+   "ui_league_resource_crystal_big": [
+    809.0,
+    1060.0,
+    41.0,
+    36.0
+   ],
+   "ui_upgfac_upgraded_label": [
+    0.0,
+    6.0,
+    205.0,
+    49.0
+   ],
+   "tton_bullet": [
+    1447.0,
+    1312.0,
+    36.0,
+    32.0
+   ],
+   "general_white_2x2pixels": [
+    1226.0,
+    1581.0,
+    2.0,
+    2.0
+   ],
+   "ui_upgunit_tier_buybutton_unav": [
+    1094.0,
+    1038.0,
+    94.0,
+    82.0
+   ],
+   "ui_upgunit_tier_buybutton_idle": [
+    809.0,
+    931.0,
+    94.0,
+    82.0
+   ],
+   "ui_upgsel_unit_locked": [
+    0.0,
+    105.0,
+    480.0,
+    485.0
+   ],
+   "ui_upg_upginfo_iconbg_15x15x15_width99": [
+    1738.0,
+    985.0,
+    45.0,
+    94.0
+   ]
+  },
+  "size": [
+   2048,
+   2048
+  ]
+ },
+ "BattleSceneAtlas": {
+  "source": "sharedassets4.assets.split0",
+  "serialized_count": 92,
+  "count_match": false,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "battle_tiebreaker_shield": [
+    0.0,
+    330.0,
+    103.0,
+    102.0
+   ],
+   "battle_tiebreaker_bar": [
+    189.0,
+    662.0,
+    2.0,
+    17.0
+   ],
+   "battle_slot": [
+    0.0,
+    680.0,
+    192.0,
+    113.0
+   ],
+   "battle_tiebreaker_flag_pole": [
+    0.0,
+    11.0,
+    76.0,
+    20.0
+   ],
+   "battle_tiebreaker": [
+    0.0,
+    938.0,
+    511.0,
+    86.0
+   ],
+   "battle_flag_enemy": [
+    128.0,
+    596.0,
+    60.0,
+    83.0
+   ],
+   "battle_flag_player": [
+    278.0,
+    474.0,
+    60.0,
+    83.0
+   ],
+   "battle_slot_locked": [
+    0.0,
+    794.0,
+    192.0,
+    143.0
+   ],
+   "battle_slot_extended_sides": [
+    193.0,
+    832.0,
+    88.0,
+    105.0
+   ],
+   "ui_league_resource_crystal_big": [
+    278.0,
+    59.0,
+    41.0,
+    36.0
+   ],
+   "ui_league_resource_money_big": [
+    385.0,
+    406.0,
+    33.0,
+    36.0
+   ],
+   "ui_quest_questselection_reputation_neutral": [
+    512.0,
+    610.0,
+    108.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_friendly": [
+    738.0,
+    605.0,
+    115.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_honoured": [
+    738.0,
+    625.0,
+    133.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_respected": [
+    738.0,
+    645.0,
+    134.0,
+    19.0
+   ],
+   "ui_quest_questselection_icon_reputation": [
+    128.0,
+    566.0,
+    63.0,
+    29.0
+   ],
+   "battle_char_avatar_u_t3_a_sniper": [
+    753.0,
+    761.0,
+    91.0,
+    70.0
+   ],
+   "battle_char_avatar_t3_a_sentinel": [
+    193.0,
+    724.0,
+    84.0,
+    107.0
+   ],
+   "battle_char_avatar_t1_k_knight": [
+    428.0,
+    599.0,
+    83.0,
+    65.0
+   ],
+   "battle_char_avatar_t3_w_gladiator": [
+    569.0,
+    837.0,
+    79.0,
+    100.0
+   ],
+   "battle_char_avatar_t1_a_archer": [
+    762.0,
+    684.0,
+    87.0,
+    65.0
+   ],
+   "battle_char_avatar_u_t2_m_wiz": [
+    861.0,
+    941.0,
+    85.0,
+    83.0
+   ],
+   "battle_char_avatar_t1_m_mage": [
+    193.0,
+    5.0,
+    79.0,
+    87.0
+   ],
+   "battle_char_avatar_t3_m_sage": [
+    506.0,
+    668.0,
+    76.0,
+    81.0
+   ],
+   "battle_char_avatar_u_t3_w_berserker": [
+    193.0,
+    93.0,
+    77.0,
+    90.0
+   ],
+   "battle_char_avatar_u_t3_m_bishop": [
+    278.0,
+    654.0,
+    71.0,
+    95.0
+   ],
+   "battle_char_avatar_t2_m_cleric": [
+    350.0,
+    665.0,
+    77.0,
+    84.0
+   ],
+   "battle_char_avatar_t2_w_lancer": [
+    350.0,
+    521.0,
+    77.0,
+    71.0
+   ],
+   "battle_char_avatar_u_t2_a_hunter": [
+    657.0,
+    763.0,
+    95.0,
+    68.0
+   ],
+   "battle_char_avatar_t2_t_thief": [
+    931.0,
+    683.0,
+    83.0,
+    66.0
+   ],
+   "battle_char_avatar_t2_m_wiz": [
+    99.0,
+    141.0,
+    86.0,
+    93.0
+   ],
+   "battle_char_avatar_u_t2_w_lancer": [
+    278.0,
+    750.0,
+    85.0,
+    81.0
+   ],
+   "battle_char_avatar_u_t3_t_assassin": [
+    881.0,
+    867.0,
+    99.0,
+    70.0
+   ],
+   "battle_char_avatar_t3_m_bishop": [
+    649.0,
+    835.0,
+    71.0,
+    102.0
+   ],
+   "battle_char_avatar_t2_w_spearman": [
+    350.0,
+    593.0,
+    77.0,
+    71.0
+   ],
+   "battle_char_avatar_u_t3_w_gladiator": [
+    282.0,
+    843.0,
+    95.0,
+    94.0
+   ],
+   "battle_char_avatar_t3_w_berserker": [
+    802.0,
+    848.0,
+    78.0,
+    89.0
+   ],
+   "battle_char_avatar_t2_a_ranger": [
+    929.0,
+    754.0,
+    81.0,
+    77.0
+   ],
+   "battle_char_avatar_t1_w_warr": [
+    428.0,
+    530.0,
+    79.0,
+    68.0
+   ],
+   "battle_char_avatar_u_t3_k_paladin": [
+    661.0,
+    940.0,
+    103.0,
+    84.0
+   ],
+   "battle_char_avatar_u_t3_a_sentinel": [
+    765.0,
+    939.0,
+    95.0,
+    85.0
+   ],
+   "battle_char_avatar_t2_k_templar": [
+    378.0,
+    848.0,
+    95.0,
+    89.0
+   ],
+   "battle_char_avatar_t2_a_hunter": [
+    845.0,
+    755.0,
+    83.0,
+    76.0
+   ],
+   "battle_char_avatar_u_t3_m_sage": [
+    104.0,
+    334.0,
+    85.0,
+    98.0
+   ],
+   "battle_char_avatar_u_t2_k_templar": [
+    461.0,
+    766.0,
+    103.0,
+    65.0
+   ],
+   "battle_char_avatar_u_t2_m_cleric": [
+    278.0,
+    558.0,
+    71.0,
+    95.0
+   ],
+   "battle_char_avatar_u_t2_t_thief": [
+    364.0,
+    760.0,
+    96.0,
+    71.0
+   ],
+   "battle_char_avatar_t3_t_assassin": [
+    508.0,
+    532.0,
+    81.0,
+    66.0
+   ],
+   "battle_char_avatar_t3_a_sniper": [
+    850.0,
+    679.0,
+    80.0,
+    70.0
+   ],
+   "battle_char_avatar_u_t2_w_spearman": [
+    428.0,
+    668.0,
+    77.0,
+    81.0
+   ],
+   "ui_flag_bandit_enemy": [
+    193.0,
+    400.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_common_enemy": [
+    193.0,
+    184.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_ally_bg": [
+    193.0,
+    292.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_dragon": [
+    193.0,
+    508.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_king": [
+    193.0,
+    616.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_ally_icon_14": [
+    278.0,
+    431.0,
+    44.0,
+    42.0
+   ],
+   "ui_flag_ally_icon_19": [
+    981.0,
+    895.0,
+    42.0,
+    42.0
+   ],
+   "ui_flag_ally_icon_18": [
+    981.0,
+    849.0,
+    39.0,
+    45.0
+   ],
+   "ui_flag_ally_icon_12": [
+    278.0,
+    385.0,
+    39.0,
+    45.0
+   ],
+   "ui_flag_ally_icon_11": [
+    278.0,
+    339.0,
+    38.0,
+    45.0
+   ],
+   "ui_flag_ally_icon_09": [
+    278.0,
+    295.0,
+    39.0,
+    43.0
+   ],
+   "ui_flag_ally_icon_13": [
+    278.0,
+    253.0,
+    39.0,
+    41.0
+   ],
+   "ui_flag_ally_icon_06": [
+    278.0,
+    213.0,
+    40.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_20": [
+    278.0,
+    175.0,
+    41.0,
+    37.0
+   ],
+   "ui_flag_ally_icon_07": [
+    278.0,
+    136.0,
+    39.0,
+    38.0
+   ],
+   "ui_flag_ally_icon_15": [
+    278.0,
+    96.0,
+    38.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_04": [
+    278.0,
+    17.0,
+    35.0,
+    41.0
+   ],
+   "ui_flag_ally_icon_08": [
+    350.0,
+    483.0,
+    38.0,
+    37.0
+   ],
+   "ui_flag_ally_icon_05": [
+    389.0,
+    483.0,
+    38.0,
+    37.0
+   ],
+   "ui_flag_ally_icon_10": [
+    350.0,
+    443.0,
+    36.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_17": [
+    387.0,
+    443.0,
+    36.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_16": [
+    314.0,
+    17.0,
+    34.0,
+    41.0
+   ],
+   "ui_flag_ally_icon_02": [
+    350.0,
+    406.0,
+    34.0,
+    36.0
+   ],
+   "ui_flag_ally_icon_03": [
+    881.0,
+    833.0,
+    37.0,
+    33.0
+   ],
+   "ui_flag_ally_icon_01": [
+    318.0,
+    391.0,
+    31.0,
+    39.0
+   ],
+   "battle_char_avatar_t3_k_paladin": [
+    99.0,
+    19.0,
+    84.0,
+    112.0
+   ],
+   "battle_char_avatar_u_unique_champion": [
+    0.0,
+    433.0,
+    104.0,
+    124.0
+   ],
+   "battle_char_avatar_u_unique_phantom": [
+    512.0,
+    941.0,
+    148.0,
+    83.0
+   ],
+   "battle_char_avatar_u_unique_bshaman": [
+    0.0,
+    235.0,
+    108.0,
+    94.0
+   ],
+   "battle_char_avatar_u_unique_rguard": [
+    0.0,
+    32.0,
+    98.0,
+    99.0
+   ],
+   "battle_char_avatar_u_unique_javelineer": [
+    721.0,
+    847.0,
+    80.0,
+    90.0
+   ],
+   "battle_char_avatar_premium_obsknight": [
+    0.0,
+    558.0,
+    127.0,
+    121.0
+   ],
+   "battle_char_avatar_premium_dragoon": [
+    0.0,
+    132.0,
+    98.0,
+    102.0
+   ],
+   "battle_char_avatar_premium_nightshade": [
+    474.0,
+    849.0,
+    94.0,
+    88.0
+   ],
+   "battle_char_avatar_premium_archamge": [
+    109.0,
+    235.0,
+    82.0,
+    94.0
+   ],
+   "battle_char_avatar_premium_windwalker": [
+    583.0,
+    678.0,
+    83.0,
+    71.0
+   ],
+   "winningStreak_label": [
+    667.0,
+    688.0,
+    94.0,
+    61.0
+   ],
+   "leave_off": [
+    512.0,
+    630.0,
+    113.0,
+    34.0
+   ],
+   "leave_on": [
+    626.0,
+    632.0,
+    111.0,
+    32.0
+   ],
+   "battle_char_avatar_unq_android": [
+    947.0,
+    940.0,
+    74.0,
+    84.0
+   ]
+  },
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "BattlethonAtlas": {
+  "source": "74be8a9060bbd4540b0b6b14ba0a9d90",
+  "serialized_count": 22,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_battlethon_bg": [
+    0.0,
+    567.0,
+    960.0,
+    457.0
+   ],
+   "ui_battlethon_bg_radial_idle": [
+    962.0,
+    508.0,
+    519.0,
+    516.0
+   ],
+   "ui_battlethon_bg_radial_lose": [
+    0.0,
+    96.0,
+    519.0,
+    469.0
+   ],
+   "ui_battlethon_bg_podium": [
+    521.0,
+    375.0,
+    960.0,
+    131.0
+   ],
+   "ui_battlethon_shield_bg": [
+    521.0,
+    38.0,
+    350.0,
+    335.0
+   ],
+   "ui_battlethon_rewards_box": [
+    873.0,
+    95.0,
+    250.0,
+    278.0
+   ],
+   "ui_battlethon_banner_winning_streak": [
+    1125.0,
+    131.0,
+    284.0,
+    120.0
+   ],
+   "ui_battlethon_banner_kurestal_battlethon": [
+    1125.0,
+    253.0,
+    284.0,
+    120.0
+   ],
+   "ui_battlethon_shield_btt_logo": [
+    1411.0,
+    220.0,
+    169.0,
+    153.0
+   ],
+   "ui_battlethon_shield_win_number_4": [
+    1411.0,
+    80.0,
+    118.0,
+    138.0
+   ],
+   "ui_battlethon_shield_win_number_0": [
+    1531.0,
+    78.0,
+    115.0,
+    140.0
+   ],
+   "ui_battlethon_shield_win_number_6": [
+    1483.0,
+    600.0,
+    112.0,
+    140.0
+   ],
+   "ui_battlethon_shield_win_number_9": [
+    1483.0,
+    884.0,
+    112.0,
+    140.0
+   ],
+   "ui_battlethon_shield_win_number_8": [
+    1483.0,
+    742.0,
+    112.0,
+    140.0
+   ],
+   "ui_battlethon_shield_win_number_2": [
+    1483.0,
+    459.0,
+    108.0,
+    139.0
+   ],
+   "ui_battlethon_shield_win_number_5": [
+    1582.0,
+    318.0,
+    105.0,
+    139.0
+   ],
+   "ui_battlethon_shield_win_number_3": [
+    1648.0,
+    176.0,
+    104.0,
+    140.0
+   ],
+   "ui_battlethon_shield_win_number_7": [
+    1593.0,
+    461.0,
+    100.0,
+    137.0
+   ],
+   "ui_battlethon_shield_win_number_1": [
+    1689.0,
+    322.0,
+    84.0,
+    137.0
+   ],
+   "ui_battlethon_record_leaves": [
+    1582.0,
+    263.0,
+    23.0,
+    53.0
+   ],
+   "ui_battlethon_rewards_divider": [
+    1689.0,
+    318.0,
+    199.0,
+    2.0
+   ],
+   "rewards": [
+    521.0,
+    518.0,
+    130.0,
+    47.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "BlackMarketAtlas": {
+  "source": "68a0f1ac9c3294c8e85adde6f37f2f1b",
+  "serialized_count": 35,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_blackmarket_infopic": [
+    0.0,
+    278.0,
+    234.0,
+    234.0
+   ],
+   "ui_blackmarket_trade_option_bg_idle": [
+    235.0,
+    406.0,
+    118.0,
+    106.0
+   ],
+   "ui_blackmarket_trade_option_bg_on": [
+    235.0,
+    299.0,
+    118.0,
+    106.0
+   ],
+   "ui_blackmarket_trade_option_money1": [
+    354.0,
+    433.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_money5": [
+    354.0,
+    353.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_crys5": [
+    0.0,
+    92.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_money4": [
+    0.0,
+    12.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_crys1": [
+    89.0,
+    92.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_crys3": [
+    89.0,
+    12.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_crys2": [
+    184.0,
+    198.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_money2": [
+    184.0,
+    118.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_crys4": [
+    184.0,
+    38.0,
+    88.0,
+    79.0
+   ],
+   "ui_blackmarket_trade_option_money3": [
+    273.0,
+    198.0,
+    88.0,
+    79.0
+   ],
+   "ui_league_resource_crystal_big": [
+    184.0,
+    1.0,
+    41.0,
+    36.0
+   ],
+   "ui_league_resource_money_big": [
+    226.0,
+    1.0,
+    33.0,
+    36.0
+   ],
+   "ui_blackmarket_exchangeForGold": [
+    0.0,
+    225.0,
+    183.0,
+    52.0
+   ],
+   "ui_blackmarket_exchangeForCrystal": [
+    0.0,
+    172.0,
+    177.0,
+    52.0
+   ],
+   "ui_blackMarket_blackBox_20x20x20_w597_h149": [
+    443.0,
+    452.0,
+    60.0,
+    60.0
+   ],
+   "ui_blackamarket_choice_selected_slide_10x10x10_width305": [
+    273.0,
+    94.0,
+    30.0,
+    103.0
+   ],
+   "ui_blackamarket_choice_slide_10x10x10_width305": [
+    304.0,
+    94.0,
+    30.0,
+    103.0
+   ],
+   "ui_blackMarket_greyBar_15x15x15_slice_width622": [
+    443.0,
+    370.0,
+    45.0,
+    62.0
+   ],
+   "ui_blackMarket_faction_goldenscales": [
+    409.0,
+    216.0,
+    54.0,
+    41.0
+   ],
+   "ui_blackMarket_faction_shadowCorps": [
+    362.0,
+    208.0,
+    46.0,
+    49.0
+   ],
+   "ui_blackMarket_youPay": [
+    354.0,
+    330.0,
+    116.0,
+    22.0
+   ],
+   "ui_blackMarket_youGet": [
+    354.0,
+    287.0,
+    115.0,
+    22.0
+   ],
+   "ui_blackMarket_star_black": [
+    464.0,
+    232.0,
+    29.0,
+    25.0
+   ],
+   "ui_blackMarket_star_white": [
+    470.0,
+    280.0,
+    33.0,
+    29.0
+   ],
+   "ui_blackMarket_grey_divider": [
+    504.0,
+    466.0,
+    2.0,
+    46.0
+   ],
+   "ui_blackMarket_greyBar_left_height_149": [
+    443.0,
+    449.0,
+    11.0,
+    2.0
+   ],
+   "ui_blackMarket_greyBar_right_height_149": [
+    443.0,
+    446.0,
+    10.0,
+    2.0
+   ],
+   "ui_blackMarket_black_divider_height_130": [
+    351.0,
+    294.0,
+    2.0,
+    4.0
+   ],
+   "ui_quest_questselection_reputation_respected": [
+    354.0,
+    310.0,
+    134.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_honoured": [
+    362.0,
+    258.0,
+    133.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_friendly": [
+    235.0,
+    279.0,
+    115.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_neutral": [
+    335.0,
+    178.0,
+    108.0,
+    19.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "ClassAdvAtlas": {
+  "source": "bf9ce0eeaa061444c897fc298b94cb9b",
+  "serialized_count": 3,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_classadv_upgradebtn_selected": [
+    198.0,
+    306.0,
+    197.0,
+    206.0
+   ],
+   "ui_classadv_upgradebtn_unavailable": [
+    0.0,
+    99.0,
+    197.0,
+    206.0
+   ],
+   "ui_classadv_upgradebtn_available": [
+    0.0,
+    306.0,
+    197.0,
+    206.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "ClassAdvPEAtlas": {
+  "source": "b3d2f0494f6a4414e9b82c16bb1efff6",
+  "serialized_count": 14,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "Class_Adv08": [
+    757.0,
+    1477.0,
+    286.0,
+    287.0
+   ],
+   "Class_Adv07": [
+    1370.0,
+    1768.0,
+    285.0,
+    280.0
+   ],
+   "Class_Adv10": [
+    0.0,
+    1758.0,
+    295.0,
+    290.0
+   ],
+   "Class_Adv05": [
+    1077.0,
+    1510.0,
+    271.0,
+    267.0
+   ],
+   "Class_Adv06": [
+    267.0,
+    1483.0,
+    281.0,
+    274.0
+   ],
+   "Class_Adv13": [
+    0.0,
+    1548.0,
+    266.0,
+    209.0
+   ],
+   "Class_Adv09": [
+    155.0,
+    1189.0,
+    291.0,
+    293.0
+   ],
+   "Class_Adv03": [
+    551.0,
+    1830.0,
+    227.0,
+    218.0
+   ],
+   "Class_Adv14": [
+    551.0,
+    1631.0,
+    205.0,
+    198.0
+   ],
+   "Class_Adv04": [
+    296.0,
+    1800.0,
+    254.0,
+    248.0
+   ],
+   "Class_Adv02": [
+    549.0,
+    1432.0,
+    200.0,
+    198.0
+   ],
+   "Class_Adv11": [
+    779.0,
+    1765.0,
+    297.0,
+    283.0
+   ],
+   "Class_Adv01": [
+    0.0,
+    1376.0,
+    154.0,
+    171.0
+   ],
+   "Class_Adv12": [
+    1077.0,
+    1778.0,
+    292.0,
+    270.0
+   ]
+  },
+  "size": [
+   2048,
+   2048
+  ]
+ },
+ "ClassDBAtlas": {
+  "source": "5b249f541120d421f9d129b8e7eddb48",
+  "serialized_count": 7,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_classdatabase_card_front": [
+    0.0,
+    72.0,
+    184.0,
+    440.0
+   ],
+   "ui_classdatabase_card_back": [
+    185.0,
+    283.0,
+    165.0,
+    229.0
+   ],
+   "ui_classdatabase_card_front-small": [
+    351.0,
+    282.0,
+    96.0,
+    230.0
+   ],
+   "ui_classdatabase_descbar_outer": [
+    0.0,
+    61.0,
+    285.0,
+    10.0
+   ],
+   "ui_classdatabase_descbar_inner": [
+    0.0,
+    50.0,
+    270.0,
+    10.0
+   ],
+   "ui_classdatabase_completionbar": [
+    271.0,
+    46.0,
+    14.0,
+    14.0
+   ],
+   "ui_classdatabase_completionbar_fill": [
+    0.0,
+    39.0,
+    12.0,
+    10.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "CreditAtlas": {
+  "source": "366097b118e264b078a41d324c5e4190",
+  "serialized_count": 9,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_credits_logo": [
+    0.0,
+    37.0,
+    231.0,
+    219.0
+   ],
+   "ui_credits_social_button": [
+    233.0,
+    188.0,
+    65.0,
+    68.0
+   ],
+   "ui_credits_social_button_web": [
+    0.0,
+    6.0,
+    34.0,
+    29.0
+   ],
+   "ui_credits_social_button_twitter": [
+    36.0,
+    12.0,
+    28.0,
+    23.0
+   ],
+   "ui_credits_social_button_facebook": [
+    66.0,
+    4.0,
+    17.0,
+    31.0
+   ],
+   "ui_credits_purple_bar": [
+    85.0,
+    13.0,
+    10.0,
+    10.0
+   ],
+   "ui_credits_social_background_300x126": [
+    85.0,
+    25.0,
+    10.0,
+    10.0
+   ],
+   "ui_credits_divider": [
+    0.0,
+    2.0,
+    30.0,
+    2.0
+   ],
+   "ui_credits_bar_innerShadow": [
+    36.0,
+    7.0,
+    10.0,
+    3.0
+   ]
+  },
+  "size": [
+   512,
+   256
+  ]
+ },
+ "CreditPointAtlas": {
+  "source": "74168bc507d6aff4b8a5b4ff95c358dd",
+  "serialized_count": 1,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_credits_bg_withNoise": [
+    0.0,
+    29.0,
+    300.0,
+    483.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "Dungeon1Atlas": {
+  "source": "bf7189c1e8ffe482fa1ac499b33f4d41",
+  "serialized_count": 20,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_infobox_info_dungeon_1_bg": [
+    0.0,
+    1619.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun1_02_u": [
+    453.0,
+    1778.0,
+    320.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun1_02_i": [
+    0.0,
+    1348.0,
+    320.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun1_01_i": [
+    321.0,
+    1348.0,
+    317.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun1_01_u": [
+    639.0,
+    1348.0,
+    317.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun1_03_i": [
+    0.0,
+    1077.0,
+    313.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun1_03_u": [
+    314.0,
+    1077.0,
+    313.0,
+    270.0
+   ],
+   "ui_dungeon_map_dungeon_1_05_idle": [
+    774.0,
+    1661.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_1_05_win": [
+    774.0,
+    1855.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_1_02": [
+    776.0,
+    1210.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_1_08": [
+    453.0,
+    1640.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_1_06": [
+    0.0,
+    893.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_1_04": [
+    141.0,
+    893.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_1_07": [
+    570.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_1_01": [
+    713.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_1_03": [
+    282.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_1_09": [
+    426.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    453.0,
+    1637.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_avatar_battlemage": [
+    628.0,
+    1152.0,
+    147.0,
+    195.0
+   ],
+   "ui_dungeon_avatar_battlemage_small": [
+    656.0,
+    1640.0,
+    102.0,
+    137.0
+   ]
+  },
+  "size": [
+   1024,
+   2048
+  ]
+ },
+ "Dungeon2Atlas": {
+  "source": "2668f0818e7ce4443b162d222318e955",
+  "serialized_count": 22,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_dungeon_2_05_idle": [
+    472.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_2_05_win": [
+    685.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_2_02": [
+    693.0,
+    1640.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_2_08": [
+    453.0,
+    1640.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_2_06": [
+    356.0,
+    893.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_2_04": [
+    215.0,
+    893.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_2_07": [
+    785.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_2_09": [
+    641.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_2_03": [
+    497.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_2_01": [
+    0.0,
+    752.0,
+    142.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    453.0,
+    1637.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_map_infobox_info_dungeon_2_bg": [
+    0.0,
+    1619.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_03_u": [
+    240.0,
+    1348.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_03_i": [
+    0.0,
+    1348.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_02_u": [
+    693.0,
+    1778.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_02_i": [
+    453.0,
+    1778.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_01_i": [
+    718.0,
+    1348.0,
+    237.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_01_u": [
+    480.0,
+    1348.0,
+    237.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_04_i": [
+    236.0,
+    1077.0,
+    235.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun2_04_u": [
+    0.0,
+    1077.0,
+    235.0,
+    270.0
+   ],
+   "ui_dungeon_avatar_phantom": [
+    0.0,
+    893.0,
+    214.0,
+    183.0
+   ],
+   "ui_dungeon_avatar_phantom_small": [
+    143.0,
+    765.0,
+    148.0,
+    127.0
+   ]
+  },
+  "size": [
+   1024,
+   2048
+  ]
+ },
+ "Dungeon3Atlas": {
+  "source": "cc7c7b77602414e59a14b31a05b21231",
+  "serialized_count": 22,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_dungeon_3_05_win": [
+    472.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_3_05_idle": [
+    685.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_3_08": [
+    453.0,
+    1640.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_3_02": [
+    693.0,
+    1640.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_3_04": [
+    0.0,
+    893.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_3_06": [
+    141.0,
+    893.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_3_09": [
+    432.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_3_03": [
+    576.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_3_07": [
+    863.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_3_01": [
+    720.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    453.0,
+    1637.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_map_infobox_info_dungeon_3_bg": [
+    0.0,
+    1619.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_03_i": [
+    453.0,
+    1778.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_03_u": [
+    693.0,
+    1778.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_02_u": [
+    0.0,
+    1348.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_02_i": [
+    240.0,
+    1348.0,
+    239.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_01_u": [
+    718.0,
+    1348.0,
+    237.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_01_i": [
+    480.0,
+    1348.0,
+    237.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_04_u": [
+    236.0,
+    1077.0,
+    235.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun3_04_i": [
+    0.0,
+    1077.0,
+    235.0,
+    270.0
+   ],
+   "ui_dungeon_avatar_javenlineer": [
+    282.0,
+    915.0,
+    149.0,
+    161.0
+   ],
+   "ui_dungeon_avatar_javenlineer_small": [
+    896.0,
+    1664.0,
+    104.0,
+    113.0
+   ]
+  },
+  "size": [
+   1024,
+   2048
+  ]
+ },
+ "Dungeon4Atlas": {
+  "source": "e2bbb63221b6c42f8bda7337f0f6675e",
+  "serialized_count": 24,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_dungeon_4_05_win": [
+    0.0,
+    883.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_4_05_idle": [
+    786.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_4_02": [
+    213.0,
+    939.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_4_08": [
+    416.0,
+    939.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_4_06": [
+    843.0,
+    1681.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_4_04": [
+    843.0,
+    1865.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_4_01": [
+    0.0,
+    742.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_4_07": [
+    763.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_4_03": [
+    648.0,
+    1637.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_4_09": [
+    619.0,
+    936.0,
+    143.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    453.0,
+    1628.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_map_infobox_info_dungeon_4_bg": [
+    0.0,
+    1619.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_03_i": [
+    453.0,
+    1778.0,
+    194.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_03_u": [
+    648.0,
+    1778.0,
+    194.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_04_u": [
+    382.0,
+    1348.0,
+    190.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_04_i": [
+    573.0,
+    1348.0,
+    190.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_02_u": [
+    191.0,
+    1348.0,
+    190.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_02_i": [
+    0.0,
+    1348.0,
+    190.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_01_u": [
+    764.0,
+    1348.0,
+    189.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_01_i": [
+    0.0,
+    1077.0,
+    189.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_05_i": [
+    378.0,
+    1077.0,
+    187.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun4_05_u": [
+    190.0,
+    1077.0,
+    187.0,
+    270.0
+   ],
+   "ui_dungeon_avatar_champion": [
+    566.0,
+    1139.0,
+    219.0,
+    208.0
+   ],
+   "ui_dungeon_avatar_champion_small": [
+    453.0,
+    1631.0,
+    154.0,
+    146.0
+   ]
+  },
+  "size": [
+   1024,
+   2048
+  ]
+ },
+ "Dungeon5Atlas": {
+  "source": "6c4ccb08fd3a84a0980d0944365230e5",
+  "serialized_count": 24,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_dungeon_5_05_idle": [
+    774.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_5_05_win": [
+    0.0,
+    883.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_5_02": [
+    213.0,
+    939.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_5_08": [
+    416.0,
+    939.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_5_06": [
+    841.0,
+    1681.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_5_04": [
+    841.0,
+    1865.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_5_03": [
+    647.0,
+    1637.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_5_09": [
+    453.0,
+    1637.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_5_01": [
+    0.0,
+    742.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_5_07": [
+    768.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    453.0,
+    1634.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_03_i": [
+    453.0,
+    1778.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_04_i": [
+    647.0,
+    1778.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_04_u": [
+    0.0,
+    1348.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_03_u": [
+    194.0,
+    1348.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_02_u": [
+    581.0,
+    1348.0,
+    192.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_02_i": [
+    388.0,
+    1348.0,
+    192.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_01_i": [
+    0.0,
+    1077.0,
+    188.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_01_u": [
+    774.0,
+    1348.0,
+    188.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_05_i": [
+    376.0,
+    1077.0,
+    186.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun5_05_u": [
+    189.0,
+    1077.0,
+    186.0,
+    270.0
+   ],
+   "ui_dungeon_map_infobox_info_dungeon_5_bg": [
+    0.0,
+    1619.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_avatar_royalGuard": [
+    563.0,
+    1118.0,
+    210.0,
+    229.0
+   ],
+   "ui_dungeon_avatar_royalGuard_small": [
+    619.0,
+    911.0,
+    148.0,
+    165.0
+   ]
+  },
+  "size": [
+   1024,
+   2048
+  ]
+ },
+ "Dungeon6Atlas": {
+  "source": "44da7fcac22244893890442a25ea6071",
+  "serialized_count": 24,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_dungeon_6_05_win": [
+    776.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_6_05_idle": [
+    563.0,
+    1154.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_6_02": [
+    425.0,
+    939.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_6_08": [
+    222.0,
+    939.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_6_04": [
+    841.0,
+    1681.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_6_06": [
+    841.0,
+    1865.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_6_09": [
+    647.0,
+    1637.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_6_01": [
+    628.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_6_07": [
+    771.0,
+    936.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_6_03": [
+    453.0,
+    1637.0,
+    143.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    453.0,
+    1634.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_04_i": [
+    194.0,
+    1348.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_03_u": [
+    0.0,
+    1348.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_03_i": [
+    647.0,
+    1778.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_04_u": [
+    453.0,
+    1778.0,
+    193.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_02_u": [
+    581.0,
+    1348.0,
+    192.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_02_i": [
+    388.0,
+    1348.0,
+    192.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_01_i": [
+    0.0,
+    1077.0,
+    188.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_01_u": [
+    774.0,
+    1348.0,
+    188.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_05_u": [
+    376.0,
+    1077.0,
+    186.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun6_05_i": [
+    189.0,
+    1077.0,
+    186.0,
+    270.0
+   ],
+   "ui_dungeon_map_infobox_info_dungeon_6_bg": [
+    0.0,
+    1619.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_avatar_kuregon_small": [
+    0.0,
+    829.0,
+    146.0,
+    98.0
+   ],
+   "ui_dungeon_avatar_kuregon": [
+    0.0,
+    928.0,
+    221.0,
+    148.0
+   ]
+  },
+  "size": [
+   1024,
+   2048
+  ]
+ },
+ "Dungeon7Atlas": {
+  "source": "44b1934520594410081d60801c0b79eb",
+  "serialized_count": 28,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_map_dungeon_7_05_idle": [
+    1090.0,
+    831.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_7_05_win": [
+    211.0,
+    401.0,
+    212.0,
+    193.0
+   ],
+   "ui_dungeon_map_dungeon_7_08": [
+    1506.0,
+    887.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_7_02": [
+    1303.0,
+    887.0,
+    202.0,
+    137.0
+   ],
+   "ui_dungeon_map_dungeon_7_04": [
+    777.0,
+    28.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_7_06": [
+    615.0,
+    28.0,
+    140.0,
+    183.0
+   ],
+   "ui_dungeon_map_dungeon_7_09": [
+    935.0,
+    306.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_7_03": [
+    935.0,
+    447.0,
+    143.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_7_01": [
+    935.0,
+    165.0,
+    142.0,
+    140.0
+   ],
+   "ui_dungeon_map_dungeon_7_07": [
+    935.0,
+    24.0,
+    142.0,
+    140.0
+   ],
+   "general_white_2x2pixels": [
+    424.0,
+    592.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_map_infobox_info_dungeon_7_bg": [
+    0.0,
+    595.0,
+    452.0,
+    429.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_02_u": [
+    453.0,
+    212.0,
+    161.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_04_u": [
+    615.0,
+    754.0,
+    161.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_04_i": [
+    453.0,
+    483.0,
+    161.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_05_u": [
+    453.0,
+    754.0,
+    161.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_02_i": [
+    162.0,
+    94.0,
+    161.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_05_i": [
+    0.0,
+    94.0,
+    161.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_03_u": [
+    615.0,
+    212.0,
+    160.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_03_i": [
+    615.0,
+    483.0,
+    160.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_01_i": [
+    777.0,
+    483.0,
+    157.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_01_u": [
+    777.0,
+    754.0,
+    157.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_06_u": [
+    935.0,
+    754.0,
+    154.0,
+    270.0
+   ],
+   "ui_dungeon_staging_levelchoose_bg_dun7_06_i": [
+    777.0,
+    212.0,
+    154.0,
+    270.0
+   ],
+   "ui_dungeon_avatar_royalGuard": [
+    0.0,
+    365.0,
+    210.0,
+    229.0
+   ],
+   "ui_dungeon_avatar_royalGuard_small": [
+    935.0,
+    588.0,
+    148.0,
+    165.0
+   ],
+   "ui_dungeon_avatar_kraig": [
+    453.0,
+    9.0,
+    155.0,
+    202.0
+   ],
+   "ui_dungeon_avatar_kraig_small": [
+    324.0,
+    223.0,
+    108.0,
+    141.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "DungeonAtlas": {
+  "source": "66123283675924c2780c521bcf6cd537",
+  "serialized_count": 31,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_dungeon_dungeon_icon_dun_finished": [
+    520.0,
+    629.0,
+    360.0,
+    121.0
+   ],
+   "ui_dungeon_map_infobox_info_difficultybox_bg": [
+    961.0,
+    400.0,
+    452.0,
+    77.0
+   ],
+   "ui_dungeon_dungeon_icon_big": [
+    1170.0,
+    755.0,
+    135.0,
+    113.0
+   ],
+   "ui_dungeon_map_target": [
+    1126.0,
+    510.0,
+    100.0,
+    101.0
+   ],
+   "ui_dungeon_map_infobox_arrow": [
+    1227.0,
+    569.0,
+    109.0,
+    42.0
+   ],
+   "ui_dungeon_map_infobox_bg_478x_457y": [
+    1414.0,
+    268.0,
+    2.0,
+    457.0
+   ],
+   "general_white_2x2pixels": [
+    957.0,
+    748.0,
+    2.0,
+    2.0
+   ],
+   "ui_quest_questinfo_info_diff_star_on": [
+    916.0,
+    585.0,
+    33.0,
+    29.0
+   ],
+   "ui_quest_questinfo_info_diff_star_off": [
+    916.0,
+    559.0,
+    29.0,
+    25.0
+   ],
+   "ui_league_resource_crystal_big": [
+    916.0,
+    652.0,
+    41.0,
+    36.0
+   ],
+   "ui_league_resource_money_big": [
+    916.0,
+    615.0,
+    33.0,
+    36.0
+   ],
+   "ui_siege_siegeimg_smalldivider": [
+    954.0,
+    748.0,
+    2.0,
+    2.0
+   ],
+   "ui_dungeon_staging_levelchoose_info_bg": [
+    0.0,
+    370.0,
+    960.0,
+    184.0
+   ],
+   "ui_dungeon_staging_levelchoose_3selection_active": [
+    520.0,
+    751.0,
+    324.0,
+    273.0
+   ],
+   "ui_dungeon_staging_levelchoose_3selection_idle": [
+    845.0,
+    751.0,
+    324.0,
+    273.0
+   ],
+   "ui_dungeon_staging_levelchoose_4selection_idle": [
+    0.0,
+    97.0,
+    244.0,
+    272.0
+   ],
+   "ui_dungeon_staging_levelchoose_4selection_active": [
+    245.0,
+    97.0,
+    244.0,
+    272.0
+   ],
+   "ui_dungeon_staging_levelchoose_5selection_idle": [
+    490.0,
+    97.0,
+    196.0,
+    272.0
+   ],
+   "ui_dungeon_staging_levelchoose_5selection_active": [
+    687.0,
+    97.0,
+    196.0,
+    272.0
+   ],
+   "ui_dungeon_staging_levelchoose_6selection_idle": [
+    961.0,
+    478.0,
+    164.0,
+    272.0
+   ],
+   "ui_dungeon_staging_levelchoose_6selection_active": [
+    884.0,
+    97.0,
+    164.0,
+    272.0
+   ],
+   "ui_dungeon_staging_levelchoose_explored": [
+    774.0,
+    577.0,
+    108.0,
+    51.0
+   ],
+   "ui_dungeon_staging_levelchoose_bossicon_small": [
+    881.0,
+    689.0,
+    72.0,
+    61.0
+   ],
+   "ui_dungeon_staging_levelchoose_arrow_idle": [
+    883.0,
+    563.0,
+    32.0,
+    60.0
+   ],
+   "ui_dungeon_staging_levelchoose_arrow_active": [
+    883.0,
+    624.0,
+    32.0,
+    64.0
+   ],
+   "ui_battlethon_bg_radial_lose": [
+    0.0,
+    555.0,
+    519.0,
+    469.0
+   ],
+   "ui_quest_questinfo_img_icon_gs": [
+    1126.0,
+    612.0,
+    179.0,
+    138.0
+   ],
+   "ui_quest_questinfo_img_icon_sc": [
+    1170.0,
+    869.0,
+    151.0,
+    155.0
+   ],
+   "ui_quest_questinfo_img_icon_bog": [
+    1306.0,
+    726.0,
+    145.0,
+    142.0
+   ],
+   "ui_quest_questinfo_img_icon_trc": [
+    1322.0,
+    890.0,
+    140.0,
+    134.0
+   ],
+   "ui_dungeon_blocker_ThreeFactionIcons": [
+    520.0,
+    557.0,
+    253.0,
+    71.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "EndGameAtlas": {
+  "source": "26b727b55a2804567944b90b848d21b3",
+  "serialized_count": 21,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_endgame_logo": [
+    0.0,
+    331.0,
+    260.0,
+    181.0
+   ],
+   "ui_endgame_rating_rank_sss": [
+    0.0,
+    189.0,
+    229.0,
+    141.0
+   ],
+   "ui_endgame_rating_rank_ss": [
+    230.0,
+    130.0,
+    136.0,
+    137.0
+   ],
+   "ui_endgame_rating_rank_s": [
+    367.0,
+    130.0,
+    135.0,
+    137.0
+   ],
+   "ui_endgame_rating_helmet_rank_a": [
+    120.0,
+    75.0,
+    87.0,
+    113.0
+   ],
+   "ui_endgame_rating_helmet_rank_b": [
+    404.0,
+    417.0,
+    87.0,
+    95.0
+   ],
+   "ui_endgame_rating_helmet_rank_e-d": [
+    404.0,
+    346.0,
+    87.0,
+    70.0
+   ],
+   "ui_endgame_rating_rank_d": [
+    404.0,
+    271.0,
+    82.0,
+    74.0
+   ],
+   "ui_endgame_rating_helmet_rank_c": [
+    120.0,
+    5.0,
+    87.0,
+    69.0
+   ],
+   "ui_endgame_rating_rank_a": [
+    208.0,
+    55.0,
+    77.0,
+    74.0
+   ],
+   "ui_endgame_rating_rank_c": [
+    286.0,
+    53.0,
+    74.0,
+    76.0
+   ],
+   "ui_endgame_rating_rank_b": [
+    361.0,
+    55.0,
+    73.0,
+    74.0
+   ],
+   "ui_endgame_rating_helmet_rank_s": [
+    435.0,
+    66.0,
+    75.0,
+    63.0
+   ],
+   "ui_endgame_rating_helmet_rank_sss": [
+    435.0,
+    2.0,
+    75.0,
+    63.0
+   ],
+   "ui_endgame_rating_helmet_rank_ss": [
+    0.0,
+    5.0,
+    75.0,
+    63.0
+   ],
+   "ui_endgame_bg_4x4x4_920x600": [
+    208.0,
+    176.0,
+    12.0,
+    12.0
+   ],
+   "ui_endgame_texts_divider": [
+    221.0,
+    158.0,
+    2.0,
+    30.0
+   ],
+   "ui_endgame_action_btn_6x6x6_w235": [
+    492.0,
+    426.0,
+    18.0,
+    86.0
+   ],
+   "ui_endgame_league_win_icon_half": [
+    261.0,
+    268.0,
+    142.0,
+    244.0
+   ],
+   "ui_endgame_rating_helms_radial_quarter": [
+    0.0,
+    69.0,
+    119.0,
+    119.0
+   ],
+   "ui_recruit_toGenerateBar": [
+    224.0,
+    184.0,
+    4.0,
+    4.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "GenericWindowAtlas": {
+  "source": "d7395b2a1e4c64b4ab3d43b4b0c6b9f4",
+  "serialized_count": 184,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "uui_top_close_bar_ro": [
+    1346.0,
+    563.0,
+    134.0,
+    79.0
+   ],
+   "uui_top_close_bar": [
+    1000.0,
+    516.0,
+    134.0,
+    79.0
+   ],
+   "uui_top_bar": [
+    946.0,
+    431.0,
+    42.0,
+    79.0
+   ],
+   "uui_page_actionbtn": [
+    484.0,
+    613.0,
+    28.0,
+    77.0
+   ],
+   "uui_page_prevbtn": [
+    198.0,
+    612.0,
+    284.0,
+    78.0
+   ],
+   "uui_page_nextbtn": [
+    198.0,
+    532.0,
+    284.0,
+    78.0
+   ],
+   "uui_page_radiobutton_holder": [
+    2020.0,
+    946.0,
+    16.0,
+    78.0
+   ],
+   "uui_classicons_small_t2_k_templar": [
+    307.0,
+    408.0,
+    33.0,
+    32.0
+   ],
+   "uui_classicons_small_t2_a_hunter": [
+    482.0,
+    399.0,
+    32.0,
+    34.0
+   ],
+   "uui_classicons_small_t2_a_ranger": [
+    411.0,
+    376.0,
+    28.0,
+    32.0
+   ],
+   "uui_classicons_small_t3_a_sentinel": [
+    625.0,
+    392.0,
+    41.0,
+    37.0
+   ],
+   "uui_classicons_small_t2_w_lancer": [
+    1789.0,
+    593.0,
+    29.0,
+    33.0
+   ],
+   "uui_classicons_small_t2_w_spearman": [
+    342.0,
+    375.0,
+    31.0,
+    32.0
+   ],
+   "uui_classicons_small_t2_m_wiz": [
+    1521.0,
+    339.0,
+    27.0,
+    33.0
+   ],
+   "uui_classicons_small_t1_w_warr": [
+    1789.0,
+    628.0,
+    30.0,
+    32.0
+   ],
+   "uui_classicons_small_t3_w_berserker": [
+    413.0,
+    410.0,
+    33.0,
+    32.0
+   ],
+   "uui_classicons_small_t2_m_cleric": [
+    1482.0,
+    609.0,
+    27.0,
+    33.0
+   ],
+   "uui_classicons_small_t3_k_paladin": [
+    231.0,
+    441.0,
+    36.0,
+    37.0
+   ],
+   "uui_classicons_small_t1_m_mage": [
+    245.0,
+    375.0,
+    27.0,
+    30.0
+   ],
+   "uui_classicons_small_t2_t_thief": [
+    1642.0,
+    403.0,
+    30.0,
+    25.0
+   ],
+   "uui_classicons_small_t1_k_knight": [
+    274.0,
+    346.0,
+    27.0,
+    30.0
+   ],
+   "uui_classicons_small_t3_a_sniper": [
+    1343.0,
+    220.0,
+    28.0,
+    34.0
+   ],
+   "uui_classicons_small_t1_a_archer": [
+    1429.0,
+    277.0,
+    28.0,
+    32.0
+   ],
+   "uui_classicons_small_t3_m_bishop": [
+    414.0,
+    444.0,
+    33.0,
+    34.0
+   ],
+   "uui_classicons_small_t3_m_sage": [
+    449.0,
+    431.0,
+    31.0,
+    36.0
+   ],
+   "uui_classicons_small_t3_t_assassin": [
+    482.0,
+    435.0,
+    34.0,
+    32.0
+   ],
+   "uui_classicons_small_t3_w_gladiator": [
+    1789.0,
+    662.0,
+    28.0,
+    38.0
+   ],
+   "uui_top_helpbar_grey": [
+    1638.0,
+    726.0,
+    3.0,
+    46.0
+   ],
+   "uui_top_helpbar_help_idle": [
+    1511.0,
+    432.0,
+    127.0,
+    48.0
+   ],
+   "uui_top_helpbar_help_rover_grey": [
+    1382.0,
+    432.0,
+    127.0,
+    48.0
+   ],
+   "uui_top_helpbar_help_rover": [
+    946.0,
+    357.0,
+    127.0,
+    48.0
+   ],
+   "uui_top_helpbar_help_idle_grey": [
+    1640.0,
+    430.0,
+    127.0,
+    48.0
+   ],
+   "uui_top_helpbar": [
+    514.0,
+    642.0,
+    2.0,
+    48.0
+   ],
+   "uui_top_notification": [
+    378.0,
+    444.0,
+    34.0,
+    34.0
+   ],
+   "uui_page_radiobutton_hole": [
+    448.0,
+    397.0,
+    31.0,
+    32.0
+   ],
+   "uui_page_radiobutton_selection": [
+    378.0,
+    376.0,
+    31.0,
+    32.0
+   ],
+   "ui_management_top_classification": [
+    912.0,
+    906.0,
+    960.0,
+    56.0
+   ],
+   "ui_management_unit_infobar": [
+    912.0,
+    849.0,
+    960.0,
+    55.0
+   ],
+   "ui_management_unit_profile": [
+    1300.0,
+    505.0,
+    144.0,
+    56.0
+   ],
+   "ui_management_unit_dismiss": [
+    1511.0,
+    716.0,
+    125.0,
+    56.0
+   ],
+   "ui_management_unit_select": [
+    1459.0,
+    374.0,
+    89.0,
+    56.0
+   ],
+   "ui_management_unit_bg": [
+    1381.0,
+    644.0,
+    128.0,
+    128.0
+   ],
+   "ui_recruitment_recruitpage_name_bar": [
+    130.0,
+    450.0,
+    56.0,
+    108.0
+   ],
+   "ui_league_icon_big_village": [
+    519.0,
+    611.0,
+    175.0,
+    139.0
+   ],
+   "ui_league_icon_big_city": [
+    1821.0,
+    567.0,
+    175.0,
+    139.0
+   ],
+   "ui_league_icon_big_nation": [
+    1821.0,
+    708.0,
+    175.0,
+    139.0
+   ],
+   "ui_league_icon_big_king": [
+    696.0,
+    611.0,
+    175.0,
+    139.0
+   ],
+   "ui_league_icon_big_noleague": [
+    0.0,
+    422.0,
+    128.0,
+    136.0
+   ],
+   "ui_league_icon_medium_village": [
+    873.0,
+    512.0,
+    125.0,
+    100.0
+   ],
+   "ui_league_icon_medium_nation": [
+    1778.0,
+    402.0,
+    125.0,
+    100.0
+   ],
+   "ui_league_icon_medium_king": [
+    1043.0,
+    597.0,
+    125.0,
+    100.0
+   ],
+   "ui_league_icon_medium_city": [
+    1905.0,
+    402.0,
+    125.0,
+    100.0
+   ],
+   "ui_league_icon_medium_noleague": [
+    1482.0,
+    482.0,
+    93.0,
+    99.0
+   ],
+   "ui_league_icon_small_king": [
+    921.0,
+    319.0,
+    44.0,
+    36.0
+   ],
+   "ui_league_icon_small_nation": [
+    967.0,
+    319.0,
+    44.0,
+    36.0
+   ],
+   "ui_league_icon_small_city": [
+    1013.0,
+    319.0,
+    44.0,
+    36.0
+   ],
+   "ui_league_icon_small_village": [
+    1059.0,
+    306.0,
+    44.0,
+    36.0
+   ],
+   "ui_league_icon_small_noleague": [
+    1446.0,
+    482.0,
+    34.0,
+    36.0
+   ],
+   "ui_league_ranking_roster_ai_tier": [
+    0.0,
+    964.0,
+    910.0,
+    60.0
+   ],
+   "ui_league_ranking_roster_stats": [
+    912.0,
+    964.0,
+    910.0,
+    60.0
+   ],
+   "ui_league_ranking_roster_ally_tier": [
+    0.0,
+    902.0,
+    910.0,
+    60.0
+   ],
+   "ui_league_ranking_03": [
+    1988.0,
+    506.0,
+    54.0,
+    59.0
+   ],
+   "ui_league_ranking_02": [
+    1231.0,
+    232.0,
+    54.0,
+    59.0
+   ],
+   "ui_league_ranking_01": [
+    1373.0,
+    250.0,
+    54.0,
+    59.0
+   ],
+   "ui_league_ranking_others": [
+    1287.0,
+    195.0,
+    54.0,
+    59.0
+   ],
+   "ui_league_resource_crystal_big": [
+    188.0,
+    442.0,
+    41.0,
+    36.0
+   ],
+   "ui_league_resource_money_big": [
+    343.0,
+    442.0,
+    33.0,
+    36.0
+   ],
+   "ui_league_announcement_laurel": [
+    0.0,
+    741.0,
+    321.0,
+    159.0
+   ],
+   "ui_league_announcement_ribbon_nation-league": [
+    519.0,
+    827.0,
+    376.0,
+    73.0
+   ],
+   "ui_league_announcement_ribbon_villageleague": [
+    897.0,
+    774.0,
+    376.0,
+    73.0
+   ],
+   "ui_league_announcement_ribbon_noleague": [
+    519.0,
+    752.0,
+    366.0,
+    73.0
+   ],
+   "ui_league_announcement_ribbon_kingleague": [
+    1275.0,
+    774.0,
+    366.0,
+    73.0
+   ],
+   "ui_league_announcement_ribbon_cityleague": [
+    887.0,
+    699.0,
+    348.0,
+    73.0
+   ],
+   "ui_league_announcement_tickbox_tick": [
+    1309.0,
+    311.0,
+    35.0,
+    29.0
+   ],
+   "ui_league_announcement_tickbox": [
+    274.0,
+    378.0,
+    30.0,
+    27.0
+   ],
+   "ui_league_announcement_tickbox_cross": [
+    2020.0,
+    884.0,
+    25.0,
+    25.0
+   ],
+   "ui_flag_common_enemy": [
+    782.0,
+    502.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_king": [
+    1136.0,
+    475.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_dragon": [
+    864.0,
+    403.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_bandit_enemy": [
+    1218.0,
+    475.0,
+    80.0,
+    107.0
+   ],
+   "ui_flag_ally_bg": [
+    1000.0,
+    407.0,
+    80.0,
+    107.0
+   ],
+   "ui_league_nextopponent_record_matchinfo": [
+    1082.0,
+    430.0,
+    159.0,
+    43.0
+   ],
+   "ui_league_nextopponent_record_text": [
+    1082.0,
+    397.0,
+    215.0,
+    31.0
+   ],
+   "ui_league_nextopponent_record_losetab": [
+    1459.0,
+    306.0,
+    60.0,
+    66.0
+   ],
+   "ui_league_nextopponent_record_wintab": [
+    1299.0,
+    342.0,
+    60.0,
+    66.0
+   ],
+   "ui_league_nextopponent_record_match07": [
+    542.0,
+    525.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match09": [
+    188.0,
+    480.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match02": [
+    246.0,
+    480.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match10": [
+    304.0,
+    480.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match05": [
+    420.0,
+    480.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match03": [
+    362.0,
+    480.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match01": [
+    484.0,
+    525.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match08": [
+    716.0,
+    525.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match06": [
+    600.0,
+    525.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_nextopponent_record_match04": [
+    658.0,
+    525.0,
+    56.0,
+    50.0
+   ],
+   "ui_league_montlhy_tips": [
+    1075.0,
+    344.0,
+    92.0,
+    51.0
+   ],
+   "ui_quest_questinfo_info_diff_star_on": [
+    307.0,
+    377.0,
+    33.0,
+    29.0
+   ],
+   "ui_quest_questinfo_info_timereq_icon": [
+    2020.0,
+    911.0,
+    22.0,
+    33.0
+   ],
+   "ui_quest_questinfo_info_diff_star_off": [
+    1674.0,
+    403.0,
+    29.0,
+    25.0
+   ],
+   "lobby_top_bar_resources_tp": [
+    245.0,
+    408.0,
+    22.0,
+    31.0
+   ],
+   "ui_trpr_tp_icon": [
+    342.0,
+    409.0,
+    34.0,
+    31.0
+   ],
+   "ui_classadv_upgradebox_normal": [
+    1550.0,
+    390.0,
+    481.0,
+    10.0
+   ],
+   "ui_classadv_upgradebox_selected": [
+    1550.0,
+    378.0,
+    479.0,
+    10.0
+   ],
+   "ui_classadv_upgradebox_idle": [
+    1550.0,
+    366.0,
+    479.0,
+    10.0
+   ],
+   "ui_classadv_params_crit_chance": [
+    1170.0,
+    651.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_atk_phys": [
+    1998.0,
+    824.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_kb_pow": [
+    530.0,
+    477.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_speed_attack": [
+    578.0,
+    477.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_speed_move": [
+    1998.0,
+    632.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_atk_magic": [
+    1998.0,
+    776.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_kb_resist": [
+    1998.0,
+    680.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_def_phys": [
+    1998.0,
+    728.0,
+    46.0,
+    46.0
+   ],
+   "ui_classadv_params_def_magic": [
+    674.0,
+    478.0,
+    46.0,
+    45.0
+   ],
+   "ui_classadv_params_crit_dmg": [
+    722.0,
+    478.0,
+    46.0,
+    45.0
+   ],
+   "ui_league_nextopponent_record_connectors": [
+    1300.0,
+    564.0,
+    42.0,
+    18.0
+   ],
+   "dark_purple": [
+    323.0,
+    692.0,
+    194.0,
+    208.0
+   ],
+   "battle_flag_player": [
+    1577.0,
+    498.0,
+    60.0,
+    83.0
+   ],
+   "ui_battle_rep_bot_info_right_siege_city_resources": [
+    484.0,
+    577.0,
+    296.0,
+    32.0
+   ],
+   "ui_battle_rep_bot_info_left_icon_reputation": [
+    1361.0,
+    311.0,
+    93.0,
+    41.0
+   ],
+   "ui_battle_rep_bot_info_left_icon_capturedcity": [
+    1231.0,
+    293.0,
+    76.0,
+    47.0
+   ],
+   "ui_battle_rep_bot_info_left_icon_kurestal": [
+    1309.0,
+    256.0,
+    62.0,
+    53.0
+   ],
+   "ui_battle_rep_bot_info_left_icon_money": [
+    478.0,
+    469.0,
+    50.0,
+    54.0
+   ],
+   "ui_battle_rep_bot_info_right_league_rank_updown": [
+    1482.0,
+    588.0,
+    25.0,
+    19.0
+   ],
+   "ui_battle_rep_bot_info_right_league_rank_still": [
+    1824.0,
+    968.0,
+    34.0,
+    8.0
+   ],
+   "ui_spot_icon_character_rumor": [
+    0.0,
+    560.0,
+    196.0,
+    179.0
+   ],
+   "lobby_top_bar_resources_kurestal": [
+    303.0,
+    348.0,
+    29.0,
+    27.0
+   ],
+   "lobby_top_bar_resources_gold": [
+    1705.0,
+    402.0,
+    24.0,
+    26.0
+   ],
+   "Dim": [
+    1860.0,
+    964.0,
+    12.0,
+    12.0
+   ],
+   "ui_mainmenu_slot_save_close": [
+    1243.0,
+    430.0,
+    43.0,
+    43.0
+   ],
+   "ui_classadv_params_idle": [
+    578.0,
+    430.0,
+    45.0,
+    45.0
+   ],
+   "ui_tutorial_frame": [
+    1237.0,
+    650.0,
+    142.0,
+    122.0
+   ],
+   "Mark3": [
+    1169.0,
+    347.0,
+    94.0,
+    48.0
+   ],
+   "Mark2": [
+    1824.0,
+    978.0,
+    48.0,
+    46.0
+   ],
+   "Mark1": [
+    756.0,
+    410.0,
+    41.0,
+    42.0
+   ],
+   "ui_classadv_params_health": [
+    770.0,
+    454.0,
+    45.0,
+    46.0
+   ],
+   "ui_flag_ally_icon_06": [
+    1105.0,
+    303.0,
+    40.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_10": [
+    80.0,
+    381.0,
+    36.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_09": [
+    839.0,
+    358.0,
+    39.0,
+    43.0
+   ],
+   "ui_flag_ally_icon_04": [
+    130.0,
+    407.0,
+    35.0,
+    41.0
+   ],
+   "ui_flag_ally_icon_05": [
+    40.0,
+    383.0,
+    38.0,
+    37.0
+   ],
+   "ui_flag_ally_icon_08": [
+    0.0,
+    383.0,
+    38.0,
+    37.0
+   ],
+   "ui_flag_ally_icon_07": [
+    711.0,
+    391.0,
+    39.0,
+    38.0
+   ],
+   "ui_flag_ally_icon_02": [
+    307.0,
+    442.0,
+    34.0,
+    36.0
+   ],
+   "ui_flag_ally_icon_03": [
+    206.0,
+    406.0,
+    37.0,
+    33.0
+   ],
+   "ui_flag_ally_icon_01": [
+    1265.0,
+    356.0,
+    31.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_14": [
+    817.0,
+    458.0,
+    44.0,
+    42.0
+   ],
+   "ui_flag_ally_icon_16": [
+    1446.0,
+    520.0,
+    34.0,
+    41.0
+   ],
+   "ui_flag_ally_icon_17": [
+    0.0,
+    342.0,
+    36.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_12": [
+    715.0,
+    431.0,
+    39.0,
+    45.0
+   ],
+   "ui_flag_ally_icon_11": [
+    799.0,
+    367.0,
+    38.0,
+    45.0
+   ],
+   "ui_flag_ally_icon_13": [
+    880.0,
+    323.0,
+    39.0,
+    41.0
+   ],
+   "ui_flag_ally_icon_20": [
+    668.0,
+    392.0,
+    41.0,
+    37.0
+   ],
+   "ui_flag_ally_icon_15": [
+    752.0,
+    369.0,
+    38.0,
+    39.0
+   ],
+   "ui_flag_ally_icon_18": [
+    674.0,
+    431.0,
+    39.0,
+    45.0
+   ],
+   "ui_flag_ally_icon_19": [
+    817.0,
+    414.0,
+    42.0,
+    42.0
+   ],
+   "ui_ico_battlethon": [
+    1653.0,
+    480.0,
+    123.0,
+    110.0
+   ],
+   "ui_ico_dungeon": [
+    1511.0,
+    583.0,
+    140.0,
+    117.0
+   ],
+   "ui_ico_king": [
+    1653.0,
+    592.0,
+    134.0,
+    108.0
+   ],
+   "ui_achievementBar_20x20x20_W670_H74": [
+    1169.0,
+    285.0,
+    60.0,
+    60.0
+   ],
+   "ui_dungeon_entrance_478x457": [
+    2044.0,
+    125.0,
+    2.0,
+    457.0
+   ],
+   "ui_profile_rarityBanner": [
+    1550.0,
+    406.0,
+    90.0,
+    22.0
+   ],
+   "ui_trpr_character_slot_nameclass_2x2x2_w430h73": [
+    167.0,
+    442.0,
+    6.0,
+    6.0
+   ],
+   "ui_siege_siegeinfo_role_defender": [
+    38.0,
+    343.0,
+    36.0,
+    38.0
+   ],
+   "ui_siege_siegeinfo_role_attacker": [
+    269.0,
+    407.0,
+    36.0,
+    34.0
+   ],
+   "ui_trpr_profile_stats_level": [
+    1382.0,
+    354.0,
+    75.0,
+    76.0
+   ],
+   "ui_trpr_profile_stats_str": [
+    1998.0,
+    584.0,
+    46.0,
+    46.0
+   ],
+   "ui_trpr_profile_stats_vit": [
+    530.0,
+    430.0,
+    46.0,
+    45.0
+   ],
+   "ui_trpr_profile_stats_int": [
+    626.0,
+    478.0,
+    46.0,
+    45.0
+   ],
+   "ui_trpr_profile_stats_agi": [
+    626.0,
+    431.0,
+    46.0,
+    45.0
+   ],
+   "ui_classAdv_desc_480x130": [
+    114.0,
+    249.0,
+    2.0,
+    130.0
+   ],
+   "ui_battle_rep_flag_addloselayer": [
+    1300.0,
+    410.0,
+    80.0,
+    93.0
+   ],
+   "ui_notification_report_dungeon": [
+    1643.0,
+    702.0,
+    176.0,
+    145.0
+   ],
+   "ui_notification_report_undersiege": [
+    1874.0,
+    872.0,
+    144.0,
+    152.0
+   ],
+   "Cloud01": [
+    873.0,
+    614.0,
+    168.0,
+    83.0
+   ],
+   "Cloud04": [
+    1778.0,
+    504.0,
+    208.0,
+    61.0
+   ],
+   "Cloud03": [
+    1170.0,
+    584.0,
+    174.0,
+    64.0
+   ],
+   "Cloud02": [
+    198.0,
+    701.0,
+    107.0,
+    38.0
+   ],
+   "uui_classicons_small_p_windwalker": [
+    167.0,
+    405.0,
+    37.0,
+    35.0
+   ],
+   "uui_classicons_small_p_archmage": [
+    76.0,
+    344.0,
+    36.0,
+    35.0
+   ],
+   "uui_classicons_small_p_obsknight": [
+    1082.0,
+    475.0,
+    44.0,
+    39.0
+   ],
+   "uui_classicons_small_p_dragoon": [
+    880.0,
+    366.0,
+    46.0,
+    35.0
+   ],
+   "uui_classicons_small_p_nightshade": [
+    118.0,
+    371.0,
+    38.0,
+    34.0
+   ],
+   "uui_classicons_small_s_android": [
+    269.0,
+    443.0,
+    36.0,
+    35.0
+   ],
+   "uui_classicons_small_unq_android": [
+    378.0,
+    410.0,
+    33.0,
+    32.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "InitAtlas": {
+  "source": "sharedassets0.assets.split0",
+  "serialized_count": 5,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "com.gamenauts.klo.dragoon": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.dragoon": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.obsidianknight": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.archmage": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.windwalker": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "LevelUpAtlas": {
+  "source": "27cd1321ea55446b8b45563304425616",
+  "serialized_count": 9,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "Levelup04": [
+    0.0,
+    757.0,
+    271.0,
+    267.0
+   ],
+   "Levelup09": [
+    272.0,
+    824.0,
+    231.0,
+    200.0
+   ],
+   "Levelup08": [
+    504.0,
+    801.0,
+    268.0,
+    223.0
+   ],
+   "Levelup01": [
+    272.0,
+    717.0,
+    19.0,
+    106.0
+   ],
+   "Levelup03": [
+    0.0,
+    512.0,
+    243.0,
+    244.0
+   ],
+   "Levelup07": [
+    0.0,
+    228.0,
+    305.0,
+    283.0
+   ],
+   "Levelup06": [
+    306.0,
+    510.0,
+    297.0,
+    290.0
+   ],
+   "Levelup02": [
+    0.0,
+    19.0,
+    217.0,
+    208.0
+   ],
+   "Levelup05": [
+    604.0,
+    512.0,
+    286.0,
+    288.0
+   ]
+  },
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "LoadingWallAtlas": {
+  "source": "sharedassets0.assets.split0",
+  "serialized_count": 5,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "com.gamenauts.klo.dragoon": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.dragoon": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.obsidianknight": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.archmage": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "com.gamenauts.kingsleagueodyssey.windwalker": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "MainMenuAtlas": {
+  "source": "a4b670ff2e8464ecf8e948efd8fc071a",
+  "serialized_count": 56,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "uui_top_close_bar": [
+    1773.0,
+    850.0,
+    134.0,
+    79.0
+   ],
+   "uui_top_close_bar_ro": [
+    1773.0,
+    769.0,
+    134.0,
+    79.0
+   ],
+   "ui_mainmenu_bg": [
+    0.0,
+    256.0,
+    1136.0,
+    768.0
+   ],
+   "ui_mainmenu_socmed_fb": [
+    1938.0,
+    69.0,
+    48.0,
+    58.0
+   ],
+   "ui_mainmenu_sound_bgm_on": [
+    1850.0,
+    379.0,
+    53.0,
+    29.0
+   ],
+   "ui_mainmenu_slot_new": [
+    1742.0,
+    605.0,
+    161.0,
+    161.0
+   ],
+   "ui_mainmenu_slot_save": [
+    1607.0,
+    768.0,
+    164.0,
+    161.0
+   ],
+   "ui_mainmenu_creditsbtn": [
+    1742.0,
+    315.0,
+    209.0,
+    60.0
+   ],
+   "ui_mainmenu_sound_bgm_off": [
+    1905.0,
+    379.0,
+    39.0,
+    29.0
+   ],
+   "ui_mainmenu_startbtn": [
+    1607.0,
+    931.0,
+    318.0,
+    93.0
+   ],
+   "ui_mainmenu_logo": [
+    1138.0,
+    636.0,
+    467.0,
+    388.0
+   ],
+   "ui_mainmenu_socmed_tw": [
+    1883.0,
+    67.0,
+    48.0,
+    58.0
+   ],
+   "ui_mainmenu_slottab": [
+    1138.0,
+    368.0,
+    602.0,
+    266.0
+   ],
+   "ui_mainmenu_slottab_close": [
+    1905.0,
+    610.0,
+    135.0,
+    29.0
+   ],
+   "ui_mainmenu_sound_sfx_off": [
+    2005.0,
+    267.0,
+    36.0,
+    32.0
+   ],
+   "ui_mainmenu_sound_sfx_on": [
+    1933.0,
+    35.0,
+    43.0,
+    32.0
+   ],
+   "ui_mainmenu_slot_save_close": [
+    1991.0,
+    644.0,
+    43.0,
+    43.0
+   ],
+   "battle_char_avatar_t3_k_paladin": [
+    1905.0,
+    641.0,
+    84.0,
+    112.0
+   ],
+   "battle_char_avatar_t2_k_templar": [
+    1850.0,
+    410.0,
+    95.0,
+    89.0
+   ],
+   "battle_char_avatar_t1_k_knight": [
+    1607.0,
+    301.0,
+    83.0,
+    65.0
+   ],
+   "ui_customize_name_image_box_sliced": [
+    1927.0,
+    755.0,
+    107.0,
+    269.0
+   ],
+   "ui_customize_flag_flag": [
+    1742.0,
+    377.0,
+    106.0,
+    226.0
+   ],
+   "ui_customize_flag_flags_5": [
+    1827.0,
+    79.0,
+    54.0,
+    53.0
+   ],
+   "ui_customize_flag_flags_14": [
+    1954.0,
+    548.0,
+    62.0,
+    60.0
+   ],
+   "ui_customize_flag_flags_1": [
+    1826.0,
+    20.0,
+    45.0,
+    57.0
+   ],
+   "ui_customize_flag_flags_11": [
+    1953.0,
+    301.0,
+    54.0,
+    64.0
+   ],
+   "ui_customize_flag_flags_3": [
+    1988.0,
+    24.0,
+    53.0,
+    47.0
+   ],
+   "ui_customize_flag_flags_13": [
+    1948.0,
+    240.0,
+    55.0,
+    59.0
+   ],
+   "ui_customize_flag_flags_9": [
+    1775.0,
+    252.0,
+    55.0,
+    61.0
+   ],
+   "ui_customize_flag_flags_16": [
+    1775.0,
+    132.0,
+    50.0,
+    59.0
+   ],
+   "ui_customize_flag_flags_17": [
+    1884.0,
+    127.0,
+    52.0,
+    56.0
+   ],
+   "ui_customize_flag_flags_10": [
+    1994.0,
+    127.0,
+    52.0,
+    55.0
+   ],
+   "ui_customize_flag_flags_19": [
+    1953.0,
+    367.0,
+    60.0,
+    60.0
+   ],
+   "ui_customize_flag_flags_8": [
+    1938.0,
+    129.0,
+    54.0,
+    53.0
+   ],
+   "ui_customize_flag_flags_18": [
+    1991.0,
+    689.0,
+    55.0,
+    64.0
+   ],
+   "ui_customize_flag_flags_7": [
+    1951.0,
+    184.0,
+    55.0,
+    54.0
+   ],
+   "ui_customize_flag_flags_2": [
+    1988.0,
+    73.0,
+    48.0,
+    52.0
+   ],
+   "ui_customize_flag_flags_12": [
+    1775.0,
+    72.0,
+    49.0,
+    58.0
+   ],
+   "ui_customize_flag_flags_15": [
+    1775.0,
+    193.0,
+    54.0,
+    57.0
+   ],
+   "ui_customize_flag_flags_6": [
+    1832.0,
+    195.0,
+    56.0,
+    57.0
+   ],
+   "ui_customize_flag_flags_4": [
+    1831.0,
+    134.0,
+    51.0,
+    59.0
+   ],
+   "ui_customize_flag_flags_20": [
+    1890.0,
+    185.0,
+    59.0,
+    53.0
+   ],
+   "ui_customize_flag_thumb_idle": [
+    1850.0,
+    501.0,
+    102.0,
+    102.0
+   ],
+   "ui_customize_flag_thumb_select": [
+    1607.0,
+    664.0,
+    102.0,
+    102.0
+   ],
+   "ui_customize_name_randomize": [
+    1138.0,
+    206.0,
+    465.0,
+    77.0
+   ],
+   "ui_customize_name_icon": [
+    1605.0,
+    96.0,
+    168.0,
+    187.0
+   ],
+   "ui_customize_name_row": [
+    1138.0,
+    285.0,
+    467.0,
+    81.0
+   ],
+   "general_white_2x2pixels": [
+    1884.0,
+    187.0,
+    2.0,
+    2.0
+   ],
+   "ui_siege_siegeimg_smalldivider": [
+    1948.0,
+    311.0,
+    2.0,
+    2.0
+   ],
+   "uui_page_actionbtn": [
+    1736.0,
+    290.0,
+    2.0,
+    76.0
+   ],
+   "uui_top_bar": [
+    1692.0,
+    287.0,
+    42.0,
+    79.0
+   ],
+   "action_button_divider": [
+    1884.0,
+    191.0,
+    2.0,
+    2.0
+   ],
+   "Dim": [
+    1905.0,
+    755.0,
+    12.0,
+    12.0
+   ],
+   "icon_GameCenter": [
+    1947.0,
+    429.0,
+    69.0,
+    70.0
+   ],
+   "Leaderboard": [
+    1832.0,
+    254.0,
+    56.0,
+    59.0
+   ],
+   "Achievements": [
+    1890.0,
+    254.0,
+    56.0,
+    59.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "MainMenuPointAtlas": {
+  "source": "2e654ee049c41448792c85c09b14ca79",
+  "serialized_count": 25,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "general_white_2x2pixels": [
+    10.0,
+    31.0,
+    2.0,
+    2.0
+   ],
+   "ui_siege_siegeimg_smalldivider": [
+    0.0,
+    3.0,
+    2.0,
+    2.0
+   ],
+   "action_button_divider": [
+    0.0,
+    6.0,
+    2.0,
+    2.0
+   ],
+   "ui_achievement_fulllist_categorybtn_idle_optimized": [
+    262.0,
+    318.0,
+    3.0,
+    65.0
+   ],
+   "uui_top_helpbar": [
+    4.0,
+    1.0,
+    2.0,
+    48.0
+   ],
+   "uui_top_helpbar_grey": [
+    0.0,
+    14.0,
+    3.0,
+    46.0
+   ],
+   "lobby_top_bar_date_bar_shadow": [
+    0.0,
+    9.0,
+    2.0,
+    4.0
+   ],
+   "ui_applyTraining_idle": [
+    18.0,
+    51.0,
+    8.0,
+    4.0
+   ],
+   "ui_applyTraining_NotAvailable": [
+    18.0,
+    56.0,
+    8.0,
+    4.0
+   ],
+   "ui_training_dayTpcost_bar": [
+    7.0,
+    15.0,
+    6.0,
+    8.0
+   ],
+   "ui_trpr_profile_trainingbar_bar_fill": [
+    10.0,
+    34.0,
+    3.0,
+    15.0
+   ],
+   "ui_trpr_profile_trainingbar_measurements_slice": [
+    7.0,
+    24.0,
+    2.0,
+    25.0
+   ],
+   "ui_trainingPop_progress_scaleWidth_60": [
+    15.0,
+    44.0,
+    2.0,
+    16.0
+   ],
+   "ui_trainingPop_progress_front_width_max60": [
+    15.0,
+    29.0,
+    2.0,
+    14.0
+   ],
+   "ui_lobby_recruitment_progress_Width_128": [
+    4.0,
+    50.0,
+    10.0,
+    10.0
+   ],
+   "ui_noise_black_bg": [
+    387.0,
+    448.0,
+    64.0,
+    64.0
+   ],
+   "ui_noise_really_black_bg": [
+    129.0,
+    255.0,
+    128.0,
+    128.0
+   ],
+   "ui_noise_grey_bg": [
+    258.0,
+    384.0,
+    128.0,
+    128.0
+   ],
+   "ui_noise_really_light_bg": [
+    129.0,
+    384.0,
+    128.0,
+    128.0
+   ],
+   "ui_noise_light_grey_bg": [
+    0.0,
+    125.0,
+    128.0,
+    128.0
+   ],
+   "uui_page_actionbtn": [
+    266.0,
+    307.0,
+    2.0,
+    76.0
+   ],
+   "purple_noise_tile": [
+    0.0,
+    254.0,
+    128.0,
+    128.0
+   ],
+   "light_purple_background_tiled": [
+    0.0,
+    383.0,
+    128.0,
+    129.0
+   ],
+   "super_light_purple_tiled": [
+    0.0,
+    61.0,
+    128.0,
+    63.0
+   ],
+   "ui_achievement_fulllist_categorybtn_selected_optimized": [
+    258.0,
+    318.0,
+    3.0,
+    65.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "NotificationAtlas": {
+  "source": "3fe4dc5a6c1fa4e66a8d203f08cac236",
+  "serialized_count": 62,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_achievements_medals_conquest_01": [
+    378.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_04": [
+    882.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_06": [
+    378.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_05": [
+    504.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_01": [
+    378.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_05": [
+    378.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_06": [
+    756.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_05": [
+    252.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_02": [
+    252.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_05": [
+    252.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_06": [
+    252.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_03": [
+    630.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_04": [
+    504.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_03": [
+    378.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_03": [
+    630.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_08": [
+    630.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_07": [
+    882.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_04": [
+    630.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_05": [
+    882.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_02": [
+    756.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_04": [
+    756.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_07": [
+    882.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_01": [
+    504.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_06": [
+    630.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_07": [
+    756.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_08": [
+    504.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_battlethon_02": [
+    630.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_03": [
+    504.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_15": [
+    504.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_02": [
+    378.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_03": [
+    252.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_04": [
+    126.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_11": [
+    504.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_10": [
+    882.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_16": [
+    756.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_04": [
+    630.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_03": [
+    0.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_02": [
+    0.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_02": [
+    0.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_01": [
+    0.0,
+    899.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_quest_09": [
+    0.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_01": [
+    0.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_conquest_05": [
+    0.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_02": [
+    0.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_01": [
+    630.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgunit_03": [
+    504.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_upgfac_01": [
+    378.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_12": [
+    756.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_09": [
+    252.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_league_04": [
+    252.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievementBar_20x20x20_W670_H74": [
+    756.0,
+    208.0,
+    60.0,
+    60.0
+   ],
+   "ui_achievementBar_DarkenBG_W_DeviceWidth": [
+    1008.0,
+    646.0,
+    2.0,
+    378.0
+   ],
+   "ui_achievements_medals_rec_13": [
+    882.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_14": [
+    252.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_01_bg": [
+    126.0,
+    521.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_04_bg": [
+    126.0,
+    647.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_05_bg": [
+    126.0,
+    773.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_06_bg": [
+    126.0,
+    395.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_02_bg": [
+    126.0,
+    17.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_03_bg": [
+    126.0,
+    143.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_dungeon_07_bg": [
+    126.0,
+    269.0,
+    125.0,
+    125.0
+   ],
+   "ui_achievements_medals_rec_17": [
+    378.0,
+    395.0,
+    125.0,
+    125.0
+   ]
+  },
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "PremiumAtlas": {
+  "source": "a1095cd64dffc40669d8f509e659dc8c",
+  "serialized_count": 22,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_premium_btn_windwalker": [
+    961.0,
+    621.0,
+    180.0,
+    403.0
+   ],
+   "ui_premium_btn_obsidianknight": [
+    906.0,
+    86.0,
+    180.0,
+    403.0
+   ],
+   "ui_moreInfo_btn": [
+    0.0,
+    97.0,
+    180.0,
+    101.0
+   ],
+   "ui_premium_btn_archmage": [
+    1087.0,
+    217.0,
+    180.0,
+    403.0
+   ],
+   "ui_premium_btn_dragoon": [
+    544.0,
+    86.0,
+    180.0,
+    403.0
+   ],
+   "ui_premium_btn_Nightshade": [
+    725.0,
+    86.0,
+    180.0,
+    403.0
+   ],
+   "ui_bg_960x534": [
+    181.0,
+    188.0,
+    10.0,
+    10.0
+   ],
+   "ui_premium_icon_windwalker": [
+    455.0,
+    111.0,
+    78.0,
+    72.0
+   ],
+   "ui_premium_moreinfo_bg": [
+    0.0,
+    490.0,
+    960.0,
+    534.0
+   ],
+   "ui_premium_icon_dragoon": [
+    961.0,
+    550.0,
+    96.0,
+    70.0
+   ],
+   "ui_premium_unit_ObsidianKnight": [
+    288.0,
+    184.0,
+    255.0,
+    305.0
+   ],
+   "ui_premium_unit_Windwalkert": [
+    1370.0,
+    813.0,
+    159.0,
+    211.0
+   ],
+   "ui_premium_btn_buyNow": [
+    1087.0,
+    6.0,
+    192.0,
+    210.0
+   ],
+   "ui_premium_icon_nightshade": [
+    371.0,
+    110.0,
+    83.0,
+    73.0
+   ],
+   "ui_premium_icon_archmage": [
+    1142.0,
+    660.0,
+    83.0,
+    81.0
+   ],
+   "ui_premium_unit_Dragoon": [
+    1142.0,
+    742.0,
+    227.0,
+    282.0
+   ],
+   "ui_premium_unit_Archmage": [
+    0.0,
+    199.0,
+    287.0,
+    290.0
+   ],
+   "ui_premium_unit_Nightshade": [
+    1268.0,
+    527.0,
+    158.0,
+    214.0
+   ],
+   "ui_premium_icon_obsKnight": [
+    455.0,
+    41.0,
+    78.0,
+    69.0
+   ],
+   "ui_premiumBuy_recruit_text": [
+    181.0,
+    102.0,
+    189.0,
+    81.0
+   ],
+   "ui_premiumBuy_recruit_efx": [
+    0.0,
+    9.0,
+    180.0,
+    87.0
+   ],
+   "ui_premium_btn_restorePurchase": [
+    181.0,
+    61.0,
+    128.0,
+    40.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "QuestAtlas": {
+  "source": "bb866fda2f5dd470eb49f6e8aca5f9f3",
+  "serialized_count": 30,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_quest_questselection_faction_locked_bog": [
+    0.0,
+    781.0,
+    480.0,
+    243.0
+   ],
+   "ui_quest_questselection_faction_locked_sc": [
+    0.0,
+    537.0,
+    480.0,
+    243.0
+   ],
+   "ui_quest_questselection_btn_infoholder_rover": [
+    0.0,
+    293.0,
+    361.0,
+    243.0
+   ],
+   "ui_quest_questselection_btn_infoholder_idle": [
+    0.0,
+    49.0,
+    361.0,
+    243.0
+   ],
+   "ui_quest_questinfo_img_bg": [
+    362.0,
+    302.0,
+    234.0,
+    234.0
+   ],
+   "ui_quest_questselection_icon_gs_rover": [
+    362.0,
+    105.0,
+    257.0,
+    196.0
+   ],
+   "ui_quest_questselection_icon_gs_idle": [
+    481.0,
+    828.0,
+    257.0,
+    196.0
+   ],
+   "ui_quest_questselection_icon_trc_idle": [
+    481.0,
+    614.0,
+    223.0,
+    213.0
+   ],
+   "ui_quest_questselection_icon_trc_rover": [
+    597.0,
+    400.0,
+    223.0,
+    213.0
+   ],
+   "ui_quest_questselection_icon_sc_idle": [
+    739.0,
+    804.0,
+    213.0,
+    220.0
+   ],
+   "ui_quest_questselection_icon_sc_rover": [
+    620.0,
+    179.0,
+    213.0,
+    220.0
+   ],
+   "ui_quest_questselection_icon_bog_rover": [
+    821.0,
+    593.0,
+    214.0,
+    210.0
+   ],
+   "ui_quest_questselection_icon_bog_idle": [
+    953.0,
+    814.0,
+    214.0,
+    210.0
+   ],
+   "ui_quest_questsinfo_bg": [
+    0.0,
+    18.0,
+    960.0,
+    30.0
+   ],
+   "ui_quest_questinfo_img_icon_gs": [
+    821.0,
+    454.0,
+    179.0,
+    138.0
+   ],
+   "ui_quest_questinfo_img_icon_sc": [
+    834.0,
+    298.0,
+    151.0,
+    155.0
+   ],
+   "ui_quest_questinfo_img_icon_bog": [
+    834.0,
+    155.0,
+    145.0,
+    142.0
+   ],
+   "ui_quest_questinfo_img_icon_trc": [
+    961.0,
+    20.0,
+    140.0,
+    134.0
+   ],
+   "ui_quest_questselection_reputation_respected": [
+    620.0,
+    159.0,
+    134.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_honoured": [
+    620.0,
+    139.0,
+    133.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_friendly": [
+    481.0,
+    594.0,
+    115.0,
+    19.0
+   ],
+   "ui_quest_questselection_reputation_neutral": [
+    481.0,
+    574.0,
+    108.0,
+    19.0
+   ],
+   "ui_quest_questselection_icon_reputation": [
+    481.0,
+    544.0,
+    63.0,
+    29.0
+   ],
+   "ui_quest_questselection_btn_imgholder_idle": [
+    986.0,
+    210.0,
+    7.0,
+    243.0
+   ],
+   "ui_quest_questinfo_img_icon_quest_scroll": [
+    754.0,
+    120.0,
+    39.0,
+    38.0
+   ],
+   "ui_quest_questinfo_info_diff_star_on": [
+    545.0,
+    544.0,
+    33.0,
+    29.0
+   ],
+   "ui_quest_questinfo_info_timereq_icon": [
+    597.0,
+    366.0,
+    22.0,
+    33.0
+   ],
+   "ui_quest_questinfo_info_diff_star_off": [
+    794.0,
+    153.0,
+    29.0,
+    25.0
+   ],
+   "ui_quest_questselection_btn_imgholder_rover": [
+    994.0,
+    210.0,
+    2.0,
+    243.0
+   ],
+   "ui_quest_quest_info_divider": [
+    590.0,
+    591.0,
+    2.0,
+    2.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "RecruitmentAtlas": {
+  "source": "3519eddda6348469881acfb85e9e1f84",
+  "serialized_count": 30,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_recruitment_recruitpage_speechbubble_big": [
+    962.0,
+    144.0,
+    397.0,
+    149.0
+   ],
+   "ui_recruitment_recruitpage_stats_barbg": [
+    866.0,
+    13.0,
+    77.0,
+    37.0
+   ],
+   "ui_recruitment_recruitpage_stats_agi": [
+    1502.0,
+    556.0,
+    58.0,
+    57.0
+   ],
+   "ui_recruitment_recruitpage_stats_vit": [
+    963.0,
+    313.0,
+    58.0,
+    57.0
+   ],
+   "ui_recruitment_recruitpage_stats_int": [
+    1443.0,
+    555.0,
+    58.0,
+    58.0
+   ],
+   "ui_recruitment_recruitpage_unittab_idle": [
+    673.0,
+    4.0,
+    192.0,
+    46.0
+   ],
+   "ui_recruitment_recruitpage_recruitbtn_unav": [
+    1235.0,
+    371.0,
+    271.0,
+    166.0
+   ],
+   "ui_recruitment_recruitpage_stats_str": [
+    1022.0,
+    313.0,
+    57.0,
+    57.0
+   ],
+   "ui_recruitment_recruitpage_recruitbtn_idle": [
+    963.0,
+    371.0,
+    271.0,
+    166.0
+   ],
+   "ui_recruitment_recruitpage_name_bar": [
+    1350.0,
+    35.0,
+    305.0,
+    108.0
+   ],
+   "ui_recruitment_recruitpage_unittab_active": [
+    481.0,
+    2.0,
+    191.0,
+    48.0
+   ],
+   "ui_recruitment_recruitpage_recruitbtn_rover": [
+    1443.0,
+    614.0,
+    271.0,
+    166.0
+   ],
+   "ui_recruit_selection_unlocked_urban_selected": [
+    0.0,
+    293.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_locked_mountain": [
+    481.0,
+    294.0,
+    481.0,
+    242.0
+   ],
+   "ui_recruit_selection_unlocked_urban_idle": [
+    0.0,
+    49.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_unlocked_mountain_idle": [
+    0.0,
+    781.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_unlocked_forest_selected": [
+    0.0,
+    537.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_unlocked_city_idle": [
+    1443.0,
+    781.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_unlocked_city_selected": [
+    481.0,
+    537.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_locked_forest": [
+    962.0,
+    538.0,
+    480.0,
+    242.0
+   ],
+   "ui_recruit_selection_unlocked_mountain_selected": [
+    481.0,
+    781.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruit_selection_unlocked_forest_idle": [
+    962.0,
+    781.0,
+    480.0,
+    243.0
+   ],
+   "ui_recruitTab_idle_5x5x5_W191": [
+    944.0,
+    4.0,
+    15.0,
+    46.0
+   ],
+   "ui_recruitTab_selected_3x3x3_W191": [
+    1080.0,
+    321.0,
+    9.0,
+    49.0
+   ],
+   "ui_recruitment_blackBar_W960": [
+    1090.0,
+    320.0,
+    2.0,
+    50.0
+   ],
+   "ui_recruitMiddlebox_4x4x4_W924_H316": [
+    866.0,
+    4.0,
+    12.0,
+    8.0
+   ],
+   "ui_recruitBtmBox_2x2x2_W924_H88": [
+    879.0,
+    10.0,
+    6.0,
+    2.0
+   ],
+   "ui_recruit_toGenerateBar": [
+    1080.0,
+    316.0,
+    4.0,
+    4.0
+   ],
+   "ui_recruit_selection_locked_city": [
+    481.0,
+    51.0,
+    480.0,
+    242.0
+   ],
+   "ui_recruitment_recruitpage_speechbubble_med": [
+    962.0,
+    8.0,
+    387.0,
+    135.0
+   ]
+  },
+  "size": [
+   2048,
+   1024
+  ]
+ },
+ "SettingAtlas": {
+  "source": "7f730488e8c474ef4993d89c89a156a0",
+  "serialized_count": 22,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_settings_tkl_logo": [
+    0.0,
+    770.0,
+    269.0,
+    254.0
+   ],
+   "ui_settings_sound_radial_on": [
+    270.0,
+    822.0,
+    217.0,
+    202.0
+   ],
+   "ui_settings_sound_radial_off": [
+    488.0,
+    822.0,
+    217.0,
+    202.0
+   ],
+   "ui_settings_btns_mainmenu_rover": [
+    706.0,
+    870.0,
+    251.0,
+    154.0
+   ],
+   "ui_settings_btns_wiki_rover": [
+    706.0,
+    715.0,
+    251.0,
+    154.0
+   ],
+   "ui_settings_btns_mainmenu_idle": [
+    270.0,
+    667.0,
+    251.0,
+    154.0
+   ],
+   "ui_settings_btns_wiki_idle": [
+    0.0,
+    615.0,
+    251.0,
+    154.0
+   ],
+   "ui_settings_bg": [
+    0.0,
+    576.0,
+    960.0,
+    38.0
+   ],
+   "ui_settings_sound_sfx_text": [
+    522.0,
+    717.0,
+    145.0,
+    104.0
+   ],
+   "ui_settings_sound_music_text": [
+    0.0,
+    471.0,
+    145.0,
+    104.0
+   ],
+   "ui_settings_btns_gamespeed_text": [
+    522.0,
+    659.0,
+    251.0,
+    55.0
+   ],
+   "ui_settings_sound_icon_sfx_idle": [
+    774.0,
+    620.0,
+    95.0,
+    94.0
+   ],
+   "ui_settings_sound_icon_sfx_muted": [
+    870.0,
+    620.0,
+    95.0,
+    94.0
+   ],
+   "ui_settings_sound_icon_music_idle": [
+    0.0,
+    377.0,
+    95.0,
+    93.0
+   ],
+   "ui_settings_sound_icon_music_muted": [
+    0.0,
+    283.0,
+    95.0,
+    93.0
+   ],
+   "ui_settings_btns_gamespeed_3x_on": [
+    0.0,
+    180.0,
+    86.0,
+    102.0
+   ],
+   "ui_settings_btns_gamespeed_3x_idle": [
+    0.0,
+    77.0,
+    86.0,
+    102.0
+   ],
+   "ui_settings_btns_gamespeed_2x_on": [
+    87.0,
+    180.0,
+    85.0,
+    102.0
+   ],
+   "ui_settings_btns_gamespeed_2x_idle": [
+    87.0,
+    77.0,
+    85.0,
+    102.0
+   ],
+   "ui_settings_btns_gamespeed_1x_on": [
+    96.0,
+    368.0,
+    84.0,
+    102.0
+   ],
+   "ui_settings_btns_gamespeed_1x_idle": [
+    146.0,
+    473.0,
+    84.0,
+    102.0
+   ],
+   "ui_settings_sound_slider": [
+    958.0,
+    900.0,
+    36.0,
+    124.0
+   ]
+  },
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "SiegeAtlas": {
+  "source": "5bee32f9ef46f4845ad06cb86bfb2f59",
+  "serialized_count": 17,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_siege_siegeimg_img": [
+    0.0,
+    278.0,
+    234.0,
+    234.0
+   ],
+   "ui_siege_cityicon_castle_us": [
+    0.0,
+    122.0,
+    167.0,
+    155.0
+   ],
+   "ui_siege_cityicon_castle_av": [
+    235.0,
+    357.0,
+    167.0,
+    155.0
+   ],
+   "ui_siege_cityicon_castle_idle": [
+    235.0,
+    201.0,
+    167.0,
+    155.0
+   ],
+   "ui_siege_cityicon_city_av": [
+    235.0,
+    62.0,
+    167.0,
+    138.0
+   ],
+   "ui_siege_cityicon_city_us": [
+    403.0,
+    374.0,
+    167.0,
+    138.0
+   ],
+   "ui_siege_cityicon_city_idle": [
+    403.0,
+    235.0,
+    167.0,
+    138.0
+   ],
+   "ui_siege_cityicon_town_us": [
+    739.0,
+    387.0,
+    167.0,
+    125.0
+   ],
+   "ui_siege_cityicon_town_av": [
+    571.0,
+    387.0,
+    167.0,
+    125.0
+   ],
+   "ui_siege_cityicon_town_idle": [
+    403.0,
+    109.0,
+    167.0,
+    125.0
+   ],
+   "ui_siege_cityicon_village_av": [
+    571.0,
+    264.0,
+    151.0,
+    122.0
+   ],
+   "ui_siege_cityicon_village_us": [
+    571.0,
+    141.0,
+    151.0,
+    122.0
+   ],
+   "ui_siege_cityicon_village_idle": [
+    571.0,
+    18.0,
+    151.0,
+    122.0
+   ],
+   "ui_siege_siegeimg_siegeicon": [
+    168.0,
+    223.0,
+    52.0,
+    54.0
+   ],
+   "ui_siege_siegeinfo_role_defender": [
+    168.0,
+    184.0,
+    36.0,
+    38.0
+   ],
+   "ui_siege_siegeinfo_role_attacker": [
+    168.0,
+    149.0,
+    36.0,
+    34.0
+   ],
+   "ui_siege_siegeimg_smalldivider": [
+    221.0,
+    275.0,
+    2.0,
+    2.0
+   ]
+  },
+  "size": [
+   1024,
+   512
+  ]
+ },
+ "SmallAvatarsAtlas": {
+  "source": "abdfbfab5951c49ee961ff563a77159d",
+  "serialized_count": 73,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_classadv_char_premium_t3_k_champion": [
+    167.0,
+    885.0,
+    158.0,
+    139.0
+   ],
+   "ui_classadv_char_premium_t3_t_phantom": [
+    468.0,
+    912.0,
+    151.0,
+    112.0
+   ],
+   "ui_classadv_char_unique_t3_m_kmaiden": [
+    620.0,
+    911.0,
+    126.0,
+    113.0
+   ],
+   "ui_classadv_char_unique_t3_k_kknight": [
+    0.0,
+    755.0,
+    112.0,
+    119.0
+   ],
+   "ui_classadv_char_normal_t3_m_kmaiden": [
+    113.0,
+    770.0,
+    126.0,
+    104.0
+   ],
+   "ui_classadv_char_unique_t3_w_gladiator": [
+    0.0,
+    480.0,
+    91.0,
+    142.0
+   ],
+   "ui_classadv_char_normal_t3_k_kknight": [
+    0.0,
+    334.0,
+    89.0,
+    145.0
+   ],
+   "ui_classadv_char_normal_t3_m_bishop": [
+    0.0,
+    70.0,
+    96.0,
+    128.0
+   ],
+   "ui_classadv_char_unique_t2_m_cleric": [
+    113.0,
+    645.0,
+    99.0,
+    124.0
+   ],
+   "ui_classadv_char_unique_t3_w_berserker": [
+    113.0,
+    351.0,
+    84.0,
+    146.0
+   ],
+   "ui_classadv_char_normal_t3_w_berserker": [
+    113.0,
+    498.0,
+    84.0,
+    146.0
+   ],
+   "ui_classadv_char_normal_t3_a_sentinel": [
+    113.0,
+    205.0,
+    84.0,
+    145.0
+   ],
+   "ui_classadv_char_normal_t3_w_gladiator": [
+    113.0,
+    59.0,
+    84.0,
+    145.0
+   ],
+   "ui_classadv_char_unique_t3_a_sniper": [
+    240.0,
+    773.0,
+    119.0,
+    101.0
+   ],
+   "ui_classadv_char_unique_t3_m_bishop": [
+    240.0,
+    529.0,
+    96.0,
+    123.0
+   ],
+   "ui_classadv_char_premium_t3_m_battleshaman": [
+    240.0,
+    291.0,
+    100.0,
+    114.0
+   ],
+   "ui_classadv_char_normal_t2_m_wiz": [
+    342.0,
+    667.0,
+    108.0,
+    105.0
+   ],
+   "ui_classadv_char_normal_t2_k_templar": [
+    240.0,
+    50.0,
+    90.0,
+    121.0
+   ],
+   "ui_classadv_char_unique_t2_m_wiz": [
+    360.0,
+    776.0,
+    110.0,
+    98.0
+   ],
+   "ui_classadv_char_normal_t1_m_mage": [
+    471.0,
+    777.0,
+    111.0,
+    97.0
+   ],
+   "ui_classadv_char_unique_t3_a_sentinel": [
+    342.0,
+    545.0,
+    88.0,
+    121.0
+   ],
+   "ui_classadv_char_unique_t2_w_lancer": [
+    342.0,
+    408.0,
+    78.0,
+    136.0
+   ],
+   "ui_classadv_char_unique_t2_k_crus": [
+    583.0,
+    777.0,
+    106.0,
+    97.0
+   ],
+   "ui_classadv_char_unique_t2_a_ranger": [
+    451.0,
+    670.0,
+    100.0,
+    102.0
+   ],
+   "ui_classadv_char_normal_t2_a_ranger": [
+    431.0,
+    558.0,
+    92.0,
+    108.0
+   ],
+   "ui_classadv_char_normal_t3_a_sniper": [
+    690.0,
+    773.0,
+    98.0,
+    101.0
+   ],
+   "ui_classadv_char_normal_t2_w_lancer": [
+    431.0,
+    425.0,
+    73.0,
+    132.0
+   ],
+   "ui_classadv_char_normal_t2_m_cleric": [
+    505.0,
+    446.0,
+    85.0,
+    111.0
+   ],
+   "ui_classadv_char_unique_t3_t_assassin": [
+    883.0,
+    775.0,
+    93.0,
+    99.0
+   ],
+   "ui_classadv_char_unique_t2_w_spearman": [
+    431.0,
+    171.0,
+    73.0,
+    123.0
+   ],
+   "ui_classadv_char_unique_t2_t_thief": [
+    642.0,
+    672.0,
+    89.0,
+    100.0
+   ],
+   "ui_classadv_char_normal_t2_a_hunter": [
+    524.0,
+    558.0,
+    81.0,
+    108.0
+   ],
+   "ui_classadv_char_unique_t2_a_hunter": [
+    732.0,
+    674.0,
+    88.0,
+    98.0
+   ],
+   "ui_classadv_char_normal_t1_a_archer": [
+    821.0,
+    675.0,
+    86.0,
+    97.0
+   ],
+   "ui_classadv_char_normal_t2_w_spearman": [
+    606.0,
+    558.0,
+    73.0,
+    108.0
+   ],
+   "ui_classadv_char_normal_t1_k_knight": [
+    908.0,
+    674.0,
+    77.0,
+    98.0
+   ],
+   "ui_classadv_char_normal_t2_t_thief": [
+    680.0,
+    570.0,
+    78.0,
+    96.0
+   ],
+   "ui_classadv_char_normal_t1_w_warr": [
+    759.0,
+    565.0,
+    74.0,
+    101.0
+   ],
+   "ui_classadv_char_normal_t3_t_assassin": [
+    834.0,
+    570.0,
+    75.0,
+    96.0
+   ],
+   "ui_classadv_char_icons_idle_t3_a_sentinel": [
+    0.0,
+    623.0,
+    100.0,
+    131.0
+   ],
+   "ui_classadv_char_icons_idle_t3_k_kknight": [
+    431.0,
+    295.0,
+    72.0,
+    129.0
+   ],
+   "ui_classadv_char_icons_idle_t2_a_hunter": [
+    505.0,
+    328.0,
+    79.0,
+    117.0
+   ],
+   "ui_classadv_char_icons_idle_t3_t_assassin": [
+    591.0,
+    448.0,
+    84.0,
+    109.0
+   ],
+   "ui_classadv_char_icons_idle_t3_m_kmaiden": [
+    431.0,
+    47.0,
+    71.0,
+    123.0
+   ],
+   "ui_classadv_char_icons_idle_t3_w_berserk": [
+    676.0,
+    447.0,
+    75.0,
+    110.0
+   ],
+   "ui_classadv_char_icons_idle_t3_w_gladiator": [
+    505.0,
+    80.0,
+    61.0,
+    131.0
+   ],
+   "ui_classadv_char_icons_idle_t1_w_warr": [
+    752.0,
+    448.0,
+    72.0,
+    109.0
+   ],
+   "ui_classadv_char_icons_idle_t2_k_templar": [
+    825.0,
+    447.0,
+    70.0,
+    110.0
+   ],
+   "ui_classadv_char_icons_idle_t3_m_bishop": [
+    585.0,
+    327.0,
+    64.0,
+    118.0
+   ],
+   "ui_classadv_char_icons_idle_t2_w_spearman": [
+    896.0,
+    448.0,
+    69.0,
+    109.0
+   ],
+   "ui_classadv_char_icons_idle_t2_w_lancer": [
+    650.0,
+    333.0,
+    66.0,
+    112.0
+   ],
+   "ui_classadv_char_icons_idle_t3_a_sniper": [
+    585.0,
+    207.0,
+    62.0,
+    119.0
+   ],
+   "ui_classadv_char_icons_idle_t2_m_cleric": [
+    585.0,
+    94.0,
+    64.0,
+    112.0
+   ],
+   "ui_classadv_char_icons_idle_t2_a_ranger": [
+    783.0,
+    335.0,
+    65.0,
+    110.0
+   ],
+   "ui_classadv_char_icons_idle_t1_a_archer": [
+    717.0,
+    335.0,
+    65.0,
+    110.0
+   ],
+   "ui_classadv_char_icons_idle_t2_m_wiz": [
+    849.0,
+    333.0,
+    63.0,
+    112.0
+   ],
+   "ui_classadv_char_icons_idle_t1_m_mage": [
+    910.0,
+    567.0,
+    68.0,
+    99.0
+   ],
+   "ui_classadv_char_icons_idle_t1_k_knight": [
+    913.0,
+    344.0,
+    63.0,
+    101.0
+   ],
+   "ui_classadv_char_icons_idle_t2_t_thief": [
+    650.0,
+    253.0,
+    77.0,
+    79.0
+   ],
+   "ui_classadv_char_premium_t3_a_javelineer": [
+    552.0,
+    667.0,
+    89.0,
+    105.0
+   ],
+   "ui_classadv_char_premium_t3_k_royalguard": [
+    0.0,
+    199.0,
+    95.0,
+    134.0
+   ],
+   "ui_classadv_char_premium_p_obsknight": [
+    0.0,
+    875.0,
+    166.0,
+    149.0
+   ],
+   "ui_classadv_char_premium_p_dragoon": [
+    326.0,
+    892.0,
+    141.0,
+    132.0
+   ],
+   "ui_classadv_char_premium_p_archmage": [
+    850.0,
+    917.0,
+    127.0,
+    107.0
+   ],
+   "ui_classadv_char_premium_p_nightshade": [
+    342.0,
+    290.0,
+    87.0,
+    117.0
+   ],
+   "ui_classadv_char_premium_p_windwalker": [
+    342.0,
+    49.0,
+    86.0,
+    116.0
+   ],
+   "ui_classadv_char_icons_idle_premium_archmage": [
+    747.0,
+    887.0,
+    102.0,
+    137.0
+   ],
+   "ui_classadv_char_icons_idle_premium_dragoon": [
+    240.0,
+    653.0,
+    101.0,
+    119.0
+   ],
+   "ui_classadv_char_icons_idle_premium_windwalker": [
+    240.0,
+    406.0,
+    94.0,
+    122.0
+   ],
+   "ui_classadv_char_icons_idle_premium_obsknight": [
+    240.0,
+    172.0,
+    95.0,
+    118.0
+   ],
+   "ui_classadv_char_icons_idle_premium_nightshade": [
+    342.0,
+    166.0,
+    82.0,
+    123.0
+   ],
+   "ui_classadv_char_unq_android": [
+    789.0,
+    775.0,
+    93.0,
+    99.0
+   ],
+   "ui_classadv_char_icons_idle_unq_android": [
+    505.0,
+    212.0,
+    74.0,
+    115.0
+   ]
+  },
+  "size": [
+   1024,
+   1024
+  ]
+ },
+ "ToolTipAtlas": {
+  "source": "44b19f2b5c578421b828ba749e7281d9",
+  "serialized_count": 2,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_tooltips_12x12x12": [
+    0.0,
+    28.0,
+    36.0,
+    36.0
+   ],
+   "ui_tootips_pointer_alignMid": [
+    38.0,
+    49.0,
+    18.0,
+    15.0
+   ]
+  },
+  "size": [
+   64,
+   64
+  ]
+ },
+ "TutorialAtlas": {
+  "source": "cda0b4abc1e37485b94d4bd3f8a3971e",
+  "serialized_count": 9,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "clickguide05": [
+    71.0,
+    121.0,
+    62.0,
+    62.0
+   ],
+   "clickguide09": [
+    0.0,
+    184.0,
+    72.0,
+    72.0
+   ],
+   "clickguide07": [
+    0.0,
+    44.0,
+    68.0,
+    68.0
+   ],
+   "clickguide01": [
+    130.0,
+    187.0,
+    18.0,
+    18.0
+   ],
+   "clickguide04": [
+    73.0,
+    200.0,
+    56.0,
+    56.0
+   ],
+   "clickguide02": [
+    69.0,
+    1.0,
+    44.0,
+    44.0
+   ],
+   "clickguide08": [
+    0.0,
+    113.0,
+    70.0,
+    70.0
+   ],
+   "clickguide03": [
+    130.0,
+    206.0,
+    50.0,
+    50.0
+   ],
+   "clickguide06": [
+    69.0,
+    46.0,
+    66.0,
+    66.0
+   ]
+  },
+  "size": [
+   256,
+   256
+  ]
+ },
+ "UIProfileBoxAtlas": {
+  "source": "ee425870abf9e49aabb79b756aa0839e",
+  "serialized_count": 1,
+  "count_match": true,
+  "dropped_out_of_bounds": 0,
+  "sprites": {
+   "ui_profileBox": [
+    0.0,
+    81.0,
+    484.0,
+    431.0
+   ]
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "SWFUi": {
+  "kind": "standalone_files",
+  "source": "F:/sgfd8314/The-King's-League-Odyssey.CN.SWF.U77/The-King's-League-Odyssey-cn.swf",
+  "tool": "JPEXS Free Flash Decompiler v26.6.0（java -jar ffdec.jar，JDK 21）",
+  "method": "-export sprite -format sprite:svg -selectid <ids> → Godot Image.load_svg_from_string(svg, 4.0) 光栅化为 PNG（透明底）",
+  "why": "APK 图集没有这两组素材：成就大徽章是专用 rank 徽章、训练卡面图标是 SWF 矢量",
+  "symbols": {
+   "ach_medal_big": 56534,
+   "ach_medal_lv0": 56534,
+   "ach_medal_lv1": 56466,
+   "ach_medal_lv2": 56396,
+   "ach_medal_lv3": 56324,
+   "ach_medal_lv4": 56246,
+   "ach_medal_lv5": 56166,
+   "train_icon_rest": 55809,
+   "train_icon_gym": 55807,
+   "train_icon_read": 55805,
+   "train_icon_dance": 55803,
+   "train_icon_swim": 55797,
+   "train_icon_travel": 55795,
+   "train_icon_swordplay": 55777,
+   "train_icon_equestrian": 55775,
+   "train_icon_debate": 55768,
+   "train_icon_chess": 55766,
+   "train_icon_wrestle": 55762,
+   "train_icon_hunting": 55760
+  },
+  "files": {
+   "ach_medal_big": "res://assets/ui/ach_medal_big.png",
+   "ach_medal_lv0": "res://assets/ui/ach_medal_lv0.png",
+   "ach_medal_lv1": "res://assets/ui/ach_medal_lv1.png",
+   "ach_medal_lv2": "res://assets/ui/ach_medal_lv2.png",
+   "ach_medal_lv3": "res://assets/ui/ach_medal_lv3.png",
+   "ach_medal_lv4": "res://assets/ui/ach_medal_lv4.png",
+   "ach_medal_lv5": "res://assets/ui/ach_medal_lv5.png",
+   "train_icon_rest": "res://assets/ui/train_icon_rest.png",
+   "train_icon_gym": "res://assets/ui/train_icon_gym.png",
+   "train_icon_read": "res://assets/ui/train_icon_read.png",
+   "train_icon_dance": "res://assets/ui/train_icon_dance.png",
+   "train_icon_swim": "res://assets/ui/train_icon_swim.png",
+   "train_icon_travel": "res://assets/ui/train_icon_travel.png",
+   "train_icon_swordplay": "res://assets/ui/train_icon_swordplay.png",
+   "train_icon_equestrian": "res://assets/ui/train_icon_equestrian.png",
+   "train_icon_debate": "res://assets/ui/train_icon_debate.png",
+   "train_icon_chess": "res://assets/ui/train_icon_chess.png",
+   "train_icon_wrestle": "res://assets/ui/train_icon_wrestle.png",
+   "train_icon_hunting": "res://assets/ui/train_icon_hunting.png"
+  }
+ }
+}

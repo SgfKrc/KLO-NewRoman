@@ -1,0 +1,1086 @@
+{
+ "_meta": {
+  "purpose": "职业图鉴（ClassDB）数据：47 个可解锁职业的权威链/阶位/分类 + 原版图集切片 + 存档格式。",
+  "version": "0.3",
+  "sources": [
+   "project/data/class_stats.json（_source: libil2cpp.so ClassAdvHelper.InsertData() @0x4CCF48 → ClassStatBonuses.Init(string) @0x4D12B4 的字符串常量，ARM64 寄存器符号执行还原，confidence=high）",
+   "project/data/class_stats.json._audit（47 条 UnitInfo.Init 调用：display_name / tier / unit_category / adv_classes 权威值）",
+   "project/data/units.json（中文名 displayName_zh）",
+   "project/data/tiers.json.class_db_reference（ClassDBSave0 的 47 项存档顺序，来自 PlayerPrefs.decoded.txt）",
+   "assets/ui/ClassDBAtlas.png（UIAtlas MonoBehaviour 直读 7 张精灵：card_front / card_back / small front / descbar / completionbar）",
+   "assets/ui/GenericWindowAtlas.png（UIAtlas 直读：ui_classicons_small_* 27 张职业小图标、ui_classadv_params_* 11 张属性图标、close bar、rarity banner）"
+  ],
+  "confidence": {
+   "class_list": "high",
+   "stats": "high",
+   "icon_map": "medium（图标名与职业名的对应由图集命名规则推出）",
+   "zh_names": "high（units.json）",
+   "description_quote": "todo（ClassAdvHelper.classDesc/classQuote 未导出）"
+  },
+  "not_invented": [
+   "职业描述/台词（classDesc[]/classQuote[] 为 Inspector 序列化，材料中无）→ 界面显示「资料未导出」",
+   "U 系 16 个职业的小图标不在 GenericWindowAtlas（在 ClassAdv{Knight,Archer,Warrior,Magician,Thief} 图集里，未导入 project/assets）→ 界面回退到单位帧立绘"
+  ],
+  "frame_slugs_note": "assets/units/<slug>/<slug>_frames.tres 的目录名与原版 UnitEnum 枚举名不同（knight→kni、Royal_Knight→royalknight、Kurestal_Maiden→kurestalmaiden、U 系→u*、GoldKnight1-5→first..fifth），此表由 assets/manifest.json 的 64 个 slug 与 units.json 交集生成；unique_*/premium_*/starter_* 命名单位没有 SpriteFrames（APK 图集无此兵种帧）"
+ },
+ "categories": [
+  {
+   "id": 0,
+   "key": "knight",
+   "name_zh": "骑士",
+   "name_en": "Knight"
+  },
+  {
+   "id": 1,
+   "key": "archer",
+   "name_zh": "弓箭手",
+   "name_en": "Archer"
+  },
+  {
+   "id": 2,
+   "key": "thief",
+   "name_zh": "盗贼",
+   "name_en": "Thief"
+  },
+  {
+   "id": 3,
+   "key": "warrior",
+   "name_zh": "勇士",
+   "name_en": "Warrior"
+  },
+  {
+   "id": 4,
+   "key": "magician",
+   "name_zh": "魔法师",
+   "name_en": "Magician"
+  }
+ ],
+ "tiers": {
+  "1": "T1",
+  "2": "T2",
+  "3": "T3"
+ },
+ "stat_params": [
+  {
+   "field": "physicalAtk",
+   "param": "atk_phys",
+   "name_zh": "物理攻击",
+   "key": "physicalAtk"
+  },
+  {
+   "field": "physicalDef",
+   "param": "def_phys",
+   "name_zh": "物理防御",
+   "key": "physicalDef"
+  },
+  {
+   "field": "magicAtk",
+   "param": "atk_magic",
+   "name_zh": "魔法攻击",
+   "key": "magicAtk"
+  },
+  {
+   "field": "magicDef",
+   "param": "def_magic",
+   "name_zh": "魔法防御",
+   "key": "magicDef"
+  },
+  {
+   "field": "maxHp",
+   "param": "health",
+   "name_zh": "生命",
+   "key": "maxHp"
+  },
+  {
+   "field": "knockbackPower",
+   "param": "kb_pow",
+   "name_zh": "击退力",
+   "key": "knockbackPower"
+  },
+  {
+   "field": "knockBackResistance",
+   "param": "kb_resist",
+   "name_zh": "抗击退",
+   "key": "knockBackResistance"
+  },
+  {
+   "field": "movement",
+   "param": "speed_move",
+   "name_zh": "移动速度",
+   "key": "movement"
+  },
+  {
+   "field": "attackSpeed",
+   "param": "speed_attack",
+   "name_zh": "攻击速度",
+   "key": "attackSpeed"
+  },
+  {
+   "field": "criticalDamage",
+   "param": "crit_dmg",
+   "name_zh": "暴击伤害",
+   "key": "criticalDamage"
+  },
+  {
+   "field": "criticalRate",
+   "param": "crit_chance",
+   "name_zh": "暴击率",
+   "key": "criticalRate"
+  }
+ ],
+ "icon_map": {
+  "knight": "t1_k_knight",
+  "royal_knight": "t2_k_templar",
+  "kurestal_knight": "t3_k_paladin",
+  "archer": "t1_a_archer",
+  "hunter": "t2_a_hunter",
+  "ranger": "t2_a_ranger",
+  "sniper": "t3_a_sniper",
+  "sentinel": "t3_a_sentinel",
+  "thief": "t2_t_thief",
+  "assassin": "t3_t_assassin",
+  "warrior": "t1_w_warr",
+  "lancer": "t2_w_lancer",
+  "spearman": "t2_w_spearman",
+  "gladiator": "t3_w_gladiator",
+  "berserker": "t3_w_berserker",
+  "magician": "t1_m_mage",
+  "wizard": "t2_m_wiz",
+  "cleric": "t2_m_cleric",
+  "kurestal_maiden": "t3_m_sage",
+  "bishop": "t3_m_bishop",
+  "archmage": "p_archmage",
+  "dragoon": "p_dragoon",
+  "nightshade": "p_nightshade",
+  "abyss_knight": "p_obsknight",
+  "windwalker": "p_windwalker",
+  "android_guy": "unq_android"
+ },
+ "save_order": [
+  "knight",
+  "warrior",
+  "royal_knight",
+  "lancer",
+  "kurestal_knight",
+  "gladiator",
+  "archer",
+  "spearman",
+  "hunter",
+  "berserker",
+  "sentinel",
+  "magician",
+  "ranger",
+  "wizard",
+  "sniper",
+  "kurestal_maiden",
+  "thief",
+  "cleric",
+  "assassin",
+  "bishop",
+  "ucrusader",
+  "ulancer",
+  "uhero",
+  "ugladiator",
+  "uhunter",
+  "uspearman",
+  "usentinel",
+  "uberserker",
+  "uranger",
+  "uenchantress",
+  "usniper",
+  "ukurestal_maiden",
+  "uthief",
+  "upriest",
+  "uassassin",
+  "ubishop",
+  "royal_guard",
+  "champion",
+  "javelineer",
+  "battle_mage",
+  "phantom",
+  "nightshade",
+  "abyss_knight",
+  "dragoon",
+  "windwalker",
+  "archmage",
+  "android_guy"
+ ],
+ "classes": [
+  {
+   "id": "knight",
+   "enum": "Knight",
+   "tier": 1,
+   "category": 0,
+   "name_en": "Knight",
+   "name_zh": "骑士",
+   "advClasses": [
+    "royal_knight"
+   ],
+   "icon": "t1_k_knight"
+  },
+  {
+   "id": "warrior",
+   "enum": "Warrior",
+   "tier": 1,
+   "category": 3,
+   "name_en": "Warrior",
+   "name_zh": "勇士",
+   "advClasses": [
+    "lancer",
+    "spearman"
+   ],
+   "icon": "t1_w_warr"
+  },
+  {
+   "id": "royal_knight",
+   "enum": "Royal_Knight",
+   "tier": 2,
+   "category": 0,
+   "name_en": "Templar",
+   "name_zh": "皇家骑士",
+   "advClasses": [
+    "kurestal_knight"
+   ],
+   "icon": "t2_k_templar"
+  },
+  {
+   "id": "lancer",
+   "enum": "Lancer",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Lancer",
+   "name_zh": "枪骑兵",
+   "advClasses": [
+    "gladiator"
+   ],
+   "icon": "t2_w_lancer"
+  },
+  {
+   "id": "kurestal_knight",
+   "enum": "Kurestal_Knight",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Paladin",
+   "name_zh": "库雷斯塔骑士",
+   "advClasses": [],
+   "icon": "t3_k_paladin"
+  },
+  {
+   "id": "gladiator",
+   "enum": "Gladiator",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Gladiator",
+   "name_zh": "角斗士",
+   "advClasses": [],
+   "icon": "t3_w_gladiator"
+  },
+  {
+   "id": "archer",
+   "enum": "Archer",
+   "tier": 1,
+   "category": 1,
+   "name_en": "Archer",
+   "name_zh": "弓箭手",
+   "advClasses": [
+    "ranger",
+    "hunter"
+   ],
+   "icon": "t1_a_archer"
+  },
+  {
+   "id": "spearman",
+   "enum": "Spearman",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Spearman",
+   "name_zh": "枪兵",
+   "advClasses": [
+    "berserker"
+   ],
+   "icon": "t2_w_spearman"
+  },
+  {
+   "id": "hunter",
+   "enum": "Hunter",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Hunter",
+   "name_zh": "猎手",
+   "advClasses": [
+    "sentinel"
+   ],
+   "icon": "t2_a_hunter"
+  },
+  {
+   "id": "berserker",
+   "enum": "Berserker",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Berserker",
+   "name_zh": "狂战士",
+   "advClasses": [],
+   "icon": "t3_w_berserker"
+  },
+  {
+   "id": "sentinel",
+   "enum": "Sentinel",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sentinel",
+   "name_zh": "哨兵",
+   "advClasses": [],
+   "icon": "t3_a_sentinel"
+  },
+  {
+   "id": "magician",
+   "enum": "Magician",
+   "tier": 1,
+   "category": 4,
+   "name_en": "Magician",
+   "name_zh": "魔法师",
+   "advClasses": [
+    "wizard",
+    "cleric"
+   ],
+   "icon": "t1_m_mage"
+  },
+  {
+   "id": "ranger",
+   "enum": "Ranger",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Ranger",
+   "name_zh": "游侠",
+   "advClasses": [
+    "sniper"
+   ],
+   "icon": "t2_a_ranger"
+  },
+  {
+   "id": "wizard",
+   "enum": "Wizard",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Wizard",
+   "name_zh": "巫师",
+   "advClasses": [
+    "kurestal_maiden"
+   ],
+   "icon": "t2_m_wiz"
+  },
+  {
+   "id": "sniper",
+   "enum": "Sniper",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sniper",
+   "name_zh": "狙击手",
+   "advClasses": [],
+   "icon": "t3_a_sniper"
+  },
+  {
+   "id": "kurestal_maiden",
+   "enum": "Kurestal_Maiden",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Sage",
+   "name_zh": "库雷斯塔少女",
+   "advClasses": [],
+   "icon": "t3_m_sage"
+  },
+  {
+   "id": "thief",
+   "enum": "Thief",
+   "tier": 2,
+   "category": 2,
+   "name_en": "Rogue",
+   "name_zh": "盗贼",
+   "advClasses": [
+    "assassin"
+   ],
+   "icon": "t2_t_thief"
+  },
+  {
+   "id": "cleric",
+   "enum": "Cleric",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Cleric",
+   "name_zh": "牧师",
+   "advClasses": [
+    "bishop"
+   ],
+   "icon": "t2_m_cleric"
+  },
+  {
+   "id": "assassin",
+   "enum": "Assassin",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Assassin",
+   "name_zh": "刺客",
+   "advClasses": [],
+   "icon": "t3_t_assassin"
+  },
+  {
+   "id": "bishop",
+   "enum": "Bishop",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Bishop",
+   "name_zh": "主教",
+   "advClasses": [],
+   "icon": "t3_m_bishop"
+  },
+  {
+   "id": "ucrusader",
+   "enum": "UCrusader",
+   "tier": 2,
+   "category": 0,
+   "name_en": "Crusader",
+   "name_zh": "TODO",
+   "advClasses": [
+    "uhero"
+   ],
+   "icon": null
+  },
+  {
+   "id": "ulancer",
+   "enum": "ULancer",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Lancer",
+   "name_zh": "TODO",
+   "advClasses": [
+    "ugladiator"
+   ],
+   "icon": null
+  },
+  {
+   "id": "uhero",
+   "enum": "UHero",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Hero",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "ugladiator",
+   "enum": "UGladiator",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Gladiator",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "uhunter",
+   "enum": "UHunter",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Hunter",
+   "name_zh": "TODO",
+   "advClasses": [
+    "usentinel"
+   ],
+   "icon": null
+  },
+  {
+   "id": "uspearman",
+   "enum": "USpearman",
+   "tier": 2,
+   "category": 3,
+   "name_en": "Spearman",
+   "name_zh": "TODO",
+   "advClasses": [
+    "uberserker"
+   ],
+   "icon": null
+  },
+  {
+   "id": "usentinel",
+   "enum": "USentinel",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sentinel",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "uberserker",
+   "enum": "UBerserker",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Berserker",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "uranger",
+   "enum": "URanger",
+   "tier": 2,
+   "category": 1,
+   "name_en": "Ranger",
+   "name_zh": "TODO",
+   "advClasses": [
+    "usniper"
+   ],
+   "icon": null
+  },
+  {
+   "id": "uenchantress",
+   "enum": "UEnchantress",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Enchantress",
+   "name_zh": "TODO",
+   "advClasses": [
+    "ukurestal_maiden"
+   ],
+   "icon": null
+  },
+  {
+   "id": "usniper",
+   "enum": "USniper",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Sniper",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "ukurestal_maiden",
+   "enum": "UKurestal_Maiden",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Kurestal Maiden",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "uthief",
+   "enum": "UThief",
+   "tier": 2,
+   "category": 2,
+   "name_en": "Thief",
+   "name_zh": "TODO",
+   "advClasses": [
+    "uassassin"
+   ],
+   "icon": null
+  },
+  {
+   "id": "upriest",
+   "enum": "UPriest",
+   "tier": 2,
+   "category": 4,
+   "name_en": "Priest",
+   "name_zh": "TODO",
+   "advClasses": [
+    "ubishop"
+   ],
+   "icon": null
+  },
+  {
+   "id": "uassassin",
+   "enum": "UAssassin",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Assassin",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "ubishop",
+   "enum": "UBishop",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Bishop",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "royal_guard",
+   "enum": "RoyalGuard",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Royal Guard",
+   "name_zh": "皇家卫队",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "champion",
+   "enum": "Champion",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Champion",
+   "name_zh": "冠军",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "javelineer",
+   "enum": "Javelineer",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Javelineer",
+   "name_zh": "标枪兵",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "battle_mage",
+   "enum": "BattleMage",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Battle Mage",
+   "name_zh": "战斗法师",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "phantom",
+   "enum": "Phantom",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Phantom",
+   "name_zh": "魅影",
+   "advClasses": [],
+   "icon": null
+  },
+  {
+   "id": "nightshade",
+   "enum": "Nightshade",
+   "tier": 3,
+   "category": 2,
+   "name_en": "Nightshade",
+   "name_zh": "夜影",
+   "advClasses": [],
+   "icon": "p_nightshade"
+  },
+  {
+   "id": "abyss_knight",
+   "enum": "AbyssKnight",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Obsidian Knight",
+   "name_zh": "深渊骑士",
+   "advClasses": [],
+   "icon": "p_obsknight"
+  },
+  {
+   "id": "dragoon",
+   "enum": "Dragoon",
+   "tier": 3,
+   "category": 3,
+   "name_en": "Dragoon",
+   "name_zh": "龙骑兵",
+   "advClasses": [],
+   "icon": "p_dragoon"
+  },
+  {
+   "id": "windwalker",
+   "enum": "Windwalker",
+   "tier": 3,
+   "category": 1,
+   "name_en": "Windwalker",
+   "name_zh": "踏风者",
+   "advClasses": [],
+   "icon": "p_windwalker"
+  },
+  {
+   "id": "archmage",
+   "enum": "Archmage",
+   "tier": 3,
+   "category": 4,
+   "name_en": "Archmage",
+   "name_zh": "大法师",
+   "advClasses": [],
+   "icon": "p_archmage"
+  },
+  {
+   "id": "android_guy",
+   "enum": "AndroidGuy",
+   "tier": 3,
+   "category": 0,
+   "name_en": "Androknight",
+   "name_zh": "TODO",
+   "advClasses": [],
+   "icon": "unq_android"
+  }
+ ],
+ "save_format": {
+  "key": "ClassDBSave0/1",
+  "format": "{EnumName},{True|False};{...}（47 项，顺序 = save_order 的 UnitEnum 顺序）",
+  "source": "PlayerPrefs.decoded.txt ClassDBSave0（样本中 Knight=True、其余 False）"
+ },
+ "sprites": {
+  "_meta": {
+   "atlas": "res://assets/ui/ClassDBAtlas.png",
+   "size": [
+    512,
+    512
+   ],
+   "origin": "top-left",
+   "source": "raw/apk/assets/bin/Data/5b249f541120d421f9d129b8e7eddb48 UIAtlas MonoBehaviour 原始字节"
+  },
+  "atlas": "res://assets/ui/ClassDBAtlas.png",
+  "card_front": [
+   0,
+   72,
+   184,
+   440
+  ],
+  "card_back": [
+   185,
+   283,
+   165,
+   229
+  ],
+  "card_front_small": [
+   351,
+   282,
+   96,
+   230
+  ],
+  "descbar_outer": [
+   0,
+   61,
+   285,
+   10
+  ],
+  "descbar_inner": [
+   0,
+   50,
+   270,
+   10
+  ],
+  "completionbar": [
+   271,
+   46,
+   14,
+   14
+  ],
+  "completionbar_fill": [
+   0,
+   39,
+   12,
+   10
+  ],
+  "icon_atlas": "res://assets/ui/GenericWindowAtlas.png",
+  "icon_atlas_size": [
+   2048,
+   1024
+  ],
+  "class_icons": {
+   "t1_k_knight": [
+    274,
+    346,
+    27,
+    30
+   ],
+   "t1_a_archer": [
+    1429,
+    277,
+    28,
+    32
+   ],
+   "t1_w_warr": [
+    1789,
+    628,
+    30,
+    32
+   ],
+   "t1_m_mage": [
+    245,
+    375,
+    27,
+    30
+   ],
+   "t2_k_templar": [
+    307,
+    408,
+    33,
+    32
+   ],
+   "t2_a_hunter": [
+    482,
+    399,
+    32,
+    34
+   ],
+   "t2_a_ranger": [
+    411,
+    376,
+    28,
+    32
+   ],
+   "t2_w_lancer": [
+    1789,
+    593,
+    29,
+    33
+   ],
+   "t2_w_spearman": [
+    342,
+    375,
+    31,
+    32
+   ],
+   "t2_t_thief": [
+    1642,
+    403,
+    30,
+    25
+   ],
+   "t2_m_wiz": [
+    1521,
+    339,
+    27,
+    33
+   ],
+   "t2_m_cleric": [
+    1482,
+    609,
+    27,
+    33
+   ],
+   "t3_k_paladin": [
+    231,
+    441,
+    36,
+    37
+   ],
+   "t3_a_sniper": [
+    1343,
+    220,
+    28,
+    34
+   ],
+   "t3_a_sentinel": [
+    625,
+    392,
+    41,
+    37
+   ],
+   "t3_w_gladiator": [
+    1789,
+    662,
+    28,
+    38
+   ],
+   "t3_w_berserker": [
+    413,
+    410,
+    33,
+    32
+   ],
+   "t3_t_assassin": [
+    482,
+    435,
+    34,
+    32
+   ],
+   "t3_m_sage": [
+    449,
+    431,
+    31,
+    36
+   ],
+   "t3_m_bishop": [
+    414,
+    444,
+    33,
+    34
+   ],
+   "p_archmage": [
+    76,
+    344,
+    36,
+    35
+   ],
+   "p_dragoon": [
+    880,
+    366,
+    46,
+    35
+   ],
+   "p_nightshade": [
+    118,
+    371,
+    38,
+    34
+   ],
+   "p_obsknight": [
+    1082,
+    475,
+    44,
+    39
+   ],
+   "p_windwalker": [
+    167,
+    405,
+    37,
+    35
+   ],
+   "unq_android": [
+    378,
+    410,
+    33,
+    32
+   ],
+   "close_bar": [
+    1000,
+    516,
+    134,
+    79
+   ],
+   "close_bar_ro": [
+    1346,
+    563,
+    134,
+    79
+   ],
+   "rarity_banner": [
+    1550,
+    406,
+    90,
+    22
+   ]
+  },
+  "param_icons": {
+   "atk_phys": [
+    1998,
+    824,
+    46,
+    46
+   ],
+   "def_phys": [
+    1998,
+    728,
+    46,
+    46
+   ],
+   "atk_magic": [
+    1998,
+    776,
+    46,
+    46
+   ],
+   "def_magic": [
+    674,
+    478,
+    46,
+    45
+   ],
+   "health": [
+    770,
+    454,
+    45,
+    46
+   ],
+   "kb_pow": [
+    530,
+    477,
+    46,
+    46
+   ],
+   "kb_resist": [
+    1998,
+    680,
+    46,
+    46
+   ],
+   "speed_move": [
+    1998,
+    632,
+    46,
+    46
+   ],
+   "speed_attack": [
+    578,
+    477,
+    46,
+    46
+   ],
+   "crit_dmg": [
+    722,
+    478,
+    46,
+    45
+   ],
+   "crit_chance": [
+    1170,
+    651,
+    46,
+    46
+   ],
+   "idle": [
+    578,
+    430,
+    45,
+    45
+   ]
+  }
+ },
+ "frame_slugs": {
+  "knight": "kni",
+  "warrior": "warrior",
+  "royal_knight": "royalknight",
+  "lancer": "lancer",
+  "kurestal_knight": "kurestalknight",
+  "gladiator": "gladiator",
+  "archer": "archer",
+  "spearman": "spearman",
+  "hunter": "hunter",
+  "berserker": "berserker",
+  "sentinel": "sentinel",
+  "magician": "magician",
+  "ranger": "ranger",
+  "wizard": "wizard",
+  "sniper": "sniper",
+  "kurestal_maiden": "kurestalmaiden",
+  "thief": "thief",
+  "cleric": "cleric",
+  "assassin": "assassin",
+  "bishop": "bishop",
+  "ucrusader": "ucrusader",
+  "ulancer": "ulancer",
+  "uhero": "uhero",
+  "ugladiator": "ugladiator",
+  "uhunter": "uhunter",
+  "uspearman": "uspearman",
+  "usentinel": "usentinel",
+  "uberserker": "uberserker",
+  "uranger": "uranger",
+  "uenchantress": "uenchantress",
+  "usniper": "usniper",
+  "ukurestal_maiden": "ukurestalmaiden",
+  "uthief": "uthief",
+  "upriest": "upriest",
+  "uassassin": "uassassin",
+  "ubishop": "ubishop",
+  "royal_guard": "royalguard",
+  "champion": "champion",
+  "javelineer": "javelineer",
+  "battle_mage": "battlemage",
+  "phantom": "phantom",
+  "nightshade": "nightshade",
+  "abyss_knight": "abyssknight",
+  "dragoon": "dragoon",
+  "windwalker": "windwalker",
+  "archmage": "archmage",
+  "android_guy": "android"
+ }
+}

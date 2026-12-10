@@ -1,0 +1,11 @@
+{
+ "model_id": "H:/qlh_models/qwen-image-2.1-nf4",
+ "dataset_path": "F:/sgfd8314/klo_remake/dlc/train",
+ "cache_dir": "F:/sgfd8314/klo_remake/dlc/cache",
+ "target_area": 262144,
+ "max_side": 1280,
+ "multiple": 32,
+ "text_encoder": "NF4",
+ "trigger_word": "kloflat",
+ "lora_type": "normal"
+}
