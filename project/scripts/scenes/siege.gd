@@ -15,22 +15,13 @@ extends Control
 ##     · 底：「后退」/「遭遇 -cost」（遭遇=开始围攻；围攻到期后同一按钮变为「出战」，进真实战斗）
 ##   弹窗从列表打开，关闭回列表；进入界面时若有可围城领地则自动弹出第一处（贴近原版从地图进入即为弹窗）。
 ##
-## 未导出的数据不编造：月收益优先读 locations.json 的 yield；仍是 "TODO" 的领地按原版实拍
-## HILLTOWN 行（+400 金 / +2 晶 / +1）回退，并在界面上以「推断」标注（SiegeSystem.monthly_yield）。
-##
-## DLC-1（§5.1 14 领地重塑）：DLC 开启时领地显示名走 ContentDB.get_locations_override() ——
-## 列表卡片用 display_name_zh（全名），弹窗大标题用 name_en 大写（沿用原版「纯西文大写」形态）；
-## 关闭时两者逐字回落原版（卡片「Hilltown 乡」/ 弹窗 HILLTOWN）。费用、难度、天数、敌军、
-## 月收益一律不受影响（覆写段不含任何数值）。
 
 const SiegeSystem := preload("res://scripts/systems/siege_system.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
 const EGS := preload("res://scripts/systems/end_game_system.gd")
-const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
 const DATA_PATH := "res://data/siege.json"
-const LOCATIONS_PATH := "res://data/locations.json"
 const SAVE_KEY := "siege_points"
 
 const COLOR_TEXT := Color("#F2EFF5")
@@ -84,11 +75,16 @@ func _ready() -> void:
 	if _data.is_empty():
 		_show_fatal("缺少 res://data/siege.json")
 		return
-	_locations = _load_json(LOCATIONS_PATH)
+	_locations = SiegeSystem.locations_data()
 	_points = _load_points()
 	_build_ui()
 	_refresh()
-	if not _open_new_month():
+	var opened := _open_new_month()
+	if GameState.last_battle_result.get("source") in ["siege", "defense"]:
+		_status.text = String(GameState.last_battle_result.get("note", "围城已结算。"))
+		GameState.last_battle_result = {}
+		return
+	if not opened:
 		_auto_open()
 	if not _dialog_open():
 		for pid in _points:
@@ -122,12 +118,11 @@ func _load_points() -> Dictionary:
 	var out := {}
 	for pid: String in (_data["siege_points"] as Dictionary).keys():
 		var st := SiegeSystem.new_point_state()
-		if saved is Dictionary and saved.has(pid):
-			var s: Dictionary = saved[pid]
-			st["state"] = String(s.get("state", "UNAVAILABLE"))
-			st["siege_started_day"] = int(s.get("siege_started_day", -1))
-			st["siege_end_day"] = int(s.get("siege_end_day", -1))
-			st["captured"] = bool(s.get("captured", false))
+		if saved is Dictionary and saved.get(pid) is Dictionary:
+			st.merge(saved[pid], true)
+		if EGS.location_liberated(SaveSystem.data, pid):
+			st.captured = true
+			st.state = SiegeSystem.STATE_SIEGED
 		out[pid] = st
 	return out
 
@@ -142,25 +137,18 @@ func _current_day() -> int:
 
 
 func _player_units() -> Array:
-	# 存档单位（unit_id -> {tier, level}）；空存档时用当前训练单位占位（真实数据优先，不虚构等级）
-	var out: Array = []
-	var units = SaveSystem.data.get("units", {})
-	if units is Dictionary:
-		for uid: String in units.keys():
-			var u: Dictionary = units[uid]
-			out.append({"tier": int(u.get("tier", 1)), "level": int(u.get("level", 1))})
-	if out.is_empty():
-		var pu = SaveSystem.data.get("player_unit", {})
-		if pu is Dictionary and not pu.is_empty():
-			out.append({"tier": int(pu.get("tier", 1)), "level": int(pu.get("level", 1))})
-	return out
+	return GameState.ally_units()
 
 
 func _player_stats() -> int:
-	var total := 0
-	for u: Dictionary in _player_units():
-		total += int(u["tier"]) * 10 + int(u["level"]) * int(u["level"]) * 100
-	return total
+	return SiegeSystem.siege_cost(_player_units(), -1, _data)
+
+
+func _quote(pid: String, units: Array, effects: Dictionary) -> int:
+	var point: Dictionary = _points[pid]
+	if point.state == SiegeSystem.STATE_SIEGE and point.has("cost"):
+		return int(point.cost)
+	return SiegeSystem.siege_cost(units, int(_data.siege_points[pid].siege_type_id), _data, effects.siege_cost_multiplier)
 
 
 # ════════════════════════════════════════════════════════════════
@@ -171,12 +159,12 @@ func _build_ui() -> void:
 	UI.dim(self, 0.52, -20)
 	UI.stage_lighting(self)
 
-	var head := UI.header_bar(self, "围城 · SIEGE",
+	var head := UI.header_bar(self, "围城",
 		"选择领地查看守军与收益。每月有新的围城机会。",
 		Color("#8E3B2E"), 68.0)
 	head.name = "Header"
 	_chips["stats"] = UI.stat_chip(self, Rect2(40, 78, 380, 50),
-		"我方战力  %d" % _player_stats(), Color("#FFD24A"), 17)
+		"出战队伍基础开销  %d 金" % _player_stats(), Color("#FFD24A"), 17)
 	_chips["day"] = UI.stat_chip(self, Rect2(434, 78, 380, 50),
 		"第 %d 天" % _current_day(), Color("#6EC1E4"), 19)
 	_chips["cap"] = UI.stat_chip(self, Rect2(828, 78, 412, 50),
@@ -189,6 +177,9 @@ func _build_ui() -> void:
 	_status = UI.status_bar(self, "选择开放的领地，支付费用开始围攻。准备完毕后即可出战。",
 		Rect2(40, 636, 1200, 40))
 	_status.name = "Status"
+	var defend := UI.royal_button(self, "守卫领地", Rect2(40, 678, 432, 36), "royal", 16)
+	defend.name = "Defend"
+	defend.pressed.connect(_defend)
 
 	var btn_event := UI.royal_button(self, "刷新围城事件（演示 3 处）", Rect2(560, 678, 236, 36), "royal", 14)
 	btn_event.name = "EventButton"
@@ -424,8 +415,10 @@ func _rebuild_dialog() -> void:
 	var kind := String(p.get("siege_type", "village")).to_lower()
 	var state_name := String(st.get("state", "UNAVAILABLE"))
 	var tint: Color = KIND_TINT.get(kind, Color(0.7, 0.65, 0.85))
-	var cost: int = SiegeSystem.siege_cost(_player_units(), int(p["siege_type_id"]), _data)
-	var yld: Dictionary = SiegeSystem.monthly_yield(pid, _data, _locations)
+	var effects := DayLoopSystem.facility_effects(SaveSystem.data)
+	var cost := _quote(pid, _player_units(), effects)
+	var yld := SiegeSystem.monthly_yield(pid, _data, _locations, effects)
+	var loot := SiegeSystem.victory_loot(pid, _data, effects.siege_loot_multiplier)
 
 	# ── 左：领地缩略图（暗城墙底纹 + 类型×状态插图 + 右下徽记 + 状态字）
 	var thumb := UI.panel(_dlg_body, Rect2(20, 46, 250, 282),
@@ -526,7 +519,7 @@ func _rebuild_dialog() -> void:
 	days_l.name = "DlgDays"
 
 	UI.divider(_dlg_body, Vector2(286, 254), 486, Color(0.32, 0.29, 0.36), 1.0)
-	var title := UI.label(_dlg_body, _display_name(p, pid),
+	var title := UI.label(_dlg_body, _loc_title(pid),
 		Vector2(286, 262), 486.0, 22, COLOR_PURPLE, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	title.size = Vector2(486, 32)
 	title.z_index = 2
@@ -563,37 +556,26 @@ func _rebuild_dialog() -> void:
 	per.z_index = 2
 	per.name = "DlgYieldPerMonth"
 
-	# 月产出为推断时显式标注（不把回退值当还原值）
-	if bool(yld.get("inferred", false)):
-		var note := UI.label(_dlg_body,
-			"月产出为估算值，实际收入可能不同。",
-			Vector2(286, 340), 486.0, 12, Color(0.56, 0.50, 0.64), HORIZONTAL_ALIGNMENT_LEFT, 2)
-		note.size = Vector2(486, 20)
-		note.z_index = 2
-		note.name = "DlgYieldNote"
-
-	# 底部主按钮：遭遇（开始围攻）/ 围攻到期后的出战
-	_dlg_action.text = _action_text(pid)
-	_dlg_action.disabled = not _action_enabled(pid)
-
-
-## 弹窗大标题：原版显示纯英文大写（实拍 HILLTOWN，而非列表里的「Hilltown 乡」）。
-## DLC 开启时取 §5.1 的西文名大写（HEILBRONN / NÜRNBERG …）；关闭时逐字保持原版形态：
-## 取 name 里的 ASCII 主名（中文后缀去掉）；没有 ASCII 时退回 name_clean。
-func _display_name(p: Dictionary, pid: String) -> String:
-	var dlc_en := String(_loc_override(pid).get("name_en", ""))
-	if not dlc_en.is_empty():
-		return dlc_en.to_upper()
-	var nm := String(p.get("name", ""))
-	var en := ""
-	for i in nm.length():
-		var code := nm.unicode_at(i)
-		if code < 128:
-			en += nm[i]
-	en = en.strip_edges()
-	if en.is_empty():
-		en = String(p.get("name_clean", pid))
-	return en.to_upper()
+	var yield_note := "下月起到账，训练点随月初补满发放。"
+	if yld.inferred:
+		yield_note += "（按原版基础档估算）"
+	UI.label(_dlg_body, yield_note, Vector2(286, 340), 486.0, 14, COLOR_MUTED,
+		HORIZONTAL_ALIGNMENT_LEFT, 2).name = "DlgYieldNote"
+	if state_name != SiegeSystem.STATE_SIEGED:
+		var loot_note := "攻占战利品 +%d 金 / +%d 晶" % [loot.get("gold", 0), loot.get("kurestal", 0)]
+		loot_note += SiegeSystem.tension_hint(_locations.get(pid, {}), SaveSystem.data, ContentDB.get_dlc())
+		UI.label(_dlg_body, loot_note, Vector2(286, 369), 486.0, 15, COLOR_GOLD,
+			HORIZONTAL_ALIGNMENT_LEFT, 2).name = "DlgLoot"
+		var fee_note := "按出战队伍计费，已计入设施加成。"
+		if state_name == SiegeSystem.STATE_SIEGE:
+			fee_note = "费用已支付，出战无需再次缴费。"
+		elif effects.siege_cost_multiplier < 1.0:
+			fee_note = "按出战队伍计费，已享设施折扣，实付原价的 %d%%。" % roundi(effects.siege_cost_multiplier * 100)
+		UI.label(_dlg_body, fee_note, Vector2(286, 398), 486.0, 14, COLOR_MUTED,
+			HORIZONTAL_ALIGNMENT_LEFT, 2).name = "DlgFeeNote"
+	_dlg_action.set_meta("quoted_cost", cost)
+	_dlg_action.text = _action_text(pid, cost)
+	_dlg_action.disabled = not _action_enabled(pid, cost)
 
 
 ## DLC 领地显示名覆写（§5.1）；DLC 关闭 / 未覆写 → {}。
@@ -610,7 +592,7 @@ func _loc_title(pid: String) -> String:
 		return zh
 	var pts = _data.get("siege_points", {})
 	if pts is Dictionary and (pts as Dictionary).has(pid):
-		return String(((pts as Dictionary)[pid] as Dictionary).get("name", pid))
+		return String(_locations.get(pid, {}).get("name_zh", pts[pid].get("name", pid)))
 	return pid
 
 
@@ -630,11 +612,9 @@ func _info_colon(y: float) -> void:
 
 
 ## 底部按钮文案：遭遇 -cost（可围城）/ 未开放 / 金币不足 / 围攻中 N 天 / 出战 / 已攻占
-func _action_text(pid: String) -> String:
+func _action_text(pid: String, cost: int) -> String:
 	var st: Dictionary = _points[pid]
-	var p: Dictionary = _data["siege_points"][pid]
 	var state_name := String(st.get("state", "UNAVAILABLE"))
-	var cost: int = SiegeSystem.siege_cost(_player_units(), int(p["siege_type_id"]), _data)
 	if bool(st.get("captured", false)) or state_name == "SIEGED":
 		return "已攻占"
 	if state_name == "SIEGE":
@@ -650,9 +630,8 @@ func _action_text(pid: String) -> String:
 	return "遭遇   -%d" % cost
 
 
-func _action_enabled(pid: String) -> bool:
+func _action_enabled(pid: String, cost: int) -> bool:
 	var st: Dictionary = _points[pid]
-	var p: Dictionary = _data["siege_points"][pid]
 	var state_name := String(st.get("state", "UNAVAILABLE"))
 	if bool(st.get("captured", false)) or state_name == "SIEGED":
 		return false
@@ -660,7 +639,6 @@ func _action_enabled(pid: String) -> bool:
 		return _current_day() >= int(st.get("siege_end_day", 0))
 	if state_name != "AVAILABLE":
 		return false
-	var cost: int = SiegeSystem.siege_cost(_player_units(), int(p["siege_type_id"]), _data)
 	return int(SaveSystem.data.get("gold", 0)) >= cost
 
 
@@ -671,16 +649,29 @@ func _on_dialog_action() -> void:
 	if String((_points[pid] as Dictionary).get("state", "")) == "SIEGE":
 		_on_battle(pid)
 	else:
-		_on_siege(pid)
-	_refresh()
+		_on_siege(pid, false, int(_dlg_action.get_meta("quoted_cost")))
 
 
 # ════════════════════════════════════════════════════════════════
 # 刷新：概览 / 卡片 / 弹窗
 # ════════════════════════════════════════════════════════════════
+func _defend() -> void:
+	var target := SiegeSystem.defense_target(SaveSystem.data, _data)
+	if target.is_empty():
+		return
+	var title := "守卫%s" % _loc_title(target)
+	UI.confirm(self, title, "每月可防守一次。胜利累计守城成就，失败仍保留领地和收益。", "出战", func() -> void:
+		if target == SiegeSystem.defense_target(SaveSystem.data, _data):
+			GameState.goto_battle_with(GameState.build_battle_context("defense", {"pid": target, "label": title})))
+
+
 func _refresh() -> void:
+	var target := SiegeSystem.defense_target(SaveSystem.data, _data)
+	$Defend.disabled = target.is_empty()
+	$Defend.text = "守卫%s" % _loc_title(target) if not target.is_empty() else (
+		"本月已防守" if _captured_count() > 0 else "解放领地后可防守")
 	if _chips.has("stats"):
-		(_chips["stats"] as Label).text = "我方战力  %d" % _player_stats()
+		(_chips["stats"] as Label).text = "出战队伍基础开销  %d 金" % _player_stats()
 	if _chips.has("day"):
 		(_chips["day"] as Label).text = "第 %d 天" % _current_day()
 	if _chips.has("cap"):
@@ -692,6 +683,8 @@ func _refresh() -> void:
 
 
 func _refresh_cards() -> void:
+	var units := _player_units()
+	var effects := DayLoopSystem.facility_effects(SaveSystem.data)
 	for pid: String in _cards.keys():
 		var p: Dictionary = _data["siege_points"][pid]
 		var st: Dictionary = _points[pid]
@@ -710,7 +703,7 @@ func _refresh_cards() -> void:
 			_fmt((p.get("enemy", {}) as Dictionary).get("unit_count")),
 			_fmt((p.get("enemy", {}) as Dictionary).get("total_stats")),
 		]
-		var cost: int = SiegeSystem.siege_cost(_player_units(), int(p["siege_type_id"]), _data)
+		var cost := _quote(pid, units, effects)
 		(row["cost"] as Label).text = "%d 金" % cost
 		var state_l: Label = row["state"]
 		state_l.text = _state_zh(state_name)
@@ -813,7 +806,12 @@ func _on_day() -> void:
 		return
 	_save()
 	_refresh()
-	if day.month_passed and _open_new_month():
+	if day.month_passed:
+		_open_new_month()
+		for event in day.events:
+			if event.type == "monthly_income":
+				_status.text = "领地与成就月收入 +%d 金 / +%d 晶，训练点补至 %d。　%s" % [
+					event.gold, event.kurestal, day.tp.after, _status.text]
 		return
 	var ready: Array = (day.get("siege", {}) as Dictionary).get("ready", [])
 	var extra := ""
@@ -823,10 +821,12 @@ func _on_day() -> void:
 		String(day.get("date", "")), _current_day(), extra]
 
 
-func _on_siege(pid: String, confirmed := false) -> void:
+func _on_siege(pid: String, confirmed := false, quoted_cost: int = -1) -> void:
 	var day := _current_day()
 	var gold := int(SaveSystem.data.get("gold", 0))
-	var r := SiegeSystem.start_siege(pid, _points[pid], _data, day, _player_units(), gold, true)
+	var effects := DayLoopSystem.facility_effects(SaveSystem.data)
+	var r := SiegeSystem.start_siege(pid, _points[pid], _data, day, _player_units(), maxi(0, gold), true,
+		effects.siege_cost_multiplier)
 	if not bool(r["ok"]):
 		match String(r.get("reason", "")):
 			"not_available":
@@ -834,11 +834,16 @@ func _on_siege(pid: String, confirmed := false) -> void:
 			"no_gold":
 				_status.text = UI.insufficient(int(r.get("required_gold", 0)), gold)
 			_:
-				_status.text = "无法围城：" + String(r.get("reason", ""))
+				_status.text = "该领地已解放或正在围攻。"
+		_refresh()
 		return
 	var cost: int = int(r["cost"])
+	if quoted_cost >= 0 and quoted_cost != cost:
+		_status.text = "围城开销已变更为 %d 金，请核对后重新确认。" % cost
+		_refresh()
+		return
 	if cost >= 1000 and not confirmed:
-		UI.confirm(self, "开始围攻", "围攻%s需要 %d 金币，支付后剩余 %d 金币。" % [_loc_title(pid), cost, gold - cost], "确认围攻", _on_siege.bind(pid, true))
+		UI.confirm(self, "开始围攻", "围攻%s需要 %d 金币，支付后剩余 %d 金币。" % [_loc_title(pid), cost, gold - cost], "确认围攻", _on_siege.bind(pid, true, cost))
 		return
 	_points[pid] = r["state"]
 	SaveSystem.data["gold"] = gold - cost
@@ -859,51 +864,26 @@ func _on_battle(pid: String) -> void:
 			pid, int(st.get("siege_end_day", 0)), _current_day()]
 		return
 	var ctx := GameState.build_battle_context("siege", {
-		"pid": pid, "return_scene": "res://scenes/siege.tscn"})
+		"pid": pid, "label": "围攻%s" % _loc_title(pid), "return_scene": "res://scenes/siege.tscn"})
 	if (ctx.get("enemies", []) as Array).is_empty():
 		_status.text = "无法进入战斗：敌军编成缺失（%s）" % pid
 		return
 	GameState.goto_battle_with(ctx)
 
 
-## 调试用快速结算（F1 胜 / F2 负）：直接走系统 resolve，供截图与手测。
 func _quick_resolve(won: bool) -> void:
-	for pid: String in _points.keys():
-		var st: Dictionary = _points[pid]
-		if String(st.get("state", "")) != "SIEGE":
+	for pid: String in _points:
+		var point: Dictionary = _points[pid]
+		if point.state != SiegeSystem.STATE_SIEGE or _current_day() < int(point.siege_end_day):
 			continue
-		var r := SiegeSystem.resolve_siege(pid, st, _data, won, _current_day())
-		if not bool(r.get("ok", false)):
-			_status.text = "还不能结算：" + String(r.get("reason", ""))
-			return
-		_points[pid] = r["state"]
-		var ach_note := ""
-		if bool(r["captured"]):
-			# A4：围城攻占写共用领地事实源（世界地图/终局都读这里）
-			EGS.mark_location_liberated(SaveSystem.data, pid, "siege")
-			ach_note = _fire_siege_achievements()
-		_save()
+		GameState.battle_context = GameState.build_battle_context("siege", {"pid": pid})
+		var result := GameState.apply_battle_result(won)
+		GameState.last_battle_result = {}
+		_points = _load_points()
 		_refresh()
-		_status.text = "调试结算 %s：%s%s" % [pid, "攻占成功" if bool(r["captured"]) else "失败", ach_note]
+		_status.text = result.note
 		return
-	_status.text = "调试结算：没有正在围攻的领地"
-
-
-## 成就事件钩子：攻占领地 → city_captured（ctx.total = 已占领总数；all = 全部 14 处）。
-## 成就 C1/C2/C3 的阈值 3/7/全部 逐字来自描述；原版调用点未导出。
-func _fire_siege_achievements() -> String:
-	var ach_data := _load_json("res://data/achievements.json")
-	if ach_data.is_empty():
-		return ""
-	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)
-	var total := _captured_count()
-	var all := total >= (_data.get("siege_points", {}) as Dictionary).size()
-	var r := AchievementSystem.on_event(ast, ach_data, "city_captured", {"total": total, "all": all})
-	AchievementSystem.save_state(r["state"], SaveSystem.data)
-	var unlocked: Array = r.get("unlocked", [])
-	if unlocked.is_empty():
-		return ""
-	return "　成就解锁：%s" % ", ".join(unlocked)
+	_status.text = "没有已到期的围攻。"
 
 
 func _show_fatal(msg: String) -> void:

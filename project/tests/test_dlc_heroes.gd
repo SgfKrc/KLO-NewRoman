@@ -791,6 +791,7 @@ func _test_scene_classdb(save_sys, cdb) -> void:
 		"明细应显示四维 38/22/12/36，实际「%s」" % String(inst2._labels["d_meta"].text))
 	_check(String(inst2._labels["d_meta"].text).contains("已觉醒"), "明细应显示已觉醒")
 	_check(String(inst2._labels["d_desc"].text).contains("精钢义肢"), "明细应显示专属被动名")
+	_check(String(inst2._labels["d_desc"].text).contains("暂未生效"), "被动图鉴应区分预览与实战效果")
 	_check(String(inst2._labels["d_adv"].text).contains("50 圣晶"), "明细应显示觉醒圣晶 50")
 	# 11 项加成全部有值（sig_gotz 的 physicalAtk=25 / maxHp=35 …）
 	var shown := 0
@@ -831,6 +832,7 @@ func _test_scene_classadv(save_sys, cdb) -> void:
 	save_sys.data = _fresh_save(DLC_ID)
 	save_sys.data["player_unit"] = {"unit_id": "royal_knight", "tier": 2, "level": 6,
 		"hero_id": "gotz", "str": 38, "agi": 22, "int": 12, "sta": 36}
+	save_sys.data["recruitment_unique"] = {"leagues": {"village": ["gotz"]}}
 	save_sys.data["classadv"] = {"knight": [1, 1, 1, 0, 0]}
 	cdb.load_dlc()
 	_check(bool(cdb.is_dlc_enabled()), "DLC 应判定为开启")

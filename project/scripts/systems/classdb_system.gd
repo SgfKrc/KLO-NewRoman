@@ -115,7 +115,6 @@ static func adv_of(class_id: String) -> Array:
 	return c.get("advClasses", [])
 
 
-## units.json 里 U 系/传说职业的中文名是 "TODO" 占位 → 回退到 class_stats 的权威英文名，不编中文
 static func display_name(class_id: String, zh: bool = true) -> String:
 	var c := class_info(class_id)
 	if c.is_empty():

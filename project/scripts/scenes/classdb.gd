@@ -14,6 +14,7 @@ extends Control
 ## DLC 关闭 / ContentDB 未启用 → 不建十杰页，47 职业网格与原版逐字一致。
 
 const ClassDBSystem := preload("res://scripts/systems/classdb_system.gd")
+const Party := preload("res://scripts/systems/party_system.gd")
 const ClassAdvSystem := preload("res://scripts/systems/classadv_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
@@ -111,6 +112,8 @@ func _dlc_overlay() -> Dictionary:
 # ────────────────────────────── 状态 ──────────────────────────────
 
 func _load_state() -> void:
+	for unit in Party.members(SaveSystem.data).values():
+		Party.discover(SaveSystem.data, String(unit.get("base_class", unit.unit_id)))
 	var saved = SaveSystem.data.get("classdb", {})
 	if saved is Dictionary and not saved.is_empty():
 		_unlocked = ClassDBSystem.parse_save_string(String(saved.get("classdb_save", ""))) if saved.has("classdb_save") else saved.duplicate(true)
@@ -140,7 +143,7 @@ func _build_background() -> void:
 
 
 func _build_top() -> void:
-	var title := UI.label(self, "职业图鉴 · CLASS DATABASE", Vector2(28, 18), 760.0, 30,
+	var title := UI.label(self, "职业图鉴", Vector2(28, 18), 760.0, 30,
 		UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	title.name = "Title"
 	UI.label(self, "已收录的兵种与面板加成", Vector2(30, 54), 420.0, 12,
@@ -203,7 +206,7 @@ func _build_filters() -> void:
 		var hb := UI.button(self, "帝国十杰 %d" % _hero_panel.size(),
 			Rect2(x + 130, 96, 120, 34), "plain", 14)
 		hb.name = "Filter_Heroes"
-		hb.tooltip_text = "帝国十杰：独有职业 / 专属被动 / 觉醒进化（DLC-1）"
+		hb.tooltip_text = "帝国十杰：独有职业、被动预览与觉醒条件"
 		hb.pressed.connect(_on_hero_page)
 		_hero_button = hb
 		_filter_buttons["heroes"] = hb
@@ -474,9 +477,8 @@ func _refresh_detail() -> void:
 		_labels["row_%d" % i].text = str(r["name_zh"])
 		_labels["val_%d" % i].text = "—" if v == null else "%+d%%" % int(v)
 		i += 1
-	if d["description"] != null:
-		_labels["d_desc"].text = str(d["description"])
-	elif d["description_zh"] != null:
+	_labels.d_desc.tooltip_text = ""
+	if d["description_zh"] != null:
 		_labels["d_desc"].text = str(d["description_zh"])
 	else:
 		var base_id := _selected.trim_prefix("u")
@@ -560,7 +562,7 @@ func _refresh_hero_detail(hero_id: String) -> void:
 		_labels["val_%d" % i].text = "—" if v == null else "%+d%%" % int(v)
 	var passive: Dictionary = row.get("passive", {})
 	_labels["d_desc"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_labels["d_desc"].text = "专属被动「%s」%s" % [
+	_labels["d_desc"].text = "被动预览（暂未生效）\n「%s」%s" % [
 		String(passive.get("name_zh", "—")), String(passive.get("description_zh", ""))]
 	_labels["d_adv"].text = "%s 轨觉醒：%s" % [
 		String(row.get("track", "")), String(row.get("gate_text_zh", ""))]

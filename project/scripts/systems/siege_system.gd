@@ -1,6 +1,6 @@
 class_name SiegeSystem
 extends RefCounted
-## 围城系统 —— 纯逻辑层，不依赖场景与数据源，可单测。
+## 围城系统
 ##
 ## 数据来源：
 ##   - data/siege.json（14 领地：enemy[数量/阵型/总战力]、difficulty、required_days、base_price）
@@ -13,9 +13,9 @@ extends RefCounted
 ## 状态机（对齐 TklEvent.EventState）：
 ##   UNAVAILABLE → AVAILABLE →（start_siege）→ SIEGE →（resolve）→ SIEGED（攻下）/ AVAILABLE（失败）
 ##   IDLE = 本月无事件的空闲态
-##
-## 缺口：围城奖励 reward(gold/kurestal/training_point) 与 siegeInterval 材料未导出 → 一律不编造，
-##      reward 返回 {} 并置 reward_missing=true。
+
+const Achievements := preload("res://scripts/systems/achievement_system.gd")
+const Dlc := preload("res://scripts/systems/dlc_system.gd")
 
 const STATE_UNAVAILABLE := "UNAVAILABLE"
 const STATE_AVAILABLE := "AVAILABLE"
@@ -26,9 +26,94 @@ const STATE_SIEGED := "SIEGED"
 const PER_UNIT_BASE := 10      # tier * 10
 const PER_LEVEL_SQUARE := 100  # level^2 * 100
 
-## 月产出回退值：原版实拍 HILLTOWN 行（+400 金 / +2 晶 / +1 训练点）。
-## locations.json 的 yield 仍是 "TODO" 时用它，并由调用方标注「推断」。
-const YIELD_FALLBACK := {"gold": 400, "kurestal": 2, "training_point": 1}
+const BASE_YIELDS := {
+	"VILLAGE": {"gold": 400, "kurestal": 2, "training_point": 1},
+	"TOWN": {"gold": 500, "kurestal": 3, "training_point": 1},
+	"CITY": {"gold": 800, "kurestal": 6, "training_point": 2},
+	"CAPITAL": {"gold": 1000, "kurestal": 10, "training_point": 3},
+}
+static var _locations: Dictionary = {}
+static var _achievement_tables: Dictionary = {}
+
+
+static func locations_data() -> Dictionary:
+	if _locations.is_empty():
+		_locations = _read_table("res://data/locations.json")
+	return _locations
+
+
+static func _read_table(path: String) -> Dictionary:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return parsed if parsed is Dictionary else {}
+
+
+static func achievement_table(save: Dictionary) -> Dictionary:
+	if not _achievement_tables.has("base"):
+		_achievement_tables["base"] = _read_table("res://data/achievements.json")
+	if save.get("dlc_enabled", "") != Dlc.DLC_ID:
+		return _achievement_tables.base
+	if not _achievement_tables.has("dlc"):
+		_achievement_tables["dlc"] = Achievements.apply_dlc_achievements(_achievement_tables.base,
+			_read_table("res://data/dlc_magna_germania.json"))
+	return _achievement_tables.dlc
+
+
+static func achievement_state(save: Dictionary, data: Dictionary) -> Dictionary:
+	var state := Achievements.load_state(data, save)
+	var legacy = save.get("achievements")
+	if legacy is Dictionary and not save.has(Achievements.SAVE_KEY):
+		for code in legacy:
+			if state.has(code) and legacy[code] is bool and legacy[code]:
+				state[code].is_achieved = true
+				state[code].count = state[code].goal
+	return state
+
+
+static func capture_achievements(save: Dictionary, territory: Dictionary) -> String:
+	var data := achievement_table(save)
+	var state := achievement_state(save, data)
+	var result := Achievements.on_event(state, data, "city_captured", {
+		"total": territory.liberated, "all": territory.liberated == territory.total})
+	if result.advanced.is_empty():
+		return ""
+	Achievements.save_state(result.state, save)
+	var names := PackedStringArray()
+	for code in result.unlocked:
+		names.append(Achievements.display_name(data.achievements[code]))
+	return "　成就解锁：%s" % "、".join(names) if not names.is_empty() else ""
+
+
+static func defense_target(save: Dictionary, data: Dictionary) -> String:
+	var month := floori((int(save.get("day", 1)) - 1) / 28.0)
+	if int(save.get("defense_month", -1)) >= month:
+		return ""
+	var owned := []
+	for id in data.get("siege_points", {}):
+		if save.get("locations", {}).get(id, {}).get("liberated", false) or save.get("siege_points", {}).get(id, {}).get("captured", false):
+			owned.append(id)
+	return "" if owned.is_empty() else String(owned[month % owned.size()])
+
+
+static func resolve_defense(save: Dictionary, data: Dictionary, id: String, won: bool) -> Dictionary:
+	if id.is_empty() or id != defense_target(save, data):
+		return {"note": "本次防守已结束。"}
+	save.defense_month = floori((int(save.get("day", 1)) - 1) / 28.0)
+	if not won:
+		return {"note": "本次防守失败，领地仍然保留，下月可以再战。"}
+	var definitions := achievement_table(save)
+	var result := Achievements.on_event(achievement_state(save, definitions), definitions, "city_defended")
+	Achievements.save_state(result.state, save)
+	var names := PackedStringArray()
+	for code in result.unlocked:
+		names.append(Achievements.display_name(definitions.achievements[code]))
+	return {"note": "防守成功！" + ("下月可再次应战。" if names.is_empty() else "解锁成就「%s」" % "、".join(names))}
+
+
+static func tension_hint(location: Dictionary, save: Dictionary, dlc: Dictionary) -> String:
+	if dlc.is_empty():
+		return ""
+	var preview := Dlc.record_territory_captured(save.duplicate(), String(location.get("bloc", "")), dlc)
+	return "　解放后张力 %+d" % int(preview.applied) if preview.ok else "　张力不变"
 
 
 ## 单个围城点的运行时状态
@@ -44,7 +129,7 @@ static func new_point_state() -> Dictionary:
 
 ## 攻城费用：Σ(tier*10 + level^2*100) + price_table[siege_type]
 ## units: [{tier:int, level:int}, ...]；siege_type_id: 0..3
-static func siege_cost(units: Array, siege_type_id: int, data: Dictionary) -> int:
+static func siege_cost(units: Array, siege_type_id: int, data: Dictionary, multiplier: float = 1.0) -> int:
 	var formula: Dictionary = data.get("cost_formula", {})
 	var price_table: Array = formula.get("price_table", [])
 	var base: int = 0
@@ -55,7 +140,7 @@ static func siege_cost(units: Array, siege_type_id: int, data: Dictionary) -> in
 		var tier: int = maxi(0, int(u.get("tier", 0)))
 		var level: int = maxi(0, int(u.get("level", 0)))
 		total += tier * PER_UNIT_BASE + level * level * PER_LEVEL_SQUARE
-	return total
+	return roundi(total * multiplier)
 
 
 static func point_of(point_id: String, data: Dictionary) -> Dictionary:
@@ -74,7 +159,8 @@ static func point_of(point_id: String, data: Dictionary) -> Dictionary:
 ##  - 领地何时变 AVAILABLE 由 `TklEventsManager.OnMonthPassed` 的月度事件决定（开放数量/概率未导出 → null）。
 ##
 ## gold < 0 表示调用方不检查费用（只做状态判定）。
-static func can_siege(point_id: String, state: Dictionary, data: Dictionary, gold: int = -1) -> Dictionary:
+static func can_siege(point_id: String, state: Dictionary, data: Dictionary, gold: int = -1,
+		units: Array = [], cost_multiplier: float = 1.0) -> Dictionary:
 	var p: Dictionary = point_of(point_id, data)
 	if p.is_empty():
 		return {"ok": false, "reason": "unknown_point", "gate_source": "TklEvent.EventState"}
@@ -92,7 +178,7 @@ static func can_siege(point_id: String, state: Dictionary, data: Dictionary, gol
 			"gate_note": "等待 TklEventsManager 月度事件开放（UNAVAILABLE=未开放 / IDLE=本月无事件）",
 			"open_count_missing": true,
 		}
-	var cost := siege_cost([], int(p.get("siege_type_id", 0)), data)
+	var cost := siege_cost(units, int(p.get("siege_type_id", 0)), data, cost_multiplier)
 	if gold >= 0 and gold < cost:
 		return {"ok": false, "reason": "no_gold", "cost": cost,
 			"required_gold": cost, "gate_source": "SiegeDataPrototype.siegeCost"}
@@ -146,7 +232,7 @@ static func open_monthly_events(points: Dictionary, data: Dictionary, count: int
 ##                    供脚本化/测试直接验证结算契约（开放时机由调用方负责）
 ## gold < 0 表示不检查金币。
 static func start_siege(point_id: String, state: Dictionary, data: Dictionary, day: int,
-		units: Array, gold: int = -1, strict: bool = false) -> Dictionary:
+		units: Array, gold: int = -1, strict: bool = false, cost_multiplier: float = 1.0) -> Dictionary:
 	var p: Dictionary = point_of(point_id, data)
 	if p.is_empty():
 		return {"ok": false, "state": state.duplicate(true), "reason": "unknown_point"}
@@ -155,15 +241,16 @@ static func start_siege(point_id: String, state: Dictionary, data: Dictionary, d
 		return {"ok": false, "state": state.duplicate(true), "reason": "already_captured"}
 	if st == STATE_SIEGE:
 		return {"ok": false, "state": state.duplicate(true), "reason": "siege_in_progress"}
+	var cost: int
 	if strict:
-		var check := can_siege(point_id, state, data, gold)
+		var check := can_siege(point_id, state, data, gold, units, cost_multiplier)
 		if not bool(check.get("ok", false)):
 			return {"ok": false, "state": state.duplicate(true), "reason": check.get("reason", ""),
 				"required_gold": check.get("required_gold", null)}
+		cost = int(check["cost"])
+	else:
+		cost = siege_cost(units, int(p.get("siege_type_id", 0)), data, cost_multiplier)
 	var s: Dictionary = state.duplicate(true)
-	var cost: int = siege_cost(units, int(p.get("siege_type_id", 0)), data)
-	if strict and gold >= 0 and gold < cost:
-		return {"ok": false, "state": state.duplicate(true), "reason": "no_gold", "required_gold": cost}
 	s["state"] = STATE_SIEGE
 	s["siege_started_day"] = day
 	s["siege_end_day"] = day + int(p.get("required_days", 0))
@@ -172,17 +259,32 @@ static func start_siege(point_id: String, state: Dictionary, data: Dictionary, d
 		"required_days": int(p.get("required_days", 0))}
 
 
+static func victory_loot(point_id: String, data: Dictionary, multiplier: float = 1.0) -> Dictionary:
+	var point := point_of(point_id, data)
+	var reward = point.get("reward")
+	if not reward is Dictionary:
+		var tables: Dictionary = locations_data().get("siege_aux_arrays", {})
+		var gold: Array = tables.get("§_-6J§", {}).get("values", [])
+		var crystals: Array = tables.get("§_-ZA§", {}).get("values", [])
+		var tier := int(point.get("siege_type_id", -1))
+		if tier < 0 or tier >= mini(gold.size(), crystals.size()):
+			return {}
+		reward = {"gold": gold[tier], "kurestal": crystals[tier]}
+	return {"gold": roundi(int(reward.get("gold", 0)) * multiplier),
+		"kurestal": roundi(int(reward.get("kurestal", 0)) * multiplier)}
+
+
 ## 结算围城：won 决定攻下/失败。
 ## 返回 {ok, state, captured, reward, next_state, reason}
-static func resolve_siege(point_id: String, state: Dictionary, data: Dictionary, won: bool, day: int) -> Dictionary:
-	if String(state.get("state", "")) != STATE_SIEGE:
+static func resolve_siege(point_id: String, state: Dictionary, data: Dictionary, won: bool, day: int,
+		loot_multiplier: float = 1.0) -> Dictionary:
+	if point_of(point_id, data).is_empty() or state.get("captured", false) or String(state.get("state", "")) != STATE_SIEGE:
 		return {"ok": false, "state": state.duplicate(true), "reason": "not_sieging", "reward": {}}
 	if day < int(state.get("siege_end_day", day)):
 		return {"ok": false, "state": state.duplicate(true), "reason": "siege_not_finished", "reward": {}}
 	var s: Dictionary = state.duplicate(true)
 	var p: Dictionary = point_of(point_id, data)
-	# TODO(数据缺口)：SiegeDataPrototype.reward(gold/kurestal/trainingPoint) 运行时生成，材料未导出。
-	var reward := {}
+	var reward := victory_loot(point_id, data, loot_multiplier) if won else {}
 	if won:
 		s["state"] = STATE_SIEGED
 		s["captured"] = true
@@ -197,7 +299,7 @@ static func resolve_siege(point_id: String, state: Dictionary, data: Dictionary,
 		"state": s,
 		"captured": won,
 		"reward": reward,
-		"reward_missing": true,
+		"reward_missing": won and reward.is_empty(),
 		"next_state": String(s["state"]),
 		"difficulty": p.get("difficulty"),
 		"required_days": p.get("required_days"),
@@ -240,44 +342,41 @@ static func parse_points(text: String) -> Dictionary:
 	return out
 
 
-## 月度产出：TklEventsManager.GetTotalMonthlyGold/Kurestal/TP。
-## 原版按领地产出表累加，材料未导出数值 → 返回 captured 数量与空产出（明示缺口）。
-static func monthly_report(points: Dictionary) -> Dictionary:
-	var captured := 0
-	for st: Dictionary in points.values():
-		if bool(st.get("captured", false)):
-			captured += 1
+static func monthly_report(points: Variant, owned: Variant = {}, effects: Dictionary = {}) -> Dictionary:
+	var report := {"captured_count": 0, "gold": 0, "kurestal": 0, "training_point": 0}
+	var locations := locations_data()
+	for pid: String in locations:
+		var location = locations[pid]
+		if not location is Dictionary or not BASE_YIELDS.has(location.get("type", "")):
+			continue
+		var entry = owned.get(pid) if owned is Dictionary else null
+		var point = points.get(pid) if points is Dictionary else null
+		if not ((entry is Dictionary and entry.get("liberated", false))
+				or (point is Dictionary and point.get("captured", false))):
+			continue
+		var income := monthly_yield(pid, {}, locations, effects)
+		report.captured_count += 1
+		for resource in ["gold", "kurestal", "training_point"]:
+			report[resource] += income[resource]
+	return report
+
+
+static func monthly_yield(point_id: String, siege_data: Dictionary, locations: Dictionary,
+		effects: Dictionary = {}) -> Dictionary:
+	var location = locations.get(point_id)
+	var kind := String(point_of(point_id, siege_data).get("siege_type", "village")).to_upper()
+	var values = null
+	if location is Dictionary:
+		kind = String(location.get("type", kind))
+		values = location.get("yield")
+	var fallback := not values is Dictionary
+	if fallback:
+		values = BASE_YIELDS.get(kind, BASE_YIELDS.VILLAGE)
+	var gold_factor := 1.0 + float(effects.get("territory_income_bonus_pct", 0)) / 100.0
 	return {
-		"captured_count": captured,
-		"gold": null,
-		"kurestal": null,
-		"training_point": null,
-		"_note": "TODO：领地产出表材料未导出（locations.json yield=TODO）",
+		"gold": roundi(int(values.get("gold", 0)) * gold_factor),
+		"kurestal": roundi(int(values.get("kurestal", 0)) * float(effects.get("territory_crystal_multiplier", 1.0))),
+		"training_point": int(values.get("training_point", 0)),
+		"inferred": fallback or bool(values.get("_inferred", false)),
+		"source": "原版 §_-Df§.as、§_-Qh§.as 领地基础档" if fallback else String(values.get("_source", "locations.json yield")),
 	}
-
-
-## 单领地月产出（原版 TklEventsManager.GetTotalMonthly* 的单条；界面「+400 金 / +2 / +1 / 每月」）。
-##
-## 数据源：data/locations.json 的 `yield` 字段（每领地一条）。
-##   - yield 是字典 → 视为已导出：inferred=false，source 取条目里的 `_source`
-##   - yield 是 "TODO"/null/缺失 → 按**原版实拍** tmp/shots/orig/ingame_siege.png 的 HILLTOWN 行
-##     回退 +400 金 / +2 晶 / +1 训练点，并标记 inferred=true（回退值，不是还原值；界面据此标注）
-##
-## 返回 {gold, kurestal, training_point, inferred, source}
-static func monthly_yield(point_id: String, siege_data: Dictionary, locations: Dictionary) -> Dictionary:
-	var loc: Variant = locations.get(point_id, null)
-	if loc is Dictionary:
-		var y: Variant = (loc as Dictionary).get("yield", null)
-		if y is Dictionary:
-			return {
-				"gold": int((y as Dictionary).get("gold", 0)),
-				"kurestal": int((y as Dictionary).get("kurestal", 0)),
-				"training_point": int((y as Dictionary).get("training_point", 0)),
-				"inferred": bool((y as Dictionary).get("_inferred", false)),
-				"source": String((y as Dictionary).get("_source", "locations.json yield")),
-			}
-	var out := YIELD_FALLBACK.duplicate(true)
-	out["inferred"] = true
-	out["source"] = "原版实拍 tmp/shots/orig/ingame_siege.png HILLTOWN 行（回退推断值）"
-	out["point_id"] = point_id
-	return out

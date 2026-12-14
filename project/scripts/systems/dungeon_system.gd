@@ -52,6 +52,14 @@ static func info_of(data: Dictionary, id: String) -> Dictionary:
 	return (data.get("dungeons", {}) as Dictionary).get(id, {})
 
 
+static func text(info: Dictionary, field: String) -> String:
+	if not info.get("dlc_applied", false):
+		var translated = info.get(field + "_zh")
+		if translated != null and not String(translated).strip_edges().is_empty():
+			return String(translated)
+	return String(info.get(field, ""))
+
+
 static func room_number(data: Dictionary, id: String) -> int:
 	return int(info_of(data, id).get("room_number", 0))
 
@@ -69,9 +77,9 @@ static func is_unlocked(state: Dictionary, id: String) -> bool:
 
 
 ## 反汇编 IsDungeonAvailable：progress < roomNumber && progress >= 0
-static func is_available(state: Dictionary, id: String, data: Dictionary) -> bool:
+static func is_available(state: Dictionary, id: String, data: Dictionary, reputation: Dictionary = {}) -> bool:
 	var p: int = progress_of(state, id)
-	return p >= 0 and p < room_number(data, id)
+	return p >= 0 and p < room_number(data, id) and reputation_ok(data, id, reputation).ok
 
 
 ## 反汇编 IsDungeonCompleted：progress == roomNumber
@@ -90,14 +98,17 @@ static func completed_count(state: Dictionary, data: Dictionary) -> int:
 
 ## 解锁（DungeonInit.UnlockDungeon → CurrentState = Available(2)）
 ## 反汇编里 Dungeon7 打通后还会点亮 completeKingNotification（通关通知）。
-static func unlock(state: Dictionary, id: String, data: Dictionary) -> Dictionary:
+static func unlock(state: Dictionary, id: String, data: Dictionary, reputation: Dictionary = {}) -> Dictionary:
 	if not (data.get("dungeons", {}) as Dictionary).has(id):
 		return {"ok": false, "state": state, "reason": "unknown_dungeon"}
+	var gate := reputation_ok(data, id, reputation)
+	if not gate.ok:
+		return {"ok": false, "state": state, "reason": "reputation_locked", "blocked": gate.blocked}
+	if is_unlocked(state, id):
+		return {"ok": true, "state": state, "changed": false, "id": id}
 	var s: Dictionary = state.duplicate(true)
-	var prog: Dictionary = s["progress"]
-	var changed: bool = int(prog.get(id, LOCKED)) == LOCKED
-	prog[id] = 0
-	return {"ok": true, "state": s, "changed": changed, "id": id}
+	s.progress[id] = 0
+	return {"ok": true, "state": s, "changed": true, "id": id}
 
 
 ## 声望门槛：DungeonInfo.qRequirement 是 QuestReputations（4 条任务线各自一档），
@@ -159,10 +170,15 @@ static func resolve_room(state: Dictionary, id: String, won: bool, data: Diction
 
 ## 逐场文案：进第 room 个房间时显示 matchDescs[room-1]（DungeonExploringPanel 用）
 static func match_desc(data: Dictionary, id: String, progress: int) -> String:
-	var descs: Array = info_of(data, id).get("match_descs", [])
+	var info := info_of(data, id)
+	var descs: Array = info.get("match_descs", [])
 	if descs.is_empty():
 		return ""
 	var idx: int = clampi(progress - 1, 0, descs.size() - 1)
+	var localized = info.get("match_descs_zh")
+	if not info.get("dlc_applied", false) and localized is Array and idx < localized.size():
+		if localized[idx] != null and not String(localized[idx]).strip_edges().is_empty():
+			return String(localized[idx])
 	return String(descs[idx])
 
 

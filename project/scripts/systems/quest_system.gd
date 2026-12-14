@@ -14,14 +14,17 @@ extends RefCounted
 ## 任务状态机：available → accepted（计时 required_days）→ completed / failed
 ##
 ## 缺口（不编造）：
-##   - 声望阈值 reputationRequiredPoints：材料未导出 → reputation_tier() 要求显式传入 thresholds，
-##     缺省时返回 null tier 并标记 threshold_missing=true
 ##   - 自由任务（非故事）的生成规则、Title/Description 文本
 ##
 ## DLC-1《魔幻神罗》（§5.3）：apply_dlc_quests() 把 dlc_magna_germania.json 的 quests_override
 ## 叙事文案合并进内存副本（只覆写 title/description/faction_label），原版 quests.json 与其数值不动。
 ## dlc 为空（DLC 关闭）时原样返回入参，行为与本文件引入 DLC 之前完全一致。
 
+const Achievements := preload("res://scripts/systems/achievement_system.gd")
+const REMAKE_THRESHOLDS := [150, 450, 1000]
+const TIER_NAMES := ["中立", "友好", "尊敬", "崇敬"]
+const FACTIONS := {"royal": "皇家卫队", "golden": "金鳞商会", "blade": "荣耀之刃", "shadow": "暗影军团"}
+const GUILD_LEVELS := {"blade": 1, "shadow": 2}
 const STATE_AVAILABLE := "available"
 const STATE_ACCEPTED := "accepted"
 const STATE_COMPLETED := "completed"
@@ -61,6 +64,39 @@ static func quests_of_type(data: Dictionary, quest_type: String) -> Array:
 
 static func get_quest(data: Dictionary, quest_id: String) -> Dictionary:
 	return (data.get("quests", {}) as Dictionary).get(quest_id, {})
+
+
+static func enemy_plan(quest: Dictionary) -> Dictionary:
+	if quest.is_empty():
+		return {}
+	var difficulty := clampi(int(quest.get("difficulty", 1)), 1, 5)
+	var units = quest.get("enemy_units")
+	var formation = quest.get("enemy_formation")
+	var stats = quest.get("enemy_stats")
+	if units == null or int(units) <= 0:
+		units = 1 if difficulty == 1 else difficulty + 1
+	return {
+		"units": clampi(int(units), 1, 5),
+		"formation": clampi(int(formation), 0, 5) if formation != null else 0,
+		"stats": int(stats) if stats != null and int(stats) > 0 else 20 + difficulty * 6,
+	}
+
+
+static func localized_quest(quest: Dictionary, dlc: Dictionary = {}) -> Dictionary:
+	var view := quest.duplicate()
+	var override: Dictionary = dlc.get("quests_override", {}).get("quests", {}).get(quest.get("id", ""), {})
+	for field: String in ["title", "description"]:
+		var translated = override.get(field + "_zh")
+		if translated == null or String(translated).strip_edges().is_empty():
+			translated = quest.get(field + "_zh")
+		if translated != null and not String(translated).strip_edges().is_empty():
+			view[field] = translated
+	return view
+
+
+static func faction_name(faction: String, dlc: Dictionary = {}) -> String:
+	var entry: Dictionary = dlc.get("quests_override", {}).get("factions", {}).get(faction, {})
+	return String(entry.get("label", entry.get("label_zh", FACTIONS.get(faction, faction))))
 
 
 # ────────────────────────────── 文本（标题 / 描述） ──────────────────────────────
@@ -209,8 +245,7 @@ static func quest_state(state: Dictionary, quest_id: String) -> String:
 
 
 ## 声望档：thresholds 是「升到下一档所需的累计点数」数组（Neutral→Friendly→Respected→Honoured）。
-## 材料未导出该数组 → 调用方必须显式给出；缺失时返回 tier=null 并标记。
-static func reputation_tier(points: int, thresholds: Array) -> Dictionary:
+static func reputation_tier(points: int, thresholds: Array = REMAKE_THRESHOLDS) -> Dictionary:
 	if thresholds.is_empty():
 		return {"tier": null, "next_at": null, "threshold_missing": true}
 	var tier: int = REPUTATION_NEUTRAL
@@ -245,21 +280,43 @@ static func _tier_name(tier: int) -> String:
 			return "Null"
 
 
-## 可接受的任务：未完成、不在进行中；可选按声望档过滤（tier 为 null 时不过滤）
+static func effective_tier(rep: Dictionary) -> int:
+	var earned := int(reputation_tier(int(rep.get("points", 0))).tier)
+	return clampi(int(rep.get("tier", 0)), earned, REPUTATION_HONOURED)
+
+
+static func required_tier(quest: Dictionary) -> int:
+	if quest.get("reputation_tier") != null:
+		return clampi(int(quest.reputation_tier), REPUTATION_NEUTRAL, REPUTATION_HONOURED)
+	if int(quest.get("index_in_type", 0)) == 1:
+		return REPUTATION_NEUTRAL
+	return clampi(int(quest.get("difficulty", 1)) - 3, REPUTATION_NEUTRAL, REPUTATION_RESPECTED)
+
+
+static func acceptance_block(state: Dictionary, quest: Dictionary, effects: Dictionary = {}) -> String:
+	if quest.is_empty():
+		return "unknown_quest"
+	if quest_state(state, String(quest.id)) != STATE_AVAILABLE:
+		return "not_available"
+	var faction := String(quest.quest_type)
+	if GUILD_LEVELS.has(faction) and not effects.get("quest_factions", []).has(faction):
+		return "facility_locked"
+	if effective_tier(state.reputation.get(faction, {})) < required_tier(quest):
+		return "reputation_locked"
+	return ""
+
+
 static func available_quests(state: Dictionary, data: Dictionary, quest_type: String = "",
-		tier_filter = null) -> Array:
+		tier_filter = null, effects: Dictionary = {}) -> Array:
 	var out: Array = []
-	var completed: Dictionary = state.get("completed", {})
-	var active: Dictionary = state.get("active", {})
 	for qid: String in (data.get("quests", {}) as Dictionary).keys():
 		var q: Dictionary = data["quests"][qid]
 		if not quest_type.is_empty() and String(q.get("quest_type", "")) != quest_type:
 			continue
-		if bool(completed.get(qid, false)) or active.has(qid):
+		if not acceptance_block(state, q, effects).is_empty():
 			continue
-		if tier_filter != null and q.get("reputation_tier") != null:
-			if int(q["reputation_tier"]) > int(tier_filter):
-				continue
+		if tier_filter != null and required_tier(q) > int(tier_filter):
+			continue
 		out.append(q)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if String(a.get("quest_type", "")) != String(b.get("quest_type", "")):
@@ -269,13 +326,12 @@ static func available_quests(state: Dictionary, data: Dictionary, quest_type: St
 
 
 ## 接受任务：需要天数来自 quest.required_days
-static func accept_quest(state: Dictionary, quest_id: String, data: Dictionary, day: int) -> Dictionary:
+static func accept_quest(state: Dictionary, quest_id: String, data: Dictionary, day: int,
+		effects: Dictionary = {}) -> Dictionary:
 	var q: Dictionary = get_quest(data, quest_id)
-	if q.is_empty():
-		return {"ok": false, "state": state.duplicate(true), "reason": "unknown_quest"}
-	var st := quest_state(state, quest_id)
-	if st != STATE_AVAILABLE:
-		return {"ok": false, "state": state.duplicate(true), "reason": "not_available"}
+	var reason := acceptance_block(state, q, effects)
+	if not reason.is_empty():
+		return {"ok": false, "state": state.duplicate(true), "reason": reason}
 	var s: Dictionary = state.duplicate(true)
 	var days: int = maxi(0, int(q.get("required_days", 0)))
 	s["active"][quest_id] = {"days_left": days, "accepted_day": day}
@@ -298,15 +354,24 @@ static func is_due(state: Dictionary, quest_id: String) -> bool:
 	return int(active[quest_id].get("days_left", 0)) <= 0
 
 
+static func reward_for(quest: Dictionary, effects: Dictionary = {}) -> Dictionary:
+	var amount := float(effects.get("quest_reward_multiplier", 1.0))
+	var reputation := float(effects.get("quest_reputation_multiplier", 1.0))
+	return {
+		"gold": roundi(float(quest.get("gold", 0)) * amount),
+		"kurestal": roundi(float(quest.get("kurestal", 0)) * amount),
+		"rep_points": roundi(float(quest.get("rep_points", 0)) * reputation),
+	}
+
+
 ## 结算任务：won 决定成功/失败。
-## 成功：发 gold/kurestal，评论声望点数累加并尝试升档（需要 thresholds）
 ## 返回 {ok, state, reward:{gold,kurestal,rep_points}, tier_up, reputation}
 static func resolve_quest(state: Dictionary, quest_id: String, data: Dictionary, won: bool,
-		thresholds: Array = []) -> Dictionary:
+		thresholds: Array = REMAKE_THRESHOLDS, effects: Dictionary = {}) -> Dictionary:
 	var q: Dictionary = get_quest(data, quest_id)
 	if q.is_empty():
 		return {"ok": false, "state": state.duplicate(true), "reason": "unknown_quest"}
-	if not is_due(state, quest_id):
+	if quest_state(state, quest_id) != STATE_ACCEPTED or not is_due(state, quest_id):
 		return {"ok": false, "state": state.duplicate(true), "reason": "not_due"}
 	var s: Dictionary = state.duplicate(true)
 	s["active"].erase(quest_id)
@@ -317,9 +382,7 @@ static func resolve_quest(state: Dictionary, quest_id: String, data: Dictionary,
 		return {"ok": true, "state": s, "reward": reward, "success": false, "reason": "lost",
 			"reputation": s["reputation"].get(qtype, {})}
 
-	reward["gold"] = int(q.get("gold", 0))
-	reward["kurestal"] = int(q.get("kurestal", 0))
-	reward["rep_points"] = int(q.get("rep_points", 0))
+	reward = reward_for(q, effects)
 	s["completed"][quest_id] = true
 	if (s.get("total_story", {}) as Dictionary).has(qtype):
 		s["total_story"][qtype] = int(s["total_story"][qtype]) + 1
@@ -327,9 +390,8 @@ static func resolve_quest(state: Dictionary, quest_id: String, data: Dictionary,
 	var rep: Dictionary = s["reputation"].get(qtype, {"tier": REPUTATION_NEUTRAL, "points": 0})
 	var before_tier: int = int(rep.get("tier", REPUTATION_NEUTRAL))
 	rep["points"] = int(rep.get("points", 0)) + int(reward["rep_points"])
-	var info := reputation_tier(int(rep["points"]), thresholds)
-	if info.get("tier") != null:
-		rep["tier"] = int(info["tier"])
+	var info := reputation_tier(int(rep["points"]), REMAKE_THRESHOLDS if thresholds.is_empty() else thresholds)
+	rep["tier"] = maxi(before_tier, int(info.tier))
 	s["reputation"][qtype] = rep
 	return {
 		"ok": true,
@@ -342,6 +404,90 @@ static func resolve_quest(state: Dictionary, quest_id: String, data: Dictionary,
 	}
 
 
+static func from_save(saved, data: Dictionary) -> Dictionary:
+	var state := new_state()
+	if not saved is Dictionary:
+		return state
+	var completed = saved.get("completed_quests", [])
+	for quest_id in completed if completed is Array else []:
+		if not quest_id is String or state.completed.has(quest_id):
+			continue
+		state.completed[quest_id] = true
+		var faction := String(get_quest(data, quest_id).get("quest_type", ""))
+		if state.total_story.has(faction):
+			state.total_story[faction] += 1
+	var active = saved.get("active_quests", {})
+	if not active is Dictionary:
+		active = {}
+	for quest_id: String in active:
+		if state.completed.has(quest_id):
+			continue
+		var remaining = active[quest_id]
+		if remaining is Dictionary:
+			remaining = remaining.get("days_left", 0)
+		if remaining is int or remaining is float:
+			state.active[quest_id] = {"days_left": maxi(0, int(remaining)), "accepted_day": 0}
+	var reputation = saved.get("reputation", {})
+	var totals = saved.get("total_story", {})
+	for faction: String in FACTIONS:
+		if reputation is Dictionary and reputation.get(faction) is Dictionary:
+			var rep: Dictionary = reputation[faction]
+			state.reputation[faction] = {"tier": effective_tier(rep), "points": int(rep.get("points", 0))}
+		if totals is Dictionary and totals.get(faction) != null:
+			state.total_story[faction] = maxi(int(state.total_story[faction]), int(totals[faction]))
+	return state
+
+
+static func reputation_tiers(state: Dictionary) -> Dictionary:
+	var tiers := {}
+	for faction: String in FACTIONS:
+		tiers[faction] = effective_tier(state.reputation[faction])
+	return tiers
+
+
+static func sync_achievements(save: Dictionary, state: Dictionary, quests: Dictionary, definitions: Dictionary,
+		dlc: Dictionary, won_faction: String = "") -> Dictionary:
+	var events := []
+	if not won_faction.is_empty():
+		events.append({"event": "quest_completed", "ctx": {"quest_type": won_faction}})
+	var tiers := reputation_tiers(state)
+	var honoured := tiers.values().count(REPUTATION_HONOURED)
+	for faction: String in tiers:
+		if tiers[faction] != REPUTATION_HONOURED:
+			continue
+		var context := {"faction": faction, "honoured_count": honoured}
+		events.append({"event": "faction_honoured", "ctx": context})
+		if not dlc.is_empty() and faction in ["blade", "shadow"]:
+			var event := "teutonic_honoured" if faction == "blade" else "hospitaller_honoured"
+			events.append({"event": event, "ctx": context})
+	if honoured == FACTIONS.size():
+		events.append({"event": "faction_honoured", "ctx": {"faction": "all", "honoured_count": honoured}})
+	var data := Achievements.apply_dlc_achievements(definitions, dlc)
+	var previous := Achievements.load_state(data, save)
+	var result := Achievements.on_events(previous, data, events)
+	var completed := 0
+	for quest_id: String in state.completed:
+		if state.completed[quest_id] and quests.has(quest_id):
+			completed += 1
+	for code: String in result.state:
+		if Achievements.trigger_of(data, code).get("event") != "quest_completed":
+			continue
+		var progress: Dictionary = result.state[code]
+		var target := minf(completed, float(progress.goal))
+		if progress.is_achieved or target <= 0:
+			continue
+		if float(progress.count) >= target and target < float(progress.goal):
+			continue
+		var update := Achievements.add_count(result.state, code, maxf(0, target - float(progress.count)))
+		result.state = update.state
+		if update.unlocked:
+			result.unlocked.append(code)
+	var changed: bool = result.state != previous
+	if changed:
+		Achievements.save_state(result.state, save)
+	return {"changed": changed, "unlocked": result.unlocked, "names": Achievements.display_names(data, result.unlocked)}
+
+
 ## 存档串（对齐 CompletedQuest / QuestReputation 的扁平键风格）
 static func to_save(state: Dictionary) -> Dictionary:
 	var completed: Array = []
@@ -351,9 +497,12 @@ static func to_save(state: Dictionary) -> Dictionary:
 	var active := {}
 	for qid: String in (state.get("active", {}) as Dictionary).keys():
 		active[qid] = int(state["active"][qid].get("days_left", 0))
+	var rep: Dictionary = state.get("reputation", {}).duplicate(true)
+	for faction: String in rep:
+		rep[faction]["tier"] = effective_tier(rep[faction])
 	return {
 		"completed_quests": completed,
 		"active_quests": active,
-		"reputation": state.get("reputation", {}),
+		"reputation": rep,
 		"total_story": state.get("total_story", {}),
 	}

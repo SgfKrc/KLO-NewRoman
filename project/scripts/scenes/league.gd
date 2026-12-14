@@ -18,6 +18,8 @@ extends Control
 ## 文档：docs/league-ui.md。
 
 const LeagueSystem := preload("res://scripts/systems/league_system.gd")
+const RecruitmentSystem := preload("res://scripts/systems/recruitment_system.gd")
+const EGS := preload("res://scripts/systems/end_game_system.gd")
 const DlcSystem := preload("res://scripts/systems/dlc_system.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
 const UpgradeFacilitySystem := preload("res://scripts/systems/upgrade_facility_system.gd")
@@ -30,6 +32,7 @@ const SAVE_KEY := "league"
 const CLIMAX_STATS_BONUS := 15
 const CLIMAX_UNITS := 5
 const CLIMAX_FORMATION := 3
+const NORTH_FORMATION := 1
 ## DLC 成就事件：加冕大选帝侯（M8，achievements_override.events.grosskurfurst）
 const DLC_ACH_CLIMAX := "grosskurfurst"
 
@@ -59,9 +62,18 @@ const LEAGUE_ZH := {
 	"capital": "首都联赛",
 	"king": "王者联赛",
 }
+const OPPONENT_ZH := {
+	"Osmon": "奥斯蒙", "Mack": "麦克", "Charles": "查尔斯",
+	"William": "威廉", "Drake": "德雷克", "Corbiel": "科比尔", "Athalos": "阿塔洛斯", "Norbert": "诺伯特",
+	"Lancelot": "兰斯洛特", "Orkenspock": "奥肯斯波克", "Rouget": "鲁热", "Tafford": "塔福德", "Lottum": "洛图姆",
+	"Hadrian": "哈德良", "Cyon": "赛昂", "Theomestor": "忒俄墨斯托尔", "Nicholas": "尼古拉斯",
+	"Ocke": "奥克", "Hawkin": "霍金", "Barthol": "巴托尔",
+	"Kronberg": "克龙贝格", "Metternich": "梅特涅", "Fürstenberg": "菲尔斯滕贝格",
+}
 
 var _data: Dictionary = {}
 var _state: Dictionary = {}
+var _end_data: Dictionary = {}
 ## DLC-1 覆盖层（未启用为空字典 → 所有显示保持原版）
 var _dlc: Dictionary = {}
 var _status: Label
@@ -79,6 +91,7 @@ func _ready() -> void:
 		_show_fatal("缺少 res://data/league.json")
 		return
 	# DLC-1 Overlay：只读合并层显示名与对手名（DLC 关闭时 apply 原样返回，行为不变）
+	_end_data = EGS.load_data()
 	_dlc = _dlc_overlay()
 	_data = LeagueSystem.apply_dlc_overrides(_data, _dlc)
 	_state = _load_state()
@@ -87,6 +100,9 @@ func _ready() -> void:
 	_render_page()
 	# 赛季已结算且名次第 1（夺冠）时补发成就事件（幂等：已解锁的会被 on_event 跳过）
 	_fire_achievements()
+	if _is_final_league() and not _dlc.is_empty():
+		if not LeagueSystem.record_elector_wins(_state, SaveSystem.data, _dlc, _load_json(ACH_PATH)).is_empty():
+			SaveSystem.save_game()
 
 
 func _load_json(path: String) -> Dictionary:
@@ -117,43 +133,12 @@ func _league_zh(lid: String, fallback: String = "") -> String:
 	return String(LEAGUE_ZH.get(lid, fallback))
 
 
+func _opponent_name(raw: String) -> String:
+	return OPPONENT_ZH.get(raw, raw)
+
+
 func _load_state() -> Dictionary:
-	var saved = SaveSystem.data.get(SAVE_KEY, null)
-	if saved is Dictionary and saved.has("league_id"):
-		var idx := int(saved.get("league_index", 0))
-		# B11：缺 days_left 时按层内 days_to_first_match 恢复（首场 14/42，而不是固定 28）
-		var fallback := LeagueSystem.first_match_days(idx, _data)
-		return {
-			"league_id": String(saved.get("league_id", "village")),
-			"league_index": idx,
-			"current_match": int(saved.get("current_match", 0)),
-			"total_match": int(saved.get("total_match", 3)),
-			"win": int(saved.get("win", 0)),
-			"loss": int(saved.get("loss", 0)),
-			"unknown": int(saved.get("unknown", 0)),
-			"ranking_points": int(saved.get("ranking_points", 0)),
-			"total_league_passed": int(saved.get("total_league_passed", 0)),
-			"complete_one_league": bool(saved.get("complete_one_league", false)),
-			"league_repeat": int(saved.get("league_repeat", 0)),
-			"season_day": int(saved.get("season_day", 0)),
-			"days_left": int(saved.get("days_left", fallback)),
-			"last_rank": int(saved.get("last_rank", 0)),
-			"finished": bool(saved.get("finished", false)),
-			"match_results": _load_match_results(saved),
-		}
-	return LeagueSystem.new_season(0, _data)
-
-
-## 逐场结果（联赛记录三格用）。旧存档没有这个键 → 返回空数组，
-## 界面按 LeagueSystem.record_cells 的 "unknown" 规则显示（不猜具体胜负）。
-func _load_match_results(saved: Dictionary) -> Array:
-	var raw = saved.get("match_results", null)
-	if raw is Array:
-		var out: Array = []
-		for v in raw:
-			out.append(String(v))
-		return out
-	return []
+	return LeagueSystem.from_save(SaveSystem.data.get(SAVE_KEY), _data)
 
 
 func _save() -> void:
@@ -176,7 +161,7 @@ func _build_shell() -> void:
 	UI.vgradient(self, Color(0.09, 0.03, 0.15, 0.0), Color(0.07, 0.02, 0.12, 0.85),
 		Rect2(0, UI.VH - 220, UI.VW, 220), -18)
 
-	_head = UI.header_bar(self, "联赛 · LEAGUE", "", Color("#4E3277"), 62.0)
+	_head = UI.header_bar(self, "联赛", "", Color("#4E3277"), 62.0)
 	_head.name = "Header"
 
 	_page_root = Control.new()
@@ -201,15 +186,15 @@ func _build_debug_bar() -> void:
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
 	UI.royal_button(row, "推进 1 天", Rect2(0, 0, 134, 30), "royal", 15).pressed.connect(_on_day)
+	if _endgame_shown():
+		var replay := UI.royal_button(row, "回看终局", Rect2(0, 0, 134, 30), "royal", 15)
+		replay.name = "ReplayEndGameButton"
+		replay.pressed.connect(_on_open_end_game)
 	if not UI.debug_enabled():
 		return
 	_debug_button(row, "赛季结算（第 1 名）", _on_finish_first)
 	_debug_button(row, "赛季结算（第 3 名）", _on_finish_third)
 	_debug_button(row, "下一季", _on_next_season)
-	# DLC-1：加冕已胜后，「下一季」会离开结算态 → 用调试行保留一条稳定的终局面板入口
-	if _dlc_endgame_ready():
-		var b := _debug_button(row, "终局面板（DLC）", _on_open_end_game)
-		b.name = "DebugEndGameButton"
 	var tip := UI.label(self, "调试：F1 快胜 / F2 快负（不走战斗场景）· Esc 返回",
 		Vector2(720, 620), 520.0, 12, Color(0.82, 0.76, 0.92, 0.75),
 		HORIZONTAL_ALIGNMENT_RIGHT, 1)
@@ -279,8 +264,7 @@ func _update_header() -> void:
 func _league_title() -> String:
 	var league := _league()
 	var zh := _league_zh(String(_state["league_id"]), String(league.get("display_name_zh", "联赛")))
-	var en := String(league.get("display_name", ""))
-	return zh if en.is_empty() or en == zh else "%s · %s" % [zh, en]
+	return zh
 
 
 ## 紫色窗口框 + 顶部标题带 + 深灰内面板（各页共用；按钮带由各页自建）。
@@ -399,12 +383,19 @@ func _build_primary_band(text: String, cb: Callable, name: String = "PrimaryButt
 func _build_match_page() -> void:
 	var league := _league()
 	var opp := _current_opponent()
-	var opp_name := String(opp.get("name", "")).to_upper()
+	var opp_name := _opponent_name(opp.get("name", ""))
 	var player_rank := LeagueSystem.rank_display(_state, _data, "")
 	var player_rating := LeagueSystem.player_rating(_state, _data)
 	var opp_row := _rival_row(String(opp.get("name", "")))
 	var opp_rank := LeagueSystem.rank_display(_state, _data, String(opp.get("name", "")))
 	var opp_rating := int(opp_row.get("rating", LeagueSystem.rating_for(0, 0, _data)))
+	var rank_text := "排位　%d" % opp_rank if opp_rank > 0 else "暂无排名"
+	var rating_text := "评分　%d" % opp_rating
+	if _climax_available():
+		var boss := climax_boss()
+		opp_name = DlcSystem.climax_boss_name(_dlc, boss)
+		rank_text = _climax_enemy_plan(boss).detail
+		rating_text = "加冕决战 · %d 人" % CLIMAX_UNITS
 	if String(opp_name).is_empty():
 		opp_name = "——"
 
@@ -414,7 +405,8 @@ func _build_match_page() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, 3)
 	pname.name = "PlayerNameLabel"
 	pname.z_index = 5
-	var prank := UI.label(_page_root, "排位　%d" % player_rank, Vector2(272, 208), 260.0, 17,
+	var player_rank_text := "排位　%d" % player_rank if player_rank != 99 else "暂无排名"
+	var prank := UI.label(_page_root, player_rank_text, Vector2(272, 208), 260.0, 17,
 		C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	prank.name = "PlayerRankLabel"
 	prank.z_index = 5
@@ -427,15 +419,15 @@ func _build_match_page() -> void:
 	var oflag := UI.sprite(_page_root, UI.ATLAS_GENERIC, _flag_rect("ui_flag_common_enemy"),
 		Rect2(1028, 150, 92, 123), Color.WHITE, 4)
 	oflag.name = "OpponentFlag"
-	var oname := UI.label(_page_root, opp_name, Vector2(620, 156), 392.0, 30, C_TEXT,
+	var oname := UI.label(_page_root, opp_name, Vector2(550, 156), 462.0, 26 if opp_name.length() > 12 else 30, C_TEXT,
 		HORIZONTAL_ALIGNMENT_RIGHT, 3)
 	oname.name = "OpponentNameLabel"
 	oname.z_index = 5
-	var orank := UI.label(_page_root, "排位　%d" % opp_rank, Vector2(620, 208), 392.0, 17,
+	var orank := UI.label(_page_root, rank_text, Vector2(620, 208), 392.0, 17,
 		C_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 2)
 	orank.name = "OpponentRankLabel"
 	orank.z_index = 5
-	var orating := UI.label(_page_root, "评分　%d" % opp_rating, Vector2(620, 236), 392.0, 17,
+	var orating := UI.label(_page_root, rating_text, Vector2(620, 236), 392.0, 17,
 		C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 2)
 	orating.name = "OpponentRatingLabel"
 	orating.z_index = 5
@@ -451,14 +443,13 @@ func _build_match_page() -> void:
 
 	# ── 中：联赛记录 ──
 	_record_title(Vector2(640, 344))
-	_battle_tag(opp_name)
+	_battle_tag()
 	_record_cells()
 
 	# ── 底：主按钮（进行战斗 / 进行结算 / 加冕决战 / 终局面板 / 下一季） ──
 	var label := "进行战斗"
 	var action := Callable(self, "_on_primary")
 	# 节点名保留 BattleButton：其它系统的接线测试按这个名字找联赛的战斗入口。
-	# DLC-1 的两个终幕入口用独立节点名（ClimaxButton / EndGameButton），关闭时不建。
 	var band_name := "BattleButton"
 	if _climax_available():
 		label = "加冕决战"
@@ -470,29 +461,33 @@ func _build_match_page() -> void:
 		label = "下一季"
 	elif int(_state.get("current_match", 0)) >= int(league.get("total_match", 0)):
 		label = "进行结算"
+	elif _state.days_left > 0:
+		label = "推进至赛日（%d 天）" % _state.days_left
 	_build_primary_band(label, action, band_name)
 
 	_set_status(_match_status_text(opp))
 
 
 func _match_status_text(opp: Dictionary) -> String:
-	var name := String(opp.get("name", "")).to_upper()
+	var name := _opponent_name(opp.get("name", ""))
 	var strength := int(opp.get("strength", 0))
 	if _climax_available():
 		var dec := _climax_record()
-		var boss_name := String(dec.get("name", climax_boss()))
-		return "七选帝侯角逐已夺冠 → 点「加冕决战」对阵 %s（帝国张力 %+d）" % [
-			boss_name, int(dec.get("tension", DlcSystem.tension_of(SaveSystem.data, _dlc)))]
+		var boss := climax_boss()
+		return "加冕决战对手：%s · %s（帝国张力 %+d）" % [DlcSystem.climax_boss_name(_dlc, boss),
+			_climax_enemy_plan(boss).detail, int(dec.get("tension", DlcSystem.tension_of(SaveSystem.data, _dlc)))]
 	if _show_endgame_entry():
-		return "加冕大选帝侯 · 帝国名义进入七人议会共治 → 点「前往终局面板」查看 8 档评级与「帝国分裂态势总结」"
+		return "王者联赛已夺冠，点击查看通关评级" if _dlc.is_empty() else "加冕成功，点击查看通关评级与帝国分裂态势"
 	if bool(_state.get("finished", false)):
 		return "本赛季已结算：%s 第 %d 名 → 点「下一季」开新赛季" % [
 			_league_zh(String(_state.get("league_id", "")), "联赛"),
 			int(_state.get("last_rank", 0))]
 	if int(_state.get("current_match", 0)) >= int(_state.get("total_match", 0)):
 		return "本赛季 %d 场已打满 → 点「进行结算」按当前名次发奖" % int(_state.get("total_match", 0))
-	return "第 %d 场 vs %s（强度 %s）· 准备好后点击「进行战斗」" % [
-		int(_state.get("current_match", 0)) + 1, name, str(strength)]
+	var schedule := "距赛日还有 %d 天，确认推进后再出战" % _state.days_left if _state.days_left > 0 else "赛日已到，可以出战"
+	if _state.league_id == "village" and _state.current_match == 0:
+		return "首战对阵%s（强度 %d）· %s。建议三人同时训练至 3 级。" % [name, strength, schedule]
+	return "第 %d 场对阵 %s（强度 %d）· %s" % [_state.current_match + 1, name, strength, schedule]
 
 
 ## 玩家蓝旗 + 白狮徽记（原版：蓝底 + 白色狮鹫/狮）。ui_flag_ally_bg 是纯蓝旗底，
@@ -540,12 +535,12 @@ func _laurel_half(left_side: bool) -> Rect2:
 
 
 ## 「1ST BATTLE」紫带：底图 ui_league_nextopponent_record_matchinfo（紫带 + 下尖角）。
-func _battle_tag(opp_name: String) -> void:
-	var text := "%s BATTLE" % _ordinal(int(_state.get("current_match", 0)) + 1)
-	if bool(_state.get("finished", false)):
-		text = "SEASON END"
-	elif int(_state.get("current_match", 0)) >= int(_state.get("total_match", 0)):
-		text = "SEASON END"
+func _battle_tag() -> void:
+	var text := "第 %d 场" % (_state.current_match + 1)
+	if _state.finished:
+		text = "赛季结束 · 第 %d 名" % _state.last_rank
+	elif LeagueSystem.is_season_complete(_state, _data):
+		text = "等待结算"
 	var tag := UI.sprite(_page_root, UI.ATLAS_GENERIC, _flag_rect("ui_league_nextopponent_record_matchinfo"),
 		Rect2(530, 378, 220, 59), Color.WHITE, 4)
 	tag.name = "BattleTagBand"
@@ -579,6 +574,9 @@ func _record_cells() -> void:
 			Rect2(cx, y0, cell_w, cell_h), Color.WHITE, 4)
 		icon.name = "RecordCell%d" % i
 		icon.set_meta("mark", mark if mark != "" else "empty")
+		if mark == "unknown":
+			var missing := UI.label(_page_root, "？", Vector2(cx, y0 + 8), cell_w, 24, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+			missing.z_index = 5
 
 
 func _cell_sprite(mark: String, no: int) -> Rect2:
@@ -595,18 +593,6 @@ func _cell_sprite(mark: String, no: int) -> Rect2:
 			return r
 
 
-static func _ordinal(n: int) -> String:
-	match n:
-		1:
-			return "1ST"
-		2:
-			return "2ND"
-		3:
-			return "3RD"
-		_:
-			return "%dTH" % n
-
-
 # ══════════════════════════════════════════════════════════════
 # 页 2：单场结算（评分变化 + 联赛排名）
 # ══════════════════════════════════════════════════════════════
@@ -618,7 +604,7 @@ func _build_result_page() -> void:
 	var delta := int(_match.get("delta", 0))
 	var rank := int(_match.get("rank", 0))
 	var no := int(_match.get("no", 0))
-	var opponent := String(_match.get("opponent", "")).to_upper()
+	var opponent := _opponent_name(_match.get("opponent", ""))
 
 	# 左上：结果旗 + 标题
 	_player_flag(Vector2(160, 150))
@@ -626,13 +612,13 @@ func _build_result_page() -> void:
 		C_TEXT if won else Color(0.90, 0.62, 0.55), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	head.name = "ResultHeadline"
 	head.z_index = 5
-	var sub := UI.label(_page_root, "第 %d 场 · vs %s" % [no, opponent], Vector2(272, 204), 560.0, 18,
+	var sub := UI.label(_page_root, "第 %d 场 · 对阵 %s" % [no, opponent], Vector2(272, 204), 560.0, 18,
 		C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	sub.name = "ResultSubline"
 	sub.z_index = 5
 
 	# 左下卡：评分变化（原版这里是结果内容区；我们把评分增减写清楚）
-	_result_card(Rect2(180, 300, 540, 160), "评分 · RATING")
+	_result_card(Rect2(180, 300, 540, 160), "评分")
 	var flow := UI.label(_page_root, "%d → %d" % [before, after], Vector2(210, 342), 480.0, 26,
 		C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	flow.name = "ResultRating"
@@ -648,7 +634,7 @@ func _build_result_page() -> void:
 	note.z_index = 6
 
 	# 右下卡：联赛排名（评分 / 排名）
-	_result_card(Rect2(760, 300, 380, 160), "联赛排名 · LEAGUE RANK")
+	_result_card(Rect2(760, 300, 380, 160), "联赛排名")
 	var rl := UI.label(_page_root, "评分　%d" % after, Vector2(790, 348), 320.0, 20,
 		C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	rl.name = "ResultRatingRow"
@@ -725,7 +711,7 @@ func _build_ranking_page() -> void:
 			Rect2(0, y - RANK_TABLE.position.y - 12, 960, 68), Color.WHITE, 3)
 		bg.name = "RankRowBg%d" % (i + 1)
 		bg.set_meta("player", is_player)
-		var name_txt := "你" if is_player else String(row["name"]).to_upper()
+		var name_txt := "你" if is_player else _opponent_name(row.name)
 		_rank_cell(header, "RankRow%d" % (i + 1), "rank", str(int(row["rank"])), C_GOLD, 22,
 			y - RANK_TABLE.position.y - 8, true)
 		_rank_cell(header, "RankRow%d" % (i + 1), "name", name_txt,
@@ -781,7 +767,6 @@ func _on_primary() -> void:
 
 
 func _primary_on_match_page() -> void:
-	# DLC-1 终幕：T3 第 1 名 → 加冕决战 → 胜利 → 终局面板（关闭时两个分支都不可达）
 	if _climax_available():
 		_on_climax_battle()
 		return
@@ -841,8 +826,6 @@ func _build_match_summary(won: bool) -> Dictionary:
 ## 读 last_battle_result 判断是不是联赛打完，是则直接进结算页（原版「对阵→战斗→结算」）。
 ## DLC-1：source == "climax" 是加冕决战 → 只记结果（climax_won），不碰联赛场次；
 ## 结算后停在封面对阵页，主按钮变「前往终局面板」（胜利）或「加冕决战」（失利可重打）。
-## 注：GameState 尚无 "climax" 的回写分支 → 会走 _writeback_training（+50 金 / 提示「训练场演示战」），
-## 这是待接项（game_state.gd 不在本轮文件所有权内），已在 docs/dlc-implement.md 标注。
 func _consume_battle_result() -> void:
 	var res: Dictionary = GameState.last_battle_result
 	if res.is_empty():
@@ -861,6 +844,9 @@ func _consume_battle_result() -> void:
 		return
 	GameState.last_battle_result = {}
 	_state = _load_state()
+	if String(res.get("note", "")).begins_with("联赛结算失败"):
+		_pending_status = res.note
+		return
 	_match = _build_match_summary(bool(res.get("win", false)))
 	_page = "result"
 
@@ -873,7 +859,12 @@ func _on_battle() -> void:
 	if int(_state.get("current_match", 0)) >= int(league.get("total_match", 0)):
 		_set_status("本赛季场次已打满，先做「赛季结算」")
 		return
+	if _state.days_left > 0:
+		_confirm_advance(_state.days_left)
+		return
 	var ctx := GameState.build_battle_context("league", {
+		"label": _league_title(),
+		"detail": "第 %d 场 · 对阵 %s" % [_state.current_match + 1, _opponent_name(_current_opponent().get("name", ""))],
 		"league_id": String(_state["league_id"]),
 		"match_no": int(_state["current_match"]) + 1,
 		"return_scene": "res://scenes/league.tscn"})
@@ -892,33 +883,85 @@ func _resolve(won: bool) -> void:
 		return
 	var r := LeagueSystem.resolve_match(_state, won, _data)
 	if not bool(r["ok"]):
-		_set_status("无法开打：" + String(r.get("reason", "")))
+		_set_status("赛日未到，请先推进日程" if r.reason == "match_not_due" else "本季已结束")
 		return
 	_state = r["state"]
 	_grant(int(r["reward"]["gold"]), int(r["reward"]["kurestal"]))
+	if won and not _dlc.is_empty():
+		SaveSystem.data[SAVE_KEY] = _state
+		RecruitmentSystem.record_league_wins(SaveSystem.data, _dlc)
+		if _is_final_league():
+			LeagueSystem.record_elector_wins(_state, SaveSystem.data, _dlc, _load_json(ACH_PATH))
 	_save()
 	_goto_result(won)
 
 
 func _on_day() -> void:
-	# 统一日循环 tick 入口：日历 +1 天、TP 按月刷新、联赛倒计时（层内 days_left 与
-	# 日历 daysB4Match 取近者）一起递减。UI/回调保持不变。
-	_save()
-	var day := DayLoopSystem.tick_day({"save": SaveSystem.data, "league_data": _data})
-	if not bool(day.get("ok", false)):
-		_set_status("推进失败：" + String(day.get("reason", "")))
-		return
+	if _window_days() == 1:
+		_confirm_advance(1)
+	else:
+		_advance_days(1)
+
+
+func _window_days() -> int:
+	var recruitment: Dictionary = SaveSystem.data.get("recruitment", {})
+	return int(recruitment.get("_window_days", 0))
+
+
+func _confirm_advance(days: int) -> void:
+	var message := "最多推进 %d 天至第 %d 天，期间训练、任务和招募同步推进。新事项到期会暂停，到赛日后需手动出战。" % [
+		days, int(SaveSystem.data.get("day", 1)) + days]
+	var action := "确认推进"
+	if _window_days() == 1:
+		message = "现有招募名单明天过期，继续会失去候选人。最多推进 %d 天，新事项到期会暂停，不会自动出战。" % days
+		action = "放弃名单并推进"
+	UI.confirm(self, "确认推进日程", message, action, _advance_days.bind(days))
+
+
+func _advance_days(days: int) -> void:
+	SaveSystem.data[SAVE_KEY] = _state
+	var elapsed := 0
+	var notices: Array[String] = []
+	var refreshed := false
+	for step in days:
+		var quests: Dictionary = SaveSystem.data.get("quests", {}).get("active_quests", {})
+		var events: Dictionary = SaveSystem.data.get("events", {})
+		var day := DayLoopSystem.tick_day({"save": SaveSystem.data, "league_data": _data})
+		if not day.ok:
+			notices.append("日程推进失败，请返回王座厅检查")
+			break
+		elapsed += 1
+		refreshed = refreshed or day.month_passed
+		if day.recruitment.completed > 0:
+			notices.append("招募名单已到，请前往招募查看")
+		elif _window_days() == 1:
+			notices.append("招募名单明天过期")
+		if not day.training.completed.is_empty():
+			notices.append("训练完成")
+		for quest in day.quest.ready:
+			var previous = quests.get(quest, 0)
+			if int(previous.get("days_left", 0) if previous is Dictionary else previous) > 0:
+				notices.append("任务已到期")
+				break
+		for point in day.siege.ready:
+			if int(SaveSystem.data.siege_points[point].get("siege_end_day", 0)) == int(day.save_day):
+				notices.append("围城可结算")
+				break
+		for event_id in day.hook_results.get("event", {}).get("expired", []):
+			if int(events[event_id].get("days_left", 0)) > 0:
+				notices.append("限时事件到期")
+				break
+		if not notices.is_empty() or SaveSystem.data.league.days_left <= 0:
+			break
 	_state = _load_state()
 	_save()
 	_render_page()
-	var msg := "推进 1 天 → %s（距下一场 %d 天）" % [
-		String(day.get("date", "")), int(_state.get("days_left", 0))]
-	var tp: Dictionary = day.get("tp", {})
-	if int(tp.get("month_refreshes", 0)) > 0:
-		msg += "　跨月 TP 刷新至 %d" % int(tp.get("full", 0))
-	if bool(day.get("league", {}).get("declare_match", false)):
-		msg += "　已到宣战日"
-	_set_status(msg)
+	if refreshed:
+		notices.append("训练点已按月刷新")
+	if not _state.finished and not LeagueSystem.is_season_complete(_state, _data):
+		notices.append("赛日已到，可以出战" if _state.days_left <= 0 else "距赛日还有 %d 天" % _state.days_left)
+	notices.push_front("已推进 %d 天，当前第 %d 天" % [elapsed, int(SaveSystem.data.get("day", 1))])
+	_set_status(" · ".join(notices))
 
 
 func _on_finish_first() -> void:
@@ -932,7 +975,7 @@ func _on_finish_third() -> void:
 func _finish(rank: int) -> void:
 	var r := LeagueSystem.finish_season(_state, rank, _data)
 	if not bool(r["ok"]):
-		_set_status("还不能结算：赛季未打满")
+		_set_status("本赛季已经结算" if r.reason == "season_finished" else "还不能结算：赛季未打满")
 		return
 	_state = r["state"]
 	_grant(int(r["reward"]["gold"]), int(r["reward"]["kurestal"]))
@@ -943,9 +986,12 @@ func _finish(rank: int) -> void:
 	_page = "match"
 	_render_page()
 	var unlocked := _fire_achievements()
-	var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)
+	var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)
+	var outcome := "留在本层重打"
+	if r.promoted:
+		outcome = "本层夺冠" if _is_final_league() else "晋级" + _league_zh(r.next_league_id)
 	_set_status("赛季结算：第 %d 名 → %s，奖励 %d 金 / %d 水晶%s%s" % [
-		int(r["rank"]), "晋级 " + String(r["next_league_id"]) if bool(r["promoted"]) else "留在本层重打",
+		int(r["rank"]), outcome,
 		int(r["reward"]["gold"]), int(r["reward"]["kurestal"]), ach_note, climax_note])
 
 
@@ -1005,17 +1051,12 @@ func climax_boss() -> String:
 
 ## 最终胜利（T3 第 1 名）时做一次 Boss 判定，返回给状态栏的说明串；其它结果返回 ""。
 func _resolve_climax_if_champion(rank: int) -> String:
-	if rank != 1 or _dlc.is_empty() or not _is_final_league():
+	if rank != 1 or not _climax_available():
 		return ""
 	var boss := resolve_climax_boss()
 	if boss.is_empty():
 		return ""
-	var raw = SaveSystem.data.get(DlcSystem.CLIMAX_KEY, {})
-	var saved: Dictionary = raw if raw is Dictionary else {}
-	var dec := DlcSystem.climax_decision(_dlc, int(saved.get("tension", 0)))
-	return "　加冕决战 Boss：%s（%s，帝国张力 %+d）%s" % [
-		String(dec.get("name", boss)), boss, int(dec.get("tension", 0)),
-		"　南北势力均衡" if not String(dec.get("todo", "")).is_empty() else ""]
+	return "　加冕决战对手：%s · %s" % [DlcSystem.climax_boss_name(_dlc, boss), _climax_enemy_plan(boss).detail]
 
 
 # ══════════════════════════════════════════════════════════════
@@ -1025,37 +1066,21 @@ func _resolve_climax_if_champion(rank: int) -> String:
 #       「加冕决战」→ 真实战斗（source = "climax"）→ 胜利写 save["climax_won"] = true +
 #       发 M8「大选帝侯」→ 主按钮变「前往终局面板」→ end_game.tscn。
 # 终局触发条件（DLC 时）= T3 第 1 + climax_won：见 EndGameSystem.dlc_requirements()。
-# DLC 关闭：_climax_available() / _show_endgame_entry() 恒 false，主按钮与流程逐字保持原版。
-# ══════════════════════════════════════════════════════════════
 
-## 加冕决战入口是否可用（DLC 开启 + 赛季已结算 + 最终层第 1 名 + 尚未获胜）。
+func _endgame_shown() -> bool:
+	return bool(SaveSystem.data.get("end_game", {}).get("shown", false))
+
+
 func _climax_available() -> bool:
-	return DlcSystem.climax_available(_dlc, SaveSystem.data,
-		bool(_state.get("finished", false)), int(_state.get("last_rank", 0)), _is_final_league())
+	return not _endgame_shown() and DlcSystem.enabled(_dlc) and LeagueSystem.is_final_champion(_state) \
+		and not DlcSystem.climax_won(SaveSystem.data)
 
 
-## 加冕是否已获胜（DLC 关闭 → false；原版不产生该键）。
-func _climax_won() -> bool:
-	if _dlc.is_empty():
-		return false
-	return DlcSystem.climax_won(SaveSystem.data)
-
-
-## 加冕已毕、可以进终局面板（DLC 开启 + 最终层第 1 名 + 已获胜）。
 func _show_endgame_entry() -> bool:
-	return _climax_won() and bool(_state.get("finished", false)) \
-		and int(_state.get("last_rank", 0)) == 1 and _is_final_league()
-
-
-## DLC 终局面板入口是否应该常驻调试行（加冕已胜 + 已到最终层）。
-## 与 _show_endgame_entry 的区别：不要求「当前正好停在结算态」，
-## 这样玩家点过「下一季」之后仍能进终局面板（否则入口会消失）。
-func _dlc_endgame_ready() -> bool:
-	if not _climax_won():
+	if not LeagueSystem.is_final_champion(_state) or _endgame_shown():
 		return false
-	var ids: Array = _data.get("league_ids", [])
-	var idx := int(_state.get("league_index", 0))
-	return idx >= maxi(0, ids.size() - 1)
+	var snapshot := EGS.trigger_snapshot(SaveSystem.data)
+	return EGS.should_trigger(snapshot, _end_data, EGS.dlc_requirements(not _dlc.is_empty())).ok
 
 
 ## 已判定的加冕决战记录（存档键 climax；没有则返回 {}）。
@@ -1067,7 +1092,8 @@ func _climax_record() -> Dictionary:
 ## Final 场敌军编成。数据缺口：加冕决战（Final）的敌军编成未导出 → 以最终层最强对手的
 ## strength 为基线（与 league 场次同公式 20 + strength×5 + league_index×10）再上浮
 ## CLIMAX_STATS_BONUS（Boss 战场），seed 固定可复现。TODO 见 docs/dlc-implement.md。
-func _climax_enemy_plan() -> Dictionary:
+func _climax_enemy_plan(boss: String = "") -> Dictionary:
+	var north: bool = (climax_boss() if boss.is_empty() else boss) == _dlc.get("endgame_climax", {}).get("north_boss", "brandenburg")
 	var max_strength := 0
 	for g in (_league().get("generals", []) as Array):
 		if g is Dictionary:
@@ -1076,11 +1102,11 @@ func _climax_enemy_plan() -> Dictionary:
 	var stats := 20 + max_strength * 5 + idx * 10 + CLIMAX_STATS_BONUS
 	return {
 		"units": CLIMAX_UNITS,
-		"formation": CLIMAX_FORMATION,
+		"formation": NORTH_FORMATION if north else CLIMAX_FORMATION,
 		"stats": stats,
 		"label": "加冕决战",
-		"detail": "Final 场（§4.1）：拒绝交出最高兵权的选帝侯",
-		"seed": 9031,
+		"detail": "北方双远程进攻阵" if north else "南方均衡阵",
+		"seed": 9032 if north else 9031,
 		"stats_note": "TODO：Final 场编成未导出，按最终层最强对手 + %d 上浮" % CLIMAX_STATS_BONUS,
 	}
 
@@ -1089,33 +1115,34 @@ func _climax_enemy_plan() -> Dictionary:
 ## 用显式 enemies 覆盖 GameState 的默认编成（GameState._enemy_plan 尚无 "climax" 分支，
 ## 走默认会得到训练场 40 点强度的编成 —— 这是待接项，见 docs/dlc-implement.md）。
 func _build_climax_context(boss: String) -> Dictionary:
-	var dec := DlcSystem.climax_decision(_dlc, DlcSystem.tension_of(SaveSystem.data, _dlc))
-	var boss_name := String(dec.get("name", boss))
+	var tension := int(_climax_record().get("tension", DlcSystem.tension_of(SaveSystem.data, _dlc)))
+	var boss_name := DlcSystem.climax_boss_name(_dlc, boss)
 	var ec = _dlc.get("endgame_climax", {})
 	var ec_d: Dictionary = ec if ec is Dictionary else {}
 	var title_zh := String(ec_d.get("title_zh", "大选帝侯加冕裁决战"))
-	var plan := _climax_enemy_plan()
+	var plan := _climax_enemy_plan(boss)
 	var diff := clampi(int(SaveSystem.data.get("difficulty", 0)), 0, 2)
 	var enemies: Array = GameState.generate_enemy_units(plan, diff)
-	return GameState.build_battle_context("climax", {
+	var context := GameState.build_battle_context("climax", {
 		"label": "%s · %s" % [title_zh, boss_name],
-		"detail": "%s（%s）· 帝国张力 %+d · §4.1 Final" % [
-			boss_name, boss, int(dec.get("tension", 0))],
+		"detail": "加冕决战 · %s · %s · 帝国张力 %+d" % [boss_name, plan.detail, tension],
 		"enemies": enemies,
 		"return_scene": "res://scenes/league.tscn",
 		"climax_boss": boss,
 		"climax_title": title_zh,
 	})
+	context.enemy_plan = plan
+	return context
 
 
 ## 进入加冕决战（真实战斗；胜负由 battle.tscn 决定，回场由 _consume_battle_result 结算）。
 func _on_climax_battle() -> void:
 	if not _climax_available():
-		_set_status("加冕决战不可用：需 DLC 开启 + 七选帝侯角逐（T3）第 1 名 + 尚未夺冠")
+		_set_status("请先在七选帝侯角逐中夺冠，加冕胜利后无需再战")
 		return
 	var boss := climax_boss()
 	if boss.is_empty():
-		_set_status("无法进入加冕决战：Boss 未判定（先做赛季结算）")
+		_set_status("无法进入加冕决战：对手未确定，请先结算赛季")
 		return
 	_save()
 	var ctx := _build_climax_context(boss)
@@ -1128,6 +1155,8 @@ func _on_climax_battle() -> void:
 ## 加冕决战结算（战斗结束回到本场景时由 _consume_battle_result 调用）。
 ## 胜利 → save["climax_won"] = true + 发 M8；失败 → 不置胜、可重打（Boss 与张力记录保留）。
 func _on_climax_settled(won: bool, boss: String) -> void:
+	if _endgame_shown() or not LeagueSystem.is_final_champion(_state):
+		return
 	var r := DlcSystem.record_climax_result(SaveSystem.data, _dlc, won, boss)
 	_save()
 	if not bool(r.get("ok", false)):
@@ -1136,17 +1165,18 @@ func _on_climax_settled(won: bool, boss: String) -> void:
 	var boss_name := String(r.get("name", boss))
 	if won:
 		var unlocked := _fire_grosskurfurst()
-		var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)
-		_pending_status = "加冕决战胜利：%s 收旗臣服 → 美因茨大主教授大选帝侯金玺（§4.4 名义共治 / 事实上的绝对领导）%s" % [
+		var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)
+		_pending_status = "加冕决战胜利：%s 收旗臣服 → 美因茨大主教授大选帝侯金玺%s" % [
 			boss_name, ach_note]
 	else:
-		_pending_status = "加冕决战失利：%s 仍封锁法兰克福（可再战；胜则加冕）" % boss_name
+		_pending_status = "加冕决战失利。可立即再战，也可回王座厅训练、升级职业技能，挑战资格保留。"
 	_set_status(_pending_status)
 
 
 ## 前往终局面板（8 档评级 + 帝国分裂态势总结 + 定格插画占位）。
 func _on_open_end_game() -> void:
-	_save()
+	if not _show_endgame_entry() and not _endgame_shown():
+		return
 	GameState.goto_scene("res://scenes/end_game.tscn")
 
 
@@ -1173,7 +1203,7 @@ func _fire_achievements() -> Array:
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()
-	return r["unlocked"]
+	return AchievementSystem.display_names(ach_data, r.unlocked)
 
 
 ## DLC-1 M8「大选帝侯」（§5.3 / §5.4 终幕第 1 步）：加冕决战胜利时发 grosskurfurst{title}。
@@ -1189,18 +1219,21 @@ func _fire_grosskurfurst() -> Array:
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()
-	return r["unlocked"]
+	return AchievementSystem.display_names(ach_data, r.unlocked)
 
 
 func _on_next_season() -> void:
 	if not bool(_state.get("finished", false)):
 		_set_status("先结算当前赛季")
 		return
+	if _climax_available() or _show_endgame_entry():
+		_set_status("请先完成加冕决战" if _climax_available() else "请先查看终局")
+		return
 	_state = LeagueSystem.next_season(_state, _data)
 	_save()
 	_page = "match"
 	_render_page()
-	_set_status("进入新赛季：%s" % String(_state["league_id"]))
+	_set_status("进入新赛季：%s，距首场还有 %d 天" % [_league_title(), _state.days_left])
 
 
 func _grant(gold: int, kurestal: int) -> void:

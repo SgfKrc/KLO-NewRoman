@@ -23,7 +23,47 @@ func _run() -> void:
 	_test_reputation_gate()
 	print("[TEST] dungeon ALL PASS")
 	await _scene_smoke()
+	await _test_scene_gates()
 	quit()
+
+
+func _test_scene_gates() -> void:
+	var save = root.get_node("SaveSystem")
+	save.new_game(0)
+	var packed = load("res://scenes/dungeon.tscn")
+	save.data.dungeon = {"progress": {"dungeon6": 2}}
+	var dungeon = packed.instantiate()
+	root.add_child(dungeon)
+	await process_frame
+	assert(dungeon._labels.title.text == "混沌洞窟")
+	for index in range(2, 7):
+		var id := "dungeon%d" % index
+		dungeon._select(id)
+		assert(dungeon._unlock.disabled and dungeon._battle.disabled)
+		dungeon._on_unlock()
+		dungeon._on_battle()
+		dungeon._resolve(true)
+		assert(dungeon._status.text.contains("需达到"))
+		assert(dungeon._state.progress[id] == (2 if index == 6 else -1))
+	dungeon.queue_free()
+	await process_frame
+	var reputation := {}
+	for faction: String in ["royal", "golden", "blade", "shadow"]:
+		reputation[faction] = {"tier": 0, "points": 1000}
+	save.data.quests = {"reputation": reputation}
+	dungeon = packed.instantiate()
+	root.add_child(dungeon)
+	await process_frame
+	for index in range(2, 7):
+		var id := "dungeon%d" % index
+		dungeon._select(id)
+		assert(dungeon._unlock.disabled == (index == 6))
+		dungeon._on_unlock()
+		assert(not dungeon._battle.disabled)
+		assert(dungeon._state.progress[id] == (2 if index == 6 else 0))
+	dungeon.queue_free()
+	await process_frame
+	print("[TEST] D2-D6 gates, migrated reputation and preserved progress PASS")
 
 
 ## 场景冒烟：实例化 res://scenes/dungeon.tscn，验证 _ready 里的 UI 构建与数据读取不崩溃。
@@ -148,8 +188,17 @@ func _test_room_run() -> void:
 	assert(not bool(again["ok"]) and String(again["reason"]) == "already_completed")
 	assert(DungeonSystem.completed_count(st, data) == 1)
 	# 逐场文案按进度取
-	assert(String(DungeonSystem.match_desc(data, "dungeon1", 1)) == String(data["dungeons"]["dungeon1"]["match_descs"][0]))
-	assert(String(DungeonSystem.match_desc(data, "dungeon1", 3)) == String(data["dungeons"]["dungeon1"]["match_descs"][2]))
+	for id: String in data.dungeon_ids:
+		var info := DungeonSystem.info_of(data, id)
+		for field: String in ["title", "dungeon_desc", "boss_desc", "boss_defeat_speech"]:
+			assert(DungeonSystem.text(info, field) == info[field + "_zh"] and not info[field].is_empty())
+		for room in int(info.room_number):
+			assert(DungeonSystem.match_desc(data, id, room + 1) == info.match_descs_zh[room])
+			assert(not info.match_descs_zh[room].is_empty() and not info.match_descs[room].is_empty())
+	var fallback := data.duplicate(true)
+	fallback.dungeons.dungeon1.match_descs_zh[0] = null
+	assert(DungeonSystem.match_desc(fallback, "dungeon1", 1) == data.dungeons.dungeon1.match_descs[0])
+	assert(DungeonSystem.text({"title_zh": "  ", "title": "Original"}, "title") == "Original")
 	print("[TEST] dungeon room_run ok (dungeon1 3 房间通关)")
 
 
@@ -192,6 +241,16 @@ func _test_save_string() -> void:
 
 
 func _test_reputation_gate() -> void:
+	var state := DungeonSystem.new_state()
+	var tiers := {"royal": 3, "golden": 3, "blade": 3, "shadow": 3}
+	for index in range(2, 7):
+		var id := "dungeon%d" % index
+		assert(not DungeonSystem.unlock(state, id, data).ok)
+		assert(DungeonSystem.unlock(state, id, data, tiers).ok)
+		state.progress[id] = 2
+		assert(not DungeonSystem.is_available(state, id, data))
+		assert(DungeonSystem.is_available(state, id, data, tiers))
+		assert(DungeonSystem.unlock(state, id, data, tiers).state.progress[id] == 2)
 	# dungeon6: golden=3 / blade=3 / royal=-1(Null) / shadow=3（反汇编 QuestReputations.Init 参数）
 	var req: Dictionary = data["dungeons"]["dungeon6"]["quest_requirement"]
 	assert(int(req["golden"]) == 3 and int(req["blade"]) == 3 and int(req["royal"]) == -1 and int(req["shadow"]) == 3)

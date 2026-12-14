@@ -82,11 +82,9 @@ func _run() -> void:
 	print("[TEST] training completed ok (days=6, Lv.%d, xp=%d)" % [
 		int(inst._unit_state.get("level", 1)), int(inst._unit_state.get("xp", 0))])
 
-	# 4b) 训练项四维结算：健身在第 2 / 4 天各 +3 力经验；archer 力 6 → requiredExp 6
-	#     → 第 4 天满值 +1，力 6 → 7（反汇编 UpdateTrainingDays / UpdateStatPoint）
 	var str_after := int(inst._unit_state["stats"]["strength"])
-	if str_after != str_before + 1:
-		push_error("[TEST] 健身 6 天应让力 +1（%d → %d），实际 %d" % [str_before, str_before + 1, str_after])
+	if str_after != str_before + 8:
+		push_error("[TEST] 弓箭手升至 3 级力量成长 7，健身另加 1，实际 %d" % str_after)
 		quit(1)
 		return
 	print("[TEST] training item stats ok (力 %d -> %d, 健身第 2/4 天 +3 经验)" % [str_before, str_after])

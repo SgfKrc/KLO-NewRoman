@@ -10,12 +10,16 @@ extends Control
 ## 见 docs/market-frida.md）→ 界面显示移动版真值；Flash 参照表可切换对照。
 
 const MarketSystem := preload("res://scripts/systems/market_system.gd")
+const QuestSystem := preload("res://scripts/systems/quest_system.gd")
+const Achievements := preload("res://scripts/systems/achievement_system.gd")
 const DATA_PATH := "res://data/market.json"
 const SAVE_KEY := "market"
 
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
 var _data: Dictionary = {}
+var _dlc: Dictionary = {}
+var _cities: Array = []
 var _state: Dictionary = {}
 var _status: Label
 var _balance: Label
@@ -31,8 +35,12 @@ func _ready() -> void:
 	if _data.is_empty():
 		UI.label(self, "暂时无法取得报价，按 Esc 返回", Vector2(40, 90), 800, 20)
 		return
+	_dlc = ContentDB.get_dlc()
+	_cities = _dlc.get("hansa", {}).get("city_list", [])
 	_state = _load_state()
 	_sync_reputation()
+	if _award_hansa():
+		_save()
 	_build_ui()
 	_refresh()
 
@@ -72,13 +80,18 @@ func _build_ui() -> void:
 	UI.scene_bg(self, "quest_town")
 	UI.dim(self, 0.55)
 	UI.stage_lighting(self)
-	UI.header_bar(self, "黑市  ·  商旅兑换", "选择商会和兑换方向，报价已包含声望奖励。", Color("#59375e"))
+	var hint := "选择商会和兑换方向，报价已包含声望奖励。"
+	if not _cities.is_empty():
+		hint = "在五座自由市各成交一次，解锁「汉萨同盟之主」。两个兑换方向均可。"
+	UI.header_bar(self, "黑市  ·  商旅兑换" if _cities.is_empty() else "黑市  ·  汉萨同盟", hint, Color("#59375e"))
 	var frame := UI.panel(self, Rect2(156, 110, 968, 484))
 	frame.add_theme_stylebox_override("panel", UI.surface(Color("#211831f5"), Color("#94714d"), 16))
 	_balance = UI.label(frame, "", Vector2(32, 24), 904, 22, UI.GOLD_HI)
 	UI.divider(frame, Vector2(32, 72), 904, UI.GOLD_HI, 0.4)
 	for index in 2:
-		var faction := UI.button(frame, ["金鳞商会", "暗影军团"][index], Rect2(32 + 164 * index, 94, 152, 46), "plain", 17)
+		var merchant: Dictionary = _dlc.get("hansa", {}).get("reputation_factions", {}).get(["GoldenScale", "ShadowCorps"][index], {})
+		var label := String(merchant.get("name_zh", ["金鳞商会", "暗影军团"][index]))
+		var faction := UI.button(frame, label, Rect2(32 + 210 * index, 94, 198, 46), "plain", 17)
 		faction.pressed.connect(_on_faction.bind(index))
 		_factions.append(faction)
 		var direction := UI.button(frame, ["金币  →  水晶", "水晶  →  金币"][index], Rect2(560 + index * 194, 94, 182, 46), "plain", 17)
@@ -99,8 +112,19 @@ func _build_ui() -> void:
 
 func _sync_reputation() -> void:
 	var faction := "golden" if int(_state.faction) == 0 else "shadow"
-	var reputations: Dictionary = SaveSystem.data.get("quests", {}).get("reputation", {})
-	_state.reputation = clampi(int(reputations.get(faction, {}).get("tier", 0)), 0, 3)
+	_state.reputation = GameState._quest_state().reputation[faction].tier
+
+
+func _award_hansa() -> bool:
+	if _cities.is_empty() or _state.hansa_stations.size() < _cities.size():
+		return false
+	var data := Achievements.apply_dlc_achievements(_load_json("res://data/achievements.json"), _dlc)
+	var progress := Achievements.load_state(data, SaveSystem.data)
+	var result := Achievements.on_event(progress, data, "hansa_master", {"stations": _state.hansa_stations.size()})
+	if result.unlocked.is_empty():
+		return false
+	Achievements.save_state(result.state, SaveSystem.data)
+	return true
 
 
 func _availability() -> Dictionary:
@@ -119,6 +143,8 @@ func _refresh() -> void:
 	var wallet := _wallet()
 	var schedule := _availability()
 	_balance.text = "金币  %d      水晶  %d" % [wallet.gold, wallet.kurestal]
+	if not _cities.is_empty():
+		_balance.text += "　　　已通商  %d / %d" % [_state.hansa_stations.size(), _cities.size()]
 	for index in 2:
 		UI.style_button(_directions[index], "action" if index == int(_state.direction) else "plain", 17)
 		UI.style_button(_factions[index], "action" if index == int(_state.faction) else "plain", 17)
@@ -129,11 +155,16 @@ func _refresh() -> void:
 		var option := _options[index]
 		option.disabled = not quote.ok
 		option.text = "支付 %d %s\n↓\n获得 %d %s" % [quote.pay_amount, _currency(quote.pay_currency), quote.get_amount, _currency(quote.get_currency)]
+		if index < _cities.size():
+			var mark := " · 已通商" if _state.hansa_stations.has(index) else ""
+			option.text = "%s%s\n%s" % [_cities[index], mark, option.text]
 		UI.style_button(option, "action" if index == int(_state.selection) else "plain", 17)
 	var selected := MarketSystem.quote(_state, _data)
 	var have := int(wallet.get(selected.pay_currency, 0))
 	var need := int(selected.pay_amount)
-	_terms.text = "商会声望  %s     ·     本次额外获得 %d %s" % [["中立", "友好", "尊敬", "崇敬"][clampi(int(_state.reputation), 0, 3)], selected.extra, _currency(selected.get_currency)]
+	var faction := "golden" if int(_state.faction) == 0 else "shadow"
+	_terms.text = "%s声望  %s     ·     本次额外获得 %d %s" % [QuestSystem.faction_name(faction, _dlc),
+		QuestSystem.TIER_NAMES[int(_state.reputation)], selected.extra, _currency(selected.get_currency)]
 	_trade.disabled = not schedule.open or not selected.ok or have < need
 	if not schedule.open:
 		_status.text = "商队已离开，%d 天后重新开市。可在王座厅推进日程。" % schedule.days_left
@@ -169,15 +200,18 @@ func _on_trade() -> void:
 	if not _availability().open:
 		_refresh()
 		return
-	var result := MarketSystem.apply_trade(_state, _data, _wallet())
+	var result := MarketSystem.apply_trade(_state, _data, _wallet(), _dlc)
 	if not result.ok:
 		_refresh()
 		return
 	_state = result.state
 	_write_wallet(result.wallet)
+	var unlocked := _award_hansa()
 	_save()
 	_refresh()
 	_status.text = "兑换成功  ·  已获得 %d %s" % [result.received, _currency(result.get_currency)]
+	if unlocked:
+		_status.text += "　成就解锁：汉萨同盟之主"
 
 
 func _on_toggle_reference() -> void:

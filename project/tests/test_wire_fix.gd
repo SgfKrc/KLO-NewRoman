@@ -221,14 +221,16 @@ func _test_a5_end_game_scene_snapshot() -> void:
 	save_sys.data["kurestal"] = 50
 	save_sys.data["difficulty"] = 2   # Insane
 	save_sys.data["upgrade_facility"] = {"admin": 0, "training": -1, "battle": -1, "quest": -1}
-	save_sys.data["achievements_state"] = {"a1": {"is_achieved": true}, "a2": {"is_achieved": false}}
+	save_sys.data["achievements_state"] = {"Q1": {"is_achieved": true}, "Q2": {"is_achieved": false},
+		"unknown": {"is_achieved": true}}
 	var inst = load("res://scenes/end_game.tscn").instantiate()
 	root.add_child(inst)
 	await create_timer(0.4).timeout
 	var snap: Dictionary = inst._build_snapshot()
 	_check(int(snap.get("difficulty_index", -1)) == 2, "终局应读到存档难度 Insane，实际 %d" % int(snap.get("difficulty_index", -1)))
 	_check(String(snap.get("difficulty_mode", "")) == "Insane")
-	_check(int(snap.get("achieved_achievements", -1)) == 1, "终局应读到已达成成就数")
+	_check(int(snap.get("achieved_achievements", -1)) == 1, "终局只累计已达成的有效成就")
+	_check(save_sys.data.achievements_state.unknown.is_achieved, "计算终局分数时保留未知成就")
 	_check(int(snap.get("total_achievements", 0)) == 54, "成就总数应为 54，实际 %d" % int(snap.get("total_achievements", 0)))
 	_check(int(snap.get("gold", -1)) == 10000 and int(snap.get("kurestal", -1)) == 50, "终局应读到 gold/kurestal")
 	_check(int(snap.get("upgrades_pct", -1)) == 2, "设施 1 级 / 41 = 2%%，实际 %d" % int(snap.get("upgrades_pct", -1)))

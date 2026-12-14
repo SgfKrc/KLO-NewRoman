@@ -2,7 +2,7 @@ extends Control
 ## 招募界面（Recruitment）—— 还原原版「选择招募地点 → 等待天数 → 7 天内从候选里挑人」。
 ##
 ## 视觉：assets/ui/RecruitmentAtlas.png 的原版精灵（rect 从 Unity UIAtlas 直读，见 data/recruitment.json.sprites）
-##   place 卡（idle/selected/locked）、RECRUIT UNIT 按钮（idle/unav）、职业小图标（GenericWindowAtlas 的
+##   职业小图标（GenericWindowAtlas 的
 ##   ui_classicons_small_*）、四项属性图标（stats_str/vit/int/agi）。
 ## 背景：assets/scenes/recruitment_{place}.png；工程里没有这些文件时回退到已有场景图（data 里的 scene_fallback）。
 ## 逻辑：scripts/systems/recruitment_system.gd（纯逻辑，测试 tests/test_recruitment.gd）。
@@ -15,6 +15,8 @@ const RecruitmentSystem := preload("res://scripts/systems/recruitment_system.gd"
 const UFS := preload("res://scripts/systems/upgrade_facility_system.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
 const ClsDB := preload("res://scripts/systems/classdb_system.gd")
+const Party := preload("res://scripts/systems/party_system.gd")
+const ClassAdv := preload("res://scripts/systems/classadv_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
@@ -38,7 +40,6 @@ const CLASS_ICON := {
 	"knight": "t1_k_knight", "archer": "t1_a_archer", "warrior": "t1_w_warr",
 	"magi": "t1_m_mage", "thief": "t2_t_thief",
 }
-const CLASS_NAME_ZH := {"knight": "骑士", "archer": "弓箭手", "warrior": "勇士", "magi": "魔法师", "thief": "盗贼"}
 const STAT_ICON := {"str": "stats_str", "vit": "stats_vit", "int": "stats_int", "agi": "stats_agi"}
 const STAT_NAME := {"str": "力", "vit": "体", "int": "智", "agi": "敏"}
 
@@ -49,7 +50,7 @@ var _candidate_stats: Dictionary = {}
 var _labels: Dictionary = {}
 var _cards: Dictionary = {}
 var _slots: Array = []
-var _btn_recruit: TextureButton
+var _btn_recruit: Button
 var _detail_avatar: TextureRect
 var _bg: TextureRect
 var _rng := RandomNumberGenerator.new()
@@ -74,49 +75,31 @@ func _ready() -> void:
 # ────────────────────────────── 状态 ──────────────────────────────
 
 func _load_state() -> void:
-	var saved: Dictionary = SaveSystem.data.get("recruitment", {})
-	if saved.is_empty():
-		_state = RecruitmentSystem.new_state()
-	else:
-		_state = RecruitmentSystem.from_save_dict(saved)
-		# 候选窗口剩余天数不在 Rec* 存档字段里（from_save_dict 会重置为 7），
-		# 日循环统一入口把它写在扩展键 _window_days 上，这里读回以保持连续。
-		if saved.has("_window_days"):
-			_state["window_days"] = maxi(0, int(saved["_window_days"]))
-	_load_unique_state()
+	var calendar := DayLoopSystem._calendar_from(SaveSystem.data, {})
+	var year := RecruitmentSystem.year_for_calendar(int(calendar.year))
+	_state = RecruitmentSystem.from_save_dict(SaveSystem.data.get("recruitment", {}), year, int(calendar.month))
+	var dlc := ContentDB.get_dlc()
+	RecruitmentSystem.load_unique_state(_state, SaveSystem.data, dlc)
+	_state = RecruitmentSystem.advance_unique_days(_state, 0, {"dlc": dlc, "ctx": _requirements()}).state
+	for candidate: Dictionary in _state.candidates:
+		if candidate.get("unique") is Dictionary:
+			var instance := String(candidate.unique.get("unit_id", ""))
+			candidate.unique.display = candidate.unique.get("display_zh", RecruitmentSystem.unique_name(instance, dlc))
 	_place_id = RecruitmentSystem.place_of_state(_state)
+	_selected = -1
+	_candidate_stats = {}
 
 
-# ── unique 独特角色：激活/拥有/天数（原版 EventUniqueCharManager 的 iXxxDayCount 与 isUni*Enable）──
-# 存档键 recruitment_unique 是**重制扩展键**（原版没有独立键，开关是 static bool + PlayerPrefs Uni*Days/Completed）。
-const UNIQUE_KEY := "recruitment_unique"
-
-
-func _load_unique_state() -> void:
-	var u: Dictionary = SaveSystem.data.get(UNIQUE_KEY, {})
-	if u is Dictionary and not u.is_empty():
-		_state["unique_enabled"] = Array(u.get("enabled", []))
-		_state["unique_owned"] = Array(u.get("owned", []))
-		var counts = u.get("day_counts", {})
-		_state["unique_day_counts"] = counts if counts is Dictionary else {}
-
-
-func _save_unique_state() -> void:
-	SaveSystem.data[UNIQUE_KEY] = {
-		"enabled": Array(_state.get("unique_enabled", [])),
-		"owned": Array(_state.get("unique_owned", [])),
-		"day_counts": _state.get("unique_day_counts", {}),
-		"_note": "重制扩展键：原版把 isUni*Enable 放 static bool、Uni*Days/Completed 放 PlayerPrefs；机制见 data/recruitment.json.unique_units.mechanism",
-	}
+func _requirements() -> Dictionary:
+	return RecruitmentSystem.requirements_from_save(SaveSystem.data, ContentDB.get_dlc())
 
 
 func _save_state() -> void:
-	var d := RecruitmentSystem.to_save_dict(_state)
-	# 原版 Rec* 存档键里没有"候选窗口剩余天数"；日循环统一入口用扩展键 _window_days 延续窗口。
-	if int(_state.get("window_days", 0)) > 0:
-		d["_window_days"] = int(_state["window_days"])
-	SaveSystem.data["recruitment"] = d
-	_save_unique_state()
+	var calendar := DayLoopSystem._calendar_from(SaveSystem.data, {})
+	var year := RecruitmentSystem.year_for_calendar(int(calendar.year))
+	SaveSystem.data["recruitment"] = RecruitmentSystem.to_save_dict(_state, RecruitmentSystem.pool_year_for(year))
+	RecruitmentSystem.save_unique_state(_state, SaveSystem.data)
+	RecruitmentSystem.record_league_wins(SaveSystem.data, ContentDB.get_dlc())
 	SaveSystem.save_game()
 
 
@@ -165,9 +148,9 @@ func _set_place_background(place_id: String) -> void:
 
 
 func _build_top() -> void:
-	var title := UI.label(self, "招募 · RECRUITMENT", Vector2(28, 18), 700.0, 32, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 4)
+	var title := UI.label(self, "招募所", Vector2(28, 18), 700.0, 32, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	title.name = "Title"
-	UI.label(self, "RECRUITMENT OFFICE", Vector2(30, 56), 400.0, 12,
+	UI.label(self, "派出招募队，寻找新伙伴", Vector2(30, 56), 400.0, 12,
 		Color(0.86, 0.80, 0.94, 0.60), HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_labels["resource"] = UI.label(self, "", Vector2(760, 26), 500.0, 20,
 		UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 3)
@@ -177,45 +160,28 @@ func _build_top() -> void:
 # ────────────────────────────── 地点卡 ──────────────────────────────
 
 func _build_places() -> void:
-	var ids := RecruitmentSystem.place_ids()
-	for i in ids.size():
-		var pid := String(ids[i])
-		var btn := TextureButton.new()
-		btn.name = "Place_%s" % pid
-		btn.texture_normal = _tex(ATLAS, _place_rect(pid, "idle"))
-		btn.texture_hover = _tex(ATLAS, _place_rect(pid, "selected"))
-		btn.texture_pressed = _tex(ATLAS, _place_rect(pid, "selected"))
-		btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-		btn.ignore_texture_size = true
-		btn.custom_minimum_size = Vector2.ZERO
-		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.pressed.connect(func() -> void: _on_place(pid))
-		add_child(btn)
-		btn.position = Vector2(CARD_X, float(CARD_YS[i]))
-		btn.size = Vector2(CARD_W, CARD_H)
-		_cards[pid] = btn
-		var p := RecruitmentSystem.get_place(pid)
-		var nm := UI.label(self, String(p.get("name_zh", pid)), Vector2(CARD_X + 8, float(CARD_YS[i]) + 4),
-			200.0, 20, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 4)
-		nm.name = "PlaceName_%s" % pid
-		var sub := UI.label(self, "%d 天 / %d 金" % [int(p.get("days", 0)), int(p.get("gold", 0))],
-			Vector2(CARD_X + 8, float(CARD_YS[i]) + 26), 200.0, 13,
-			Color(1, 0.86, 0.55, 0.9), HORIZONTAL_ALIGNMENT_LEFT, 3)
-		sub.name = "PlaceSub_%s" % pid
-
-
-func _place_rect(place_id: String, state: String) -> Array:
-	var sel: Dictionary = RecruitmentSystem.data().get("sprites", {}).get("selection", {})
-	var entry: Dictionary = sel.get(place_id, {})
-	if state == "locked":
-		var locked = entry.get("locked", null)
-		if locked is Array:
-			return locked
-		state = "idle"
-	var r = entry.get(state, null)
-	if r is Array:
-		return r
-	return []
+	var places := RecruitmentSystem.places()
+	var selection: Dictionary = RecruitmentSystem.data().sprites.selection
+	for index in places.size():
+		var place: Dictionary = places[index]
+		var location := String(place.id)
+		var card := UI.button(self, "", Rect2(CARD_X, CARD_YS[index], CARD_W, CARD_H), "plain")
+		card.name = "Place_%s" % location
+		card.pressed.connect(_on_place.bind(location))
+		_cards[location] = card
+		var region: Array = selection[location].idle
+		var illustration := TextureRect.new()
+		illustration.name = "Landscape"
+		illustration.texture = UI.region(ATLAS, Rect2(region[0] + 4, region[1] + 6, 160, 204))
+		illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		illustration.position = Vector2(10, 10)
+		illustration.size = Vector2(80, 102)
+		illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(illustration)
+		UI.label(card, place.name_zh, Vector2(102, 10), 130, 22, UI.GOLD_HI).name = "PlaceName"
+		UI.label(card, "搜索费 %d 金" % place.gold, Vector2(102, 46), 130, 15, UI.TEXT)
+		UI.label(card, "耗时 %d 天" % place.days, Vector2(102, 68), 130, 14, UI.TEXT)
+		UI.label(card, "", Vector2(101, 91), 136, 13, UI.GOLD_HI).name = "PlaceStatus"
 
 
 func _on_place(place_id: String) -> void:
@@ -229,7 +195,7 @@ func _on_place(place_id: String) -> void:
 		_set_status("请先处理当前名单，或等待保留期结束。")
 		return
 	_place_id = place_id
-	_set_status("已选择%s，花费 %d 金币，耗时 %d 天。" % [RecruitmentSystem.place_name(place_id), RecruitmentSystem.gold_of(place_id), RecruitmentSystem.days_of(place_id)])
+	_set_status("已选%s，搜索费 %d 金，耗时 %d 天。签约另付，请预留金币。" % [RecruitmentSystem.place_name(place_id), RecruitmentSystem.gold_of(place_id), RecruitmentSystem.days_of(place_id)])
 	_state["place"] = RecruitmentSystem.place_index(place_id)
 	_selected = -1
 	_candidate_stats = {}
@@ -245,17 +211,20 @@ func _build_grid() -> void:
 	head.name = "GridHead"
 	_labels["window"] = UI.label(self, "", Vector2(GRID_X + 120, 92), 380.0, 14,
 		UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	# unique 状态行（原版 isUni*Enable 开关；eventDurationDay 未导出 → 明示）
-	_labels["unique"] = UI.label(self, "", Vector2(GRID_X, 566), 600.0, 13,
+	var guide := UI.panel(self, Rect2(GRID_X, 404, 584, 190))
+	guide.name = "UniqueGuide"
+	_labels["unique"] = UI.label(self, "", Vector2(GRID_X + 14, 412), 556.0, 14,
 		UI.GOLD_HI, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_labels["unique"].name = "UniqueStatus"
-	var empty := UI.panel(self, Rect2(GRID_X, 162, 584, 330))
+	_labels.unique.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_labels.unique.size.y = 174
+	var empty := UI.panel(self, Rect2(GRID_X, 136, 584, 250))
 	empty.name = "EmptyList"
 	empty.add_theme_stylebox_override("panel", UI.surface(Color("#241b32dc"), Color("#5d486d"), 14))
 	for index in 3:
-		UI.avatar(empty, ["knight", "archer", "magician"][index], Rect2(142 + index * 100, 46, 88, 102))
-	_labels["empty_title"] = UI.label(empty, "", Vector2(12, 168), 560, 23, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER)
-	_labels["empty_body"] = UI.label(empty, "", Vector2(12, 222), 560, 16, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		UI.avatar(empty, ["knight", "archer", "magician"][index], Rect2(142 + index * 100, 16, 88, 102))
+	_labels["empty_title"] = UI.label(empty, "", Vector2(12, 130), 560, 23, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER)
+	_labels["empty_body"] = UI.label(empty, "", Vector2(12, 166), 560, 16, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	_labels.empty_body.size.y = 64
 
 
@@ -317,15 +286,15 @@ func _rebuild_slots() -> void:
 		if bool(c.get("empty", false)):
 			txt = "空槽"
 		elif is_uniq:
-			txt = "★ %s\nLv.%d" % [String((c["unique"] as Dictionary).get("display", "独特角色")), int(c.get("level", 0))]
+			txt = "★ %s\n%d 级" % [String((c["unique"] as Dictionary).get("display", "独特角色")), int(c.get("level", 0))]
 		else:
-			txt = "%s\nLv.%d" % [String(CLASS_NAME_ZH.get(String(c.get("class_key", "")), "?")), int(c.get("level", 0))]
+			txt = "%s\n%d 级" % [_class_name_zh(c.class_key), int(c.level)]
 		var l := Label.new()
 		l.text = txt
 		l.position = Vector2(48, 8)
 		l.size = Vector2(SLOT_W - 52, SLOT_H - 16)
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.tooltip_text = txt
+		b.tooltip_text = "%s\n签约费 %d 金" % [txt, int(c.get("salary", 0))]
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 13)
 		l.add_theme_color_override("font_color", UI.MUTED if bool(c.get("empty", false)) else (UI.GOLD_HI if is_uniq else UI.TEXT))
@@ -337,7 +306,7 @@ func _rebuild_slots() -> void:
 		if is_uniq:
 			b.add_theme_stylebox_override("normal", UI.plate_box(Color(0.42, 0.32, 0.08, 0.96), 5, 12))
 			b.add_theme_stylebox_override("hover", UI.plate_box(Color(0.55, 0.42, 0.12, 0.98), 5, 12))
-			var tag := UI.label(b, "UNIQUE", Vector2(6, SLOT_H - 20), 62.0, 11, UI.GOLD_HI,
+			var tag := UI.label(b, "十杰" if c.has("hero_id") else "独特", Vector2(6, SLOT_H - 20), 62.0, 11, UI.GOLD_HI,
 				HORIZONTAL_ALIGNMENT_LEFT, 2)
 			tag.name = "UniqueTag"
 			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -396,25 +365,16 @@ func _build_detail() -> void:
 		_labels["stat_" + key] = UI.label(self, "%s —" % STAT_NAME[key],
 			Vector2(PANEL_RECT.position.x + 60, y0 + idx * 32 - 2), 250.0, 15,
 			UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	_labels["salary"] = UI.label(self, "工资 —", Vector2(PANEL_RECT.position.x + 24, y0 + 132),
+	_labels["salary"] = UI.label(self, "签约费 —", Vector2(PANEL_RECT.position.x + 24, y0 + 132),
 		310.0, 14, UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	# RECRUIT UNIT 原版按钮（idle / unav）
-	_btn_recruit = TextureButton.new()
+	_btn_recruit = UI.royal_button(self, "签约录用", Rect2(PANEL_RECT.position.x + 24,
+		PANEL_RECT.position.y + 366, 308, 62), "primary", 21)
 	_btn_recruit.name = "RecruitBtn"
-	var btn_sprites: Dictionary = RecruitmentSystem.data().get("sprites", {}).get("recruit_btn", {})
-	_btn_recruit.texture_normal = _tex(ATLAS, btn_sprites.get("idle", []))
-	_btn_recruit.texture_hover = _tex(ATLAS, btn_sprites.get("rover", []))
-	_btn_recruit.texture_disabled = _tex(ATLAS, btn_sprites.get("unav", []))
-	_btn_recruit.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	_btn_recruit.ignore_texture_size = true
-	_btn_recruit.custom_minimum_size = Vector2.ZERO
-	_btn_recruit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_btn_recruit.pressed.connect(_on_recruit)
-	add_child(_btn_recruit)
-	_btn_recruit.position = Vector2(PANEL_RECT.position.x + 96, PANEL_RECT.position.y + 364)
-	_btn_recruit.size = Vector2(163, 100)
-	_labels["hint"] = UI.label(self, "", Vector2(PANEL_RECT.position.x + 20, PANEL_RECT.position.y + 472),
-		318.0, 12, UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_btn_recruit.pressed.connect(_request_recruit)
+	_labels["hint"] = UI.label(self, "", Vector2(PANEL_RECT.position.x + 20, PANEL_RECT.position.y + 458),
+		318.0, 13, UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_labels.hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_labels.hint.size.y = 50
 
 
 # ────────────────────────────── 底栏 ──────────────────────────────
@@ -440,7 +400,7 @@ func _request_search() -> void:
 	if not _place_id.is_empty():
 		var cost := RecruitmentSystem.gold_of(_place_id)
 		if cost >= 1000 and cost <= _gold():
-			UI.confirm(self, "派出招募队", "前往%s招募，花费 %d 金币。" % [RecruitmentSystem.place_name(_place_id), cost], "开始招募", _on_start)
+			UI.confirm(self, "派出招募队", "前往%s搜索，支付 %d 金，余额 %d 金。候选人签约费另付。" % [RecruitmentSystem.place_name(_place_id), cost, _gold() - cost], "开始招募", _on_start)
 			return
 	_on_start()
 
@@ -500,38 +460,65 @@ func _on_day() -> void:
 	_refresh()
 
 
-func _on_recruit() -> void:
-	if _selected < 0:
+func _class_name_zh(profession: String) -> String:
+	return "机械骑士" if profession == "android_guy" else ClsDB.display_name(profession)
+
+
+func _deployment() -> String:
+	return "加入出战队伍" if GameState.ally_units().size() < GameState.party_capacity() else "进入替补，可在王座厅换人"
+
+
+func _request_recruit() -> void:
+	if _selected < 0 or _selected >= _state.candidates.size():
+		return
+	var candidate: Dictionary = _state.candidates[_selected]
+	var check := RecruitmentSystem.signing_check(_state, candidate, _gold(), _requirements(), ContentDB.get_dlc())
+	if not check.ok:
+		_set_status(check.text)
+		_refresh_detail()
+		return
+	var title := _class_name_zh(candidate.class_key)
+	if candidate.unique is Dictionary:
+		title = candidate.unique.display
+	var message := "%s %d 级 将%s。\n一次性支付 %d 金，签约后剩余 %d 金。" % [
+		title, int(candidate.level), _deployment(), check.cost, _gold() - int(check.cost)]
+	UI.confirm(self, "确认签约", message, "支付 %d 金" % check.cost, _on_recruit.bind(candidate))
+
+
+func _on_recruit(expected: Dictionary = {}) -> void:
+	if _selected < 0 or _selected >= _state.candidates.size():
 		_set_status("先点一个候选")
 		return
-	var roster: Array = SaveSystem.data.get("recruitment_roster", [])
-	var r := RecruitmentSystem.recruit(_state, _selected, roster.size(), GameState.party_capacity(), _rng)
-	if not bool(r["ok"]):
-		match String(r["reason"]):
-			"empty_slot":
-				_set_status("空槽不能招募")
-			"roster_full":
-				_set_status("编队已满，请先在王座厅扩充编队。" if roster.size() < 5 else "编队已满，最多上阵 5 位伙伴。")
-			_:
-				_set_status("招募失败")
+	if not expected.is_empty() and not is_same(expected, _state.candidates[_selected]):
+		_set_status("名单已变化，请重新确认。")
 		return
-	_state = r["state"]
-	roster.append(r["unit"])
+	var roster: Array = SaveSystem.data.get("recruitment_roster", [])
+	var dlc := ContentDB.get_dlc()
+	var result := RecruitmentSystem.recruit(_state, _selected, roster.size(), 0, _rng, _gold(), _requirements(), dlc)
+	if not result.ok:
+		_set_status(result.get("text", "招募失败"))
+		_refresh_detail()
+		return
+	var destination := _deployment()
+	var unit: Dictionary = result.unit
+	_state = result.state
+	SaveSystem.data.gold = result.gold
+	roster.append(unit)
 	SaveSystem.data["recruitment_roster"] = roster
+	Party.discover(SaveSystem.data, unit.unit_id)
+	if unit.has("hero_id"):
+		var heroes: Dictionary = SaveSystem.data.get("dlc_heroes", {})
+		SaveSystem.data["dlc_heroes"] = ClassAdv.record_hero_state(heroes, unit.hero_id, {
+			"recruited": true, "awakened": false, "track": unit.track, "level": unit.level,
+		})
+	var ach_note := _fire_recruit_achievements(unit)
 	_selected = -1
 	_candidate_stats = {}
 	_save_state()
-	var u: Dictionary = r["unit"]
-	var uid := String(u["unit_id"])
-	var zh := String(CLASS_NAME_ZH.get(uid, uid))
-	var lv := int(u["level"])
-	var ach_note := _fire_recruit_achievements(u)
-	if u.get("unique") != null:
-		var ud := u["unique"] as Dictionary
-		_set_status("已招募独特角色：★ %s（%s Lv.%d）—— 一次性，之后不再投放%s" % [
-			String(ud.get("display", "")), zh, lv, ach_note])
-	else:
-		_set_status("已招募：%s Lv.%d%s" % [zh, lv, ach_note])
+	var title := _class_name_zh(unit.unit_id)
+	if unit.unique is Dictionary:
+		title = "★ " + String(unit.unique.display)
+	_set_status("已签约 %s %d 级，支付 %d 金，%s。%s" % [title, unit.level, result.cost, destination, ach_note])
 	AudioBus.play_sfx(load("res://assets/audio/ClassAdvanced.wav"))
 	_refresh()
 
@@ -539,7 +526,7 @@ func _on_recruit() -> void:
 ## 成就事件钩子：招募成功 → unit_recruited；带 unique → 再发 unique_recruited（含 unit_id/field）。
 ## 原版 AddAchievementCount 调用点未导出，这里按成就描述（R1-R17）接线。
 func _fire_recruit_achievements(unit: Dictionary) -> String:
-	var ach_data := _json("res://data/achievements.json")
+	var ach_data := AchievementSystem.apply_dlc_achievements(_json("res://data/achievements.json"), ContentDB.get_dlc())
 	if ach_data.is_empty():
 		return ""
 	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)
@@ -555,7 +542,8 @@ func _fire_recruit_achievements(unit: Dictionary) -> String:
 	var unlocked: Array = r.get("unlocked", [])
 	if unlocked.is_empty():
 		return ""
-	return "　成就解锁：%s" % ", ".join(unlocked)
+	var names := AchievementSystem.display_names(ach_data, unlocked)
+	return "　成就解锁：%s" % "、".join(names)
 
 
 func _json(path: String) -> Dictionary:
@@ -585,33 +573,19 @@ func _refresh() -> void:
 		_gold(), int(SaveSystem.data.get("kurestal", 0)), RecruitmentSystem.facility_level(_facilities())]
 	# 地点卡状态
 	for pid: String in RecruitmentSystem.place_ids():
-		var btn: TextureButton = _cards.get(pid, null)
-		if btn == null:
-			continue
+		var card: Button = _cards[pid]
 		var unlocked := RecruitmentSystem.unlock_ok(pid, _facilities())
-		var is_sel := pid == _place_id and unlocked
-		btn.texture_normal = _tex(ATLAS, _place_rect(pid, "idle" if unlocked else "locked"))
-		btn.texture_hover = _tex(ATLAS, _place_rect(pid, "selected" if unlocked else "locked"))
-		btn.texture_pressed = btn.texture_hover
-		btn.modulate = Color(1, 1, 1, 1) if unlocked else Color(0.82, 0.82, 0.9, 0.85)
-		if is_sel:
-			btn.texture_normal = _tex(ATLAS, _place_rect(pid, "selected"))
+		var selected := pid == _place_id and unlocked
+		UI.style_button(card, "primary" if selected else "plain", 16)
+		card.modulate = Color.WHITE if unlocked else Color(0.76, 0.74, 0.83)
+		var status: Label = card.get_node("PlaceStatus")
+		status.text = "已选中" if selected else "可搜索"
+		if not unlocked:
+			status.text = RecruitmentSystem.unlock_text(pid)
+		card.tooltip_text = "%s · %s" % [RecruitmentSystem.place_name(pid), status.text]
 	_rebuild_slots()
 	_refresh_detail()
-	# unique 状态（原版 EventUniqueCharManager 的 isUni*Enable 开关；eventDurationDay 未导出 → 明示）
-	if _labels.has("unique"):
-		if _place_id.is_empty():
-			_labels["unique"].text = "每个地点都可能遇见不同的独特伙伴。"
-		else:
-			var ustat := RecruitmentSystem.unique_status(_place_id, _state)
-			var ad = ustat.get("activation_days")
-			var ad_txt := "等待事件" if ad == null else "%d 天" % int(ad)
-			_labels["unique"].text = "独特角色 %s：激活 %d · 待投放 %d · 已招募 %d ／ 共 %d（激活门槛 %s）" % [
-				RecruitmentSystem.place_name(_place_id),
-				Array(ustat.get("active", [])).size(),
-				Array(ustat.get("pending", [])).size(),
-				Array(ustat.get("owned", [])).size(),
-				int(ustat.get("total", 0)), ad_txt]
+	_refresh_unique_guide()
 	# 窗口/搜索进度
 	var searching := bool(_state.get("searching", false))
 	var window := int(_state.get("window_days", 0))
@@ -628,9 +602,9 @@ func _refresh() -> void:
 	if searching:
 		UI.guide(self, "recruit_wait", "等待招募队", "可以先回王座厅安排训练，或在这里推进日期。名单送达后请及时挑选。", Rect2(442, 662, 128, 42))
 	elif window > 0:
-		UI.guide(self, "recruit_list", "招募名单已到", "选择头像查看候选人的能力，确认后加入编队。请留意名单保留时间。", Rect2(284, 114, 112, 86))
+		UI.guide(self, "recruit_list", "招募名单已到", "选择头像查看能力和签约费，确认后一次性付款。出战位置满时，新伙伴进入替补。", Rect2(284, 114, 112, 86))
 	else:
-		UI.guide(self, "recruit", "派出招募队", "选择左侧地点，再点击下方的开始招募。乡镇招募需要 500 金币，资金不足可先做任务。", Rect2(20, 104, 240, 122))
+		UI.guide(self, "recruit", "派出招募队", "选择地点后点击开始招募。乡镇搜索费 500 金，签约另付。开局每名普通伙伴需预留 1200～1400 金。", Rect2(20, 104, 240, 122))
 	if _labels["status"].text.is_empty():
 		if searching:
 			_set_status("招募队前往 %s，还剩 %d 天" % [RecruitmentSystem.place_name(_place_id), int(_state.get("days_left", 0))])
@@ -644,6 +618,46 @@ func _refresh() -> void:
 				RecruitmentSystem.gold_of(_place_id)])
 
 
+func _refresh_unique_guide() -> void:
+	if _place_id.is_empty():
+		_labels.unique.text = "独特伙伴 · 选择地点查看招募条件。每次搜索最多遇见一位。\n签约只付一次，出战位置已满的伙伴将进入替补。"
+		return
+	var dlc := ContentDB.get_dlc()
+	var context := _requirements()
+	var searching := bool(_state.searching)
+	var window := int(_state.window_days) > 0
+	if not searching and not window:
+		context.gold = maxi(0, _gold() - RecruitmentSystem.gold_of(_place_id))
+	var lines := PackedStringArray(["独特伙伴 · 每次至多一位，已签约的伙伴不会再次出现。"])
+	if not dlc.is_empty():
+		lines[0] = "独特伙伴 · 每次至多一位，优先十杰。请在搜索费之外预留签约费。"
+	for entry: Dictionary in RecruitmentSystem.unique_pool_of(_place_id, true, dlc):
+		var instance := String(entry.unit_id)
+		var title := RecruitmentSystem.unique_name(instance, dlc)
+		var status := "可遇见"
+		if _state.unique_owned.has(instance):
+			status = "已签约"
+		elif window and _state.unique_found and _state.candidates[0].unique.unit_id == instance:
+			status = "已在本次名单中"
+		elif not RecruitmentSystem.hero_override(instance, dlc).is_empty():
+			var price := RecruitmentSystem.hero_recruit_price(dlc, instance)
+			title += "（%d 金）" % price
+			var check := RecruitmentSystem.hero_requirements_ok(dlc, instance, context)
+			var missing := PackedStringArray()
+			for condition: Dictionary in check.missing:
+				if condition.key == "gold":
+					missing.append("还差 %d 金" % (price - int(context.gold)))
+				else:
+					missing.append(condition.text_zh)
+			if not missing.is_empty():
+				status = "、".join(missing)
+		elif not _state.unique_enabled.has(instance):
+			var remaining := RecruitmentSystem.unique_activation_days() - int(_state.unique_day_counts.get(instance, 0))
+			status = "再过 %d 天可遇见" % remaining
+		lines.append("%s · %s" % [title, status])
+	_labels.unique.text = "\n".join(lines)
+
+
 func _refresh_detail() -> void:
 	var cands: Array = _state.get("candidates", [])
 	var has := _selected >= 0 and _selected < cands.size()
@@ -655,9 +669,10 @@ func _refresh_detail() -> void:
 		_labels["rarity"].text = ""
 		for key: String in ["str", "vit", "int", "agi"]:
 			_labels["stat_" + key].text = "%s —" % STAT_NAME[key]
-		_labels["salary"].text = "工资 —"
+		_labels["salary"].text = "签约费 —"
 		_btn_recruit.disabled = true
-		_labels["hint"].text = "选择候选人查看属性和每日工资。"
+		_labels["hint"].text = "选择候选人查看属性与一次性签约费。"
+		_btn_recruit.tooltip_text = ""
 		if _detail_avatar != null:
 			_detail_avatar.visible = false
 		return
@@ -671,9 +686,9 @@ func _refresh_detail() -> void:
 		_labels["name"].text = "★ %s" % String((uq as Dictionary).get("display", "独特角色"))
 		_labels["name"].add_theme_color_override("font_color", UI.GOLD_HI)
 	else:
-		_labels["name"].text = "候选 #%d" % (int(c.get("slot", 0)) + 1)
+		_labels["name"].text = "候选人 %d" % (int(c.get("slot", 0)) + 1)
 		_labels["name"].add_theme_color_override("font_color", UI.GOLD_HI)
-	_labels["class"].text = "%s · Lv.%d" % [String(CLASS_NAME_ZH.get(ck, ck)), int(c.get("level", 0))]
+	_labels["class"].text = "%s · %d 级" % [_class_name_zh(ck), int(c.get("level", 0))]
 	var rar = c.get("rarity")
 	if uq != null:
 		_labels["rarity"].text = "唯一  ·  招募后不再出现"
@@ -689,12 +704,11 @@ func _refresh_detail() -> void:
 	}
 	for key: String in ["str", "vit", "int", "agi"]:
 		_labels["stat_" + key].text = "%s %s" % [STAT_NAME[key], str(vals[key])]
-	var rar_id := 0 if c.get("rarity") == null else int(c.get("rarity"))
-	var enum_id := RecruitmentSystem.unit_enum_id_by_key(ck)
-	var rng := RecruitmentSystem.salary_range_for(enum_id, int(c.get("level", 1)), rar_id)
-	_labels["salary"].text = "工资 %d~%d 金/天" % [int(rng[0]), int(rng[1])]
-	_btn_recruit.disabled = false
-	_labels["hint"].text = "招募后将自动加入出战编队。"
+	var check := RecruitmentSystem.signing_check(_state, c, _gold(), _requirements(), ContentDB.get_dlc())
+	_labels["salary"].text = "一次性签约费 %d 金" % check.cost
+	_btn_recruit.disabled = not check.ok
+	_labels["hint"].text = "签约后将%s。" % _deployment() if check.ok else check.text
+	_btn_recruit.tooltip_text = _labels.hint.text
 
 
 func _set_status(text: String) -> void:
@@ -756,7 +770,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			f["admin"] = c
 			UFS.write_to_save(SaveSystem.data, f)
 			SaveSystem.save_game()
-			_set_status("调试：行政办公室 → LV%d" % (c + 1))
+			_set_status("调试：行政办公室 → %d 级" % (c + 1))
 			_refresh()
 		KEY_F2:
 			SaveSystem.data["gold"] = _gold() + 1000
@@ -766,8 +780,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F3:
 			_on_day()
 		KEY_F4:
-			# 演示：模拟 EventUniqueCharManager.ActivateXxx()（原版 eventDurationDay 到点自动调用，
-			# 该数值未导出 → 演示里用按键手动激活，避免伪造天数阈值）
 			if _place_id.is_empty():
 				_set_status("调试：先选一个招募地点")
 				return
@@ -786,8 +798,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if picked.is_empty():
 				_set_status("调试：该地点没有可激活的独特角色（已激活或已招募）")
 				return
-			_state = RecruitmentSystem.activate_unique(_state, String(picked["unit_id"]), {}, ContentDB.get_dlc())["state"]
+			var activation := RecruitmentSystem.activate_unique(_state, picked.unit_id, _requirements(), ContentDB.get_dlc())
+			if not activation.ok:
+				_set_status("尚未满足招募条件，请查看独特伙伴提示。")
+				return
+			_state = activation.state
 			_save_state()
-			_set_status("调试：已激活独特角色 %s（模拟 ActivateXxx，原版由 eventDurationDay 触发）"
-				% String(picked.get("display", "")))
+			_set_status("调试：已激活独特角色 %s" % RecruitmentSystem.unique_name(picked.unit_id, ContentDB.get_dlc()))
 			_refresh()

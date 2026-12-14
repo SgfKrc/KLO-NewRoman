@@ -54,6 +54,7 @@ static func new_state(data: Dictionary = {}) -> Dictionary:
 		"open": false,                       # 本次是否开放（限时，见 timing）
 		"last_open_day": -1,                 # 上次开启的游戏内天数（-1 = 从未）
 		"trades": 0,                         # 累计成交次数（仅统计，不参与规则）
+		"hansa_stations": [],
 	}
 
 
@@ -269,7 +270,7 @@ static func availability(data: Dictionary, day: int, last_open_day: int) -> Dict
 
 ## 成交：把 state 的选项应用到玩家钱包。wallet = {"gold": int, "kurestal": int}
 ## 缺表时拒绝成交（不填假数字）；支付/得到各取各的表（参照表模式）或 base+bonus（Inspector 模式）。
-static func apply_trade(state: Dictionary, data: Dictionary, wallet: Dictionary) -> Dictionary:
+static func apply_trade(state: Dictionary, data: Dictionary, wallet: Dictionary, dlc: Dictionary = {}) -> Dictionary:
 	var q := quote(state, data)
 	if not bool(q["ok"]):
 		return {"ok": false, "state": state, "wallet": wallet, "reason": "quote_incomplete", "missing": q["missing"]}
@@ -286,6 +287,10 @@ static func apply_trade(state: Dictionary, data: Dictionary, wallet: Dictionary)
 	w[pay] = int(w.get(pay, 0)) - pay_amount
 	w[get] = int(w.get(get, 0)) + get_amount
 	s["trades"] = int(s.get("trades", 0)) + 1
+	var cities: Array = dlc.get("hansa", {}).get("city_list", [])
+	var station := int(q.option)
+	if station >= 0 and station < cities.size() and not s.get_or_add("hansa_stations", []).has(station):
+		s.hansa_stations.append(station)
 	return {"ok": true, "state": s, "wallet": w, "paid": pay_amount, "received": get_amount,
 		"pay_currency": pay, "get_currency": get, "quote": q}
 
@@ -299,6 +304,7 @@ static func to_save(state: Dictionary) -> Dictionary:
 		"reputation": int(state.get("reputation", 0)),
 		"last_open_day": int(state.get("last_open_day", -1)),
 		"trades": int(state.get("trades", 0)),
+		"hansa_stations": state.get("hansa_stations", []).duplicate(),
 	}
 
 
@@ -313,6 +319,14 @@ static func from_save(saved, data: Dictionary = {}) -> Dictionary:
 	s["reputation"] = clampi(int(d.get("reputation", 0)), REPUTATION_MIN, REPUTATION_MAX)
 	s["last_open_day"] = int(d.get("last_open_day", -1))
 	s["trades"] = int(d.get("trades", 0))
+	var stations = d.get("hansa_stations", [])
+	if stations is Array:
+		for station in stations:
+			if not (station is int or station is float) or int(station) != station:
+				continue
+			var index := int(station)
+			if index >= 0 and index < option_count(data) and not s.hansa_stations.has(index):
+				s.hansa_stations.append(index)
 	return s
 
 

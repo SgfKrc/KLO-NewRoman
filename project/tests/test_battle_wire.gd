@@ -114,7 +114,6 @@ func _test_contexts() -> void:
 		_ok(gs.ally_units()[0].four == first, "重复刷新编队不应随机改变属性")
 	save.data.player_unit.stats = {"strength": 12, "stamina": 8, "intelligence": 4, "agility": 7}
 	_ok(gs.ally_units()[0].four == [12.0, 8.0, 4.0, 7.0], "编队应沿用训练场的四维")
-	# 招募编队（recruitment_roster）优先于 player_unit：真实战斗用玩家军队
 	save.data["recruitment_roster"] = [
 		{"unit_id": "warrior", "class_id": 3, "tier": 1, "level": 2,
 			"stats": {"str": 6.0, "sta": 7.0, "int": 2.0, "agi": 5.0}},
@@ -122,7 +121,8 @@ func _test_contexts() -> void:
 			"stats": {"str": 4.0, "sta": 5.0, "int": 6.0, "agi": 5.0}},
 	]
 	var cr: Dictionary = gs.build_battle_context("quest", {"qid": "royal_01", "seed": 7})
-	_ok((cr["allies"] as Array).size() == 2, "招募编队应成为我方（2 体）")
+	_ok((cr["allies"] as Array).size() == 3, "招募的两位伙伴和原有角色应一起上阵")
+	_ok(cr.allies[2].four == [12.0, 8.0, 4.0, 7.0], "原有角色应保留训练进度")
 	var w: Dictionary = (cr["allies"] as Array)[0]
 	_ok(String(w["unit_id"]) == "warrior" and int(w["class_type"]) == 1, "编队条目应保留 unit_id/class_type")
 	var expected := UnitStats.compute("warrior", 6.0, 7.0, 2.0, 5.0)
@@ -244,7 +244,16 @@ func _test_siege_writeback() -> void:
 	_ok(String(r["source"]) == "siege" and bool(r["win"]), "围城结算来源/胜负")
 	_ok(bool(pts["village_01"]["captured"]), "胜利应攻占")
 	_ok(String(pts["village_01"]["state"]) == "SIEGED", "胜利后状态应为 SIEGED")
+	_ok(int(r.rewards.gold) == 500, "乡镇战利品应计入战报")
+	var after_win := int(save.data.gold)
+	save.data.siege_points["village_01"] = st
+	gs.battle_context = gs.build_battle_context("siege", {"pid": "village_01"})
+	gs.apply_battle_result(true)
+	_ok(int(save.data.gold) == after_win, "旧战绩不能为已解放领地重复发放战利品")
 	# 失败：回到 AVAILABLE
+	_reset_save()
+	save.data["day"] = 10
+	var before_loss := int(save.data.gold)
 	var st2 := SiegeSystem.new_point_state()
 	st2["state"] = "SIEGE"
 	st2["siege_end_day"] = 5
@@ -254,6 +263,7 @@ func _test_siege_writeback() -> void:
 	var pts2: Dictionary = save.data["siege_points"]
 	_ok(not bool(pts2["village_01"]["captured"]), "失败不应攻占")
 	_ok(String(pts2["village_01"]["state"]) == "AVAILABLE", "失败后应回到 AVAILABLE")
+	_ok(int(save.data.gold) == before_loss and save.data.locations.is_empty(), "失败不发战利品、不解放领地")
 	print("[TEST] siege writeback ok")
 
 
@@ -264,15 +274,21 @@ func _test_league_writeback() -> void:
 	var before := int(save.data["gold"])
 	var bonus := int((data["leagues"]["village"] as Dictionary)["bonus_for_win_gold"])
 	gs.battle_context = gs.build_battle_context("league", {"league_id": "village", "match_no": 1})
+	var early: Dictionary = gs.apply_battle_result(true)
+	_ok(early.note.contains("赛日未到") and save.data.gold == before and save.data.league.current_match == 0, "未到期不能结算或发奖")
+	save.data.league = LeagueSystem.advance_day(save.data.league, data, 14)
+	gs.battle_context = gs.build_battle_context("league", {"league_id": "village", "match_no": 1})
 	var r: Dictionary = gs.apply_battle_result(true)
 	var sv: Dictionary = save.data["league"]
 	_ok(String(r["source"]) == "league" and bool(r["win"]), "联赛结算来源/胜负")
 	_ok(int(sv["current_match"]) == 1 and int(sv["win"]) == 1, "胜利应 +1 场 +1 胜")
 	_ok(int(save.data["gold"]) == before + bonus, "联赛胜利应发 %d 金" % bonus)
 	# 失败：场次 +1、负场 +1、金币不变
+	save.data.league = LeagueSystem.advance_day(save.data.league, data, 28)
 	gs.battle_context = gs.build_battle_context("league", {"league_id": "village", "match_no": 2})
 	gs.apply_battle_result(false)
 	var sv2: Dictionary = save.data["league"]
+	_ok(sv2.match_results == ["win", "loss"], "正式写回保留逐场胜负")
 	_ok(int(sv2["current_match"]) == 2 and int(sv2["loss"]) == 1, "失败应 +1 场 +1 负")
 	_ok(int(save.data["gold"]) == before + bonus, "联赛失败不加金币")
 	print("[TEST] league writeback ok")
@@ -299,6 +315,10 @@ func _test_dungeon_writeback() -> void:
 	var sv2 := DungeonSystem.from_save(save.data["dungeon"], data)
 	_ok(DungeonSystem.progress_of(sv2, "dungeon1") == 1, "失败进度不变")
 	_ok(int(save.data.get("PlayerExploreDungeon", -1)) == 0, "失败应写 PlayerExploreDungeon=0")
+	for room in [2, 3]:
+		gs.battle_context = gs.build_battle_context("dungeon", {"dungeon_id": "dungeon1", "room": room})
+		r = gs.apply_battle_result(true)
+	_ok(r.note.contains("混沌洞窟") and not r.note.contains("PlayerExploreDungeon"), "通关战报使用本层中文名")
 	print("[TEST] dungeon writeback ok")
 
 

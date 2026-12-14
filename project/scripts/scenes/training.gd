@@ -75,6 +75,9 @@ const CARD_SIZE := Vector2(360, 118)
 const CARD_GAP := Vector2(20, 6)
 const APPLY_RECT := Rect2(508, 540, 732, 44)
 
+const Party := preload("res://scripts/systems/party_system.gd")
+const Picker := preload("res://scripts/ui/party_picker.gd")
+var _member := ""
 var _unit_state: Dictionary = {}
 var _info: Dictionary = {}
 var _labels: Dictionary = {}
@@ -107,7 +110,7 @@ func _ready() -> void:
 	_load_state()
 	_build_ui()
 	_refresh()
-	UI.guide(self, "training", "安排训练", "选择项目查看属性收益，训练点数按月恢复。确认后可回王座厅推进多天，结业时自动暂停。", Rect2(510, 112, 730, 42))
+	UI.guide(self, "training", "安排训练", "可切换队员，给多人分别安排训练，再回王座厅一起推进。训练点每月恢复，结业会暂停日程。", Rect2(980, 67, 164, 38))
 
 
 func _load_state() -> void:
@@ -115,25 +118,10 @@ func _load_state() -> void:
 	if not ContentDB.loaded:
 		ContentDB.load_all()
 	_facility_state = UpgradeFacilitySystem.state_from_save(SaveSystem.data)
-	var saved: Dictionary = SaveSystem.data.get("player_unit", {})
-	_info = ContentDB.get_unit(String(saved.get("unit_id", UNIT_ID)))
-	_unit_state = {
-		"unit_id": String(saved.get("unit_id", UNIT_ID)),
-		"tier": int(saved.get("tier", 1)),
-		"level": int(saved.get("level", 1)),
-		"xp": int(saved.get("xp", 0)),
-		"days_trained": int(saved.get("days_trained", 0)),
-		"is_in_training": bool(saved.get("is_in_training", false)),
-		"training_days_total": int(saved.get("training_days_total", 0)),
-		"training_type": int(saved.get("training_type", 0)),
-	}
-	# 四维 + 各自经验：存档里有就沿用（训练项结算的累积值），缺字段按 units.json 起点补
-	# （重制侧存档键；原版是 ExpStrength/ExpStamina/ExpIntelligence/ExpAgility 系列）
-	if saved.get("stats") is Dictionary:
-		_unit_state["stats"] = saved["stats"]
-	if saved.get("stat_exp") is Dictionary:
-		_unit_state["stat_exp"] = saved["stat_exp"]
-	_unit_state = TrainingSystem.normalize_unit_state(_unit_state, _info)
+	_member = Party.selected(SaveSystem.data)
+	var saved: Dictionary = Party.members(SaveSystem.data).get(_member, {"unit_id": UNIT_ID})
+	_info = ContentDB.get_unit(String(saved.get("base_class", saved.unit_id)))
+	_unit_state = Party.normalized(saved, _info)
 	_selected_type = clampi(int(_unit_state.get("training_type", 0)), 0, 11)
 	_group = "adv" if TrainingSystem.item_group(_selected_type) == "adv" else "basic"
 
@@ -142,7 +130,7 @@ func _load_state() -> void:
 func _build_ui() -> void:
 	_build_background()
 	# 标题条只留标题（原版这一带是「训练点数」行；说明信息放到 TP 行与状态行）
-	var head := UI.header_bar(self, "训练场 · TRAINING", "", Color("#6B4A8C"), HEADER_H)
+	var head := UI.header_bar(self, "训练场", "", Color("#6B4A8C"), HEADER_H)
 	head.name = "Header"
 	var title := head.get_node_or_null("Title") as Label
 	if title != null:
@@ -159,6 +147,9 @@ func _build_ui() -> void:
 		Rect2(TP_BAR.position.x + 10, TP_BAR.position.y + 3, 30, 26), Color(1, 1, 1, 0.95), 4)
 	icon.name = "TPIcon"
 
+	var selector := UI.royal_button(self, "切换队员", Rect2(980, TP_BAR.position.y, 164, 32), "royal", 16)
+	selector.name = "ChangeMember"
+	selector.pressed.connect(Picker.show_members.bind(self))
 	var help := UI.royal_button(self, "?", Rect2(1208, TP_BAR.position.y + 1, 30, 28), "royal", 16)
 	help.name = "HelpButton"
 	help.pressed.connect(_on_help)
@@ -564,7 +555,7 @@ func _on_select_type(index: int) -> void:
 func _on_help() -> void:
 	_help_open = not _help_open
 	if _help_open:
-		_set_status("基础训练需 6 至 9 天，强化训练需 12 至 15 天。训练点数按月恢复，在标注日期获得对应属性经验。")
+		_set_status("多人可同时训练。基础训练需 6 至 9 天，强化训练需 12 至 15 天。训练点每月恢复，切磋每天首次有奖励。")
 	else:
 		_set_status("Q / E 切换训练类别，数字键 1–6 选择项目。完成训练需要推进日期。")
 
@@ -587,6 +578,8 @@ func _on_train() -> void:
 		_facility_state, _facility_data)
 	if not bool(r.get("ok", false)):
 		match String(r.get("reason", "")):
+			"advanced_locked":
+				_set_status("强化训练需要 3 级训练设施。请先在王国事务中升级设施。")
 			"not_enough_tp":
 				_set_status("TP 不足：%s 需要 %d TP，当前 %d" % [
 					TrainingSystem.item_name_zh(_selected_type), int(r.get("need", 0)), tp])
@@ -599,7 +592,7 @@ func _on_train() -> void:
 		return
 	_unit_state = r["unit"]
 	SaveSystem.data["tp"] = int(r["tp"])
-	SaveSystem.data["player_unit"] = _unit_state
+	Party.store(SaveSystem.data, _member, _unit_state)
 	_save()
 	_refresh()
 	_set_status("已开始训练：%s（%d 天 / %d TP）。推进 %d 天逐日训练，命中里程碑涨四维。" % [
@@ -612,13 +605,13 @@ func _on_train() -> void:
 func _on_day() -> void:
 	if SaveSystem.data.is_empty():
 		SaveSystem.load_game()
-	SaveSystem.data["player_unit"] = _unit_state
+	Party.store(SaveSystem.data, _member, _unit_state)
 	var day := DayLoopSystem.tick_day({"save": SaveSystem.data, "xp_per_day": XP_PER_DAY})
 	if not bool(day.get("ok", false)):
 		_set_status("推进失败：" + String(day.get("reason", "")))
 		return
 	_load_state()
-	var events: Array = day.training.get("milestones", [])
+	var events: Array = day.training.get("milestones", []).filter(func(event): return event.get("member", _member) == _member)
 	_save()
 	_refresh()
 	if int(_unit_state.level) >= TrainingSystem.PROMOTE_LEVEL:
@@ -627,7 +620,7 @@ func _on_day() -> void:
 		UI.guide(self, "low_tp", "训练点数不足", "训练点数每月恢复。升级训练设施可以提高上限。", Rect2(52, 68, 286, 32))
 	var tr: Dictionary = day.get("training", {})
 	var msg := "推进 1 天 → %s" % String(day.get("date", ""))
-	if String(tr.get("mode", "")) == "bought_days":
+	if String(tr.get("mode", "")) == "bought_days" and int(_unit_state.training_days_total) > 0:
 		if (tr.get("completed", []) as Array).size() > 0:
 			msg += "，本次训练结业"
 		else:
@@ -635,7 +628,7 @@ func _on_day() -> void:
 				int(_unit_state.get("days_trained", 0)),
 				int(_unit_state.get("training_days_total", 0))]
 	elif int(tr.get("days", 0)) > 0:
-		msg += "，+%d XP" % int(tr.get("xp_gained", 0))
+		msg += "，全队获得 %d 经验" % int(tr.get("xp_gained", 0))
 	if not events.is_empty():
 		var parts: Array = []
 		for raw in events:
@@ -652,20 +645,24 @@ func _on_day() -> void:
 
 
 func _on_promote(branch_id: String) -> void:
+	if not _info.get("advClasses", []).has(branch_id) or _unit_state.get("awakened", false) or _has_signature():
+		return
+	if not _can_promote_tier():
+		_set_status("最终进阶需要 4 级战斗设施。")
+		return
 	if not TrainingSystem.can_promote(_unit_state):
 		_set_status("需要等级 %d 才能进阶" % TrainingSystem.PROMOTE_LEVEL)
 		return
 	var cost := TrainingSystem.promote_cost(int(_unit_state.tier))
 	if int(SaveSystem.data.get("kurestal", 0)) < cost:
-		_set_status("Kurestal 不足（需要 %d）" % cost)
+		_set_status("水晶不足（需要 %d）" % cost)
 		return
 	var branch_info := ContentDB.get_unit(branch_id)
 	if branch_info.is_empty():
 		_set_status("数据缺失：%s" % branch_id)
 		return
 	SaveSystem.data["kurestal"] = int(SaveSystem.data["kurestal"]) - cost
-	_unit_state["unit_id"] = branch_id
-	_unit_state["tier"] = int(branch_info.get("tier", int(_unit_state.tier) + 1))
+	Party.promote(SaveSystem.data, _unit_state, branch_id, int(branch_info.get("tier", int(_unit_state.tier) + 1)))
 	_info = branch_info
 	_save()
 	_refresh()
@@ -699,11 +696,11 @@ func _refresh() -> void:
 	_labels["tp"].text = "训练点数　%s　　金币 %d　·　水晶 %d" % [
 		_tp_text(), int(SaveSystem.data.get("gold", 0)), int(SaveSystem.data.get("kurestal", 0))]
 	# 左：等级 / 名字 / 四维 / 进度
-	_labels["level"].text = "LV %d" % int(_unit_state.get("level", 1))
+	_labels["level"].text = "%d 级" % int(_unit_state.get("level", 1))
 	_labels["name"].text = _display_name()
 	var class_id := String(_info.get("currentClass", _info.get("of_class", "")))
 	var class_disp := _display_name_of(class_id) if class_id != "" else String(_unit_state.unit_id)
-	_labels["class"].text = "%s · 阶位 T%d · XP %d" % [
+	_labels["class"].text = "%s · %d 阶 · 经验 %d" % [
 		class_disp, int(_unit_state.get("tier", 1)), int(_unit_state.get("xp", 0))]
 	var stats: Dictionary = _unit_state.get("stats", {})
 	var up_stats := _upcoming_stats()
@@ -774,6 +771,9 @@ func _refresh() -> void:
 			int(plan.get("tp_cost", 0)),
 			("2.0" if float(plan.get("effectiveness_multiplier", 1.0)) >= 2.0 else "1.0"),
 			("进度 %d / %d 天" % [trained, total]) if in_training else "未开始"]
+	if not in_training and _selected_type >= 6 and not plan.advanced_unlocked:
+		_btn_train.disabled = true
+		_btn_train.text = "需要训练设施 3 级"
 	_rebuild_promote_buttons()
 
 
@@ -808,19 +808,34 @@ func _milestone_text(ms: Array) -> String:
 	return "、".join(parts)
 
 
+func _can_promote_tier() -> bool:
+	return int(_unit_state.tier) < 2 or UpgradeFacilitySystem.has_effect(_facility_state, _facility_data, "unlock_final_class_advancements")
+
+
+func _has_signature() -> bool:
+	const Advancement := preload("res://scripts/systems/classadv_system.gd")
+	return not Advancement.signature_option(_unit_state, ContentDB.get_dlc()).is_empty()
+
+
 func _rebuild_promote_buttons() -> void:
 	if _promote_box == null:
 		return
 	for child in _promote_box.get_children():
+		_promote_box.remove_child(child)
 		child.queue_free()
+	if _has_signature():
+		var awaken := UI.royal_button(_promote_box, "查看专属觉醒", Rect2(0, 0, 240, 40), "primary", 16)
+		awaken.name = "Awaken"
+		awaken.pressed.connect(GameState.goto_scene.bind("res://scenes/classadv.tscn"))
+		return
 	var adv: Array = _info.get("advClasses", [])
-	if adv.is_empty():
+	if adv.is_empty() or _unit_state.get("awakened", false):
 		return
 	var cost := TrainingSystem.promote_cost(int(_unit_state.tier))
 	for branch_id: String in adv:
 		var btn := Button.new()
 		btn.name = "Promote_%s" % branch_id
-		btn.text = "进阶 %s（Lv.%d / %d 水晶）" % [
+		btn.text = "进阶 %s（%d 级 / %d 水晶）" % [
 			_display_name_of(branch_id), TrainingSystem.PROMOTE_LEVEL, cost]
 		btn.custom_minimum_size = Vector2(240, 40)
 		btn.size = Vector2(240, 40)
@@ -833,8 +848,11 @@ func _rebuild_promote_buttons() -> void:
 		btn.add_theme_color_override("font_outline_color", Color(0.09, 0.04, 0.14, 0.85))
 		btn.add_theme_constant_override("outline_size", 2)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.disabled = not TrainingSystem.can_promote(_unit_state) or int(SaveSystem.data.get("kurestal", 0)) < cost
+		btn.disabled = not _can_promote_tier() or not TrainingSystem.can_promote(_unit_state) or int(SaveSystem.data.get("kurestal", 0)) < cost
 		btn.tooltip_text = "达到 %d 级并持有 %d 水晶后可进阶" % [TrainingSystem.PROMOTE_LEVEL, cost]
+		if not _can_promote_tier():
+			btn.tooltip_text = "最终进阶需要 4 级战斗设施"
+			btn.text = "%s（需战斗设施 4 级）" % _display_name_of(branch_id)
 		btn.add_theme_stylebox_override("disabled", UI.surface(Color("#30263b"), Color("#54445f")))
 		btn.pressed.connect(func() -> void: _on_promote(branch_id))
 		_promote_box.add_child(btn)
@@ -842,16 +860,16 @@ func _rebuild_promote_buttons() -> void:
 
 # ── 存档 / 文案 ────────────────────────────────────────────
 func _save() -> void:
-	SaveSystem.data["player_unit"] = _unit_state
+	Party.store(SaveSystem.data, _member, _unit_state)
 	SaveSystem.save_game()
 
 
 func _display_name() -> String:
-	return UI.unit_name(_info, String(_unit_state.get("unit_id", "?")))
+	return GameState.member_name(_unit_state)
 
 
 func _display_name_of(unit_id: String) -> String:
-	return UI.unit_name(ContentDB.get_unit(unit_id), unit_id)
+	return GameState.member_name({"unit_id": unit_id})
 
 
 func _set_status(text: String) -> void:

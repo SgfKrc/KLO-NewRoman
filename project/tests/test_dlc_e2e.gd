@@ -76,6 +76,8 @@ func _run_async() -> void:
 	await _e6_tension()
 	await _e7_dlc_off()
 	_teardown()
+	root.get_node("AudioBus").stop_bgm()
+	await create_timer(0.25).timeout
 	if _fails > 0:
 		print("[TEST] dlc_e2e FAILED (%d)" % _fails)
 		quit(1)
@@ -164,6 +166,7 @@ func _e2_league_to_champion() -> void:
 	_eq(String(st.get("league_id", "")), "king", "第 4 层 league_id")
 	_eqi(int(st.get("total_match", 0)), 7, "T3 共 7 场")
 	for i in 7:
+		st = LeagueSystem.advance_day(st, lg_data, st.days_left)
 		var r: Dictionary = LeagueSystem.resolve_match(st, true, lg_data)
 		if not bool(r.get("ok", false)):
 			_fail("第 %d 场结算失败：%s" % [i + 1, String(r.get("reason", ""))])
@@ -226,6 +229,8 @@ func _e2_league_to_champion() -> void:
 	else:
 		_fail("DLC 开：应建 ClimaxButton")
 	_eq(String(lg.call("climax_boss")), "brandenburg", "climax_boss() = 已判定 Boss")
+	_has(lg.find_child("OpponentNameLabel", true, false).text, "格奥尔格·威廉", "加冕对阵卡显示实际对手")
+	_has(lg.find_child("OpponentRankLabel", true, false).text, "北方双远程", "北方编成战前可见")
 	_lg = lg
 	print("[TEST] dlc_e2e league ok (T3 7 场第 1 名 → 张力 -25 判定勃兰登堡 / ClimaxButton)")
 
@@ -250,7 +255,7 @@ func _e3_climax_battle() -> void:
 	_eq(String(meta.get("climax_boss", "")), boss, "meta.climax_boss")
 	_eq(String(ctx.get("return_scene", "")), "res://scenes/league.tscn", "回场场景 = league")
 	_has(String(ctx.get("label", "")), "格奥尔格·威廉", "战斗标题含 Boss 显示名")
-	_has(String(ctx.get("detail", "")), "§4.1 Final", "战斗说明标明 Final 场")
+	_has(String(ctx.get("detail", "")), "加冕决战", "战斗说明标明加冕决战")
 
 	# ── 真实结算：GameState.apply_battle_result（source=climax → _writeback_climax）──
 	gs.set("battle_context", ctx)
@@ -301,9 +306,6 @@ func _e3_climax_battle() -> void:
 # E4 终局：should_trigger(+climax_won) / 评级 / 态势总结 / 终局面板
 # ══════════════════════════════════════════════════════════════
 
-## 构造恰好 A 级（9000 分）的存档：
-## 领地 2000 + 升级 2000 + 声望 2000 + 独特角色 0 + 名人堂 1000(54/54) + 资源 500 + 难度 0 + 时长 1500。
-## 口径同 end_game.gd 的 _build_snapshot（total_achievements = 原版 54，不含 M 组）。
 func _set_a_rank_save() -> void:
 	save.new_game(0)
 	var lib := {}
@@ -316,7 +318,7 @@ func _set_a_rank_save() -> void:
 	save.data["upgrade_facility"] = {"admin": 3, "training": 3, "battle": 3, "quest": 3}
 	save.data["upgraded_classes"] = 25
 	save.data["quest_rep_points"] = 12
-	save.data["unique_characters"] = 0
+	save.data["unique_characters"] = 2
 	save.data["gold"] = 250000
 	save.data["kurestal"] = 0
 	save.data["difficulty"] = 0
@@ -353,7 +355,7 @@ func _snapshot_ctx() -> Dictionary:
 	return {
 		"total_locations": _known_location_ids().size(),
 		"known_location_ids": _known_location_ids(),
-		"total_achievements": (ach_data.get("achievements", {}) as Dictionary).size(),
+		"achievement_codes": AchievementSystem.apply_dlc_achievements(ach_data, cdb.get_dlc()).achievements.keys(),
 	}
 
 
@@ -378,11 +380,10 @@ func _e4_endgame() -> void:
 	else:
 		_fail("unmet 应含 climax_won")
 
-	# ── 评级：A 级（9000 分）──
 	var comp: Dictionary = EGS.compute(snap, eg_data)
 	assert(bool(comp.get("ok", false)), "评级结算 ok")
 	_eq(String((comp.get("rating", {}) as Dictionary).get("rank", "")), "A", "构造档 = A 级")
-	_eqi(int(comp.get("score", 0)), 9000, "构造档 = 9000 分")
+	_eqi(int(comp.get("score", 0)), 9043, "独特角色 2/10，名人堂 54/64")
 	assert(bool(comp.get("complete", false)), "7 项权重全部解出（complete）")
 
 	# ── 帝国分裂态势总结（§5.4）──
@@ -402,6 +403,7 @@ func _e4_endgame() -> void:
 	# ── 终局面板场景 ──
 	var eg: Node = await _spawn("res://scenes/end_game.tscn")
 	var result: Dictionary = eg.get("_result")
+	_eqi(result.score, comp.score, "场景与独立计算的终局总分一致")
 	_eq(String((result.get("rating", {}) as Dictionary).get("rank", "")), "A",
 		"终局面板评级 = A（与系统层一致）")
 	var row = eg.find_child("DlcButtons", true, false)
@@ -623,7 +625,7 @@ func _e7_dlc_off() -> void:
 		"King's League", "关闭：T3 层名仍是原版 King's League")
 	lg.call("_finish", 1)
 	assert(lg.find_child("ClimaxButton", true, false) == null, "关闭：不建 ClimaxButton")
-	assert(lg.find_child("BattleButton", true, false) is Button, "关闭：主按钮仍是 BattleButton")
+	assert(lg.find_child("EndGameButton", true, false) is Button, "关闭：冠军可以进入终局")
 	assert(not bool(lg.call("_climax_available")), "关闭：加冕入口不可用")
 	assert(not save.data.has(DlcSystem.CLIMAX_KEY), "关闭：不产生 climax 键")
 	assert(not save.data.has(DlcSystem.CLIMAX_WON_KEY), "关闭：不产生 climax_won 键")

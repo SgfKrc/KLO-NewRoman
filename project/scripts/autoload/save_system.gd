@@ -16,6 +16,7 @@ extends Node
 
 const SLOT_COUNT := 3
 const SAVE_VERSION := 2
+const Party := preload("res://scripts/systems/party_system.gd")
 ## 旧版单档路径（v1）。保留常量与文件：迁移后仍作为备份存在。
 const LEGACY_PATH := "user://savegame.json"
 ## 兼容旧引用（此前 SAVE_PATH 即单档路径）
@@ -44,6 +45,10 @@ func has_slot(slot: int) -> bool:
 	return FileAccess.file_exists(slot_path(slot))
 
 
+func has_backup(slot: int) -> bool:
+	return FileAccess.file_exists(slot_path(slot) + ".bak")
+
+
 ## 任一槽（或尚未迁移的旧单档）有存档。
 ## 不传 slot 时等价于旧语义「有没有存档」——主菜单「继续游戏」按钮用它。
 func has_save(slot: int = -1) -> bool:
@@ -66,11 +71,11 @@ func latest_slot() -> int:
 	var best_time := -1
 	for i in SLOT_COUNT:
 		var p := slot_path(i)
-		if not FileAccess.file_exists(p):
+		var d := _read_save(p, i)
+		if d.is_empty():
 			continue
-		var d := _read_dict(p)
 		var saved := float(d.get("_saved_at", 0.0))
-		var mtime := int(FileAccess.get_modified_time(p))
+		var mtime := int(d.get("_progress_mtime", FileAccess.get_modified_time(p)))
 		if saved > best_saved \
 				or (saved == best_saved and mtime > best_time) \
 				or (saved == best_saved and mtime == best_time and i > best):
@@ -82,14 +87,20 @@ func latest_slot() -> int:
 
 ## 槽摘要（不改动当前 data）：{slot, exists, day, gold, kurestal, difficulty, saved_at, version}
 func slot_summary(slot: int) -> Dictionary:
-	var i := clampi(slot, 0, SLOT_COUNT - 1)
+	return _summary(slot, slot_path(slot))
+
+
+func backup_summary(slot: int) -> Dictionary:
+	return _summary(slot, slot_path(slot) + ".bak")
+
+
+func _summary(slot: int, path: String) -> Dictionary:
+	var index := clampi(slot, 0, SLOT_COUNT - 1)
 	var out := {
-		"slot": i, "exists": false, "day": 0, "gold": 0, "kurestal": 0,
-		"difficulty": 0, "saved_at": 0, "version": 0,
+		"slot": index, "exists": false, "day": 0, "gold": 0, "kurestal": 0,
+		"difficulty": 0, "saved_at": 0, "version": 0, "dlc_enabled": "",
 	}
-	if not has_slot(i):
-		return out
-	var d := _read_dict(slot_path(i))
+	var d := _read_save(path, index)
 	if d.is_empty():
 		return out
 	out["exists"] = true
@@ -99,7 +110,18 @@ func slot_summary(slot: int) -> Dictionary:
 	out["difficulty"] = clampi(int(d.get("difficulty", 0)), 0, 2)
 	out["saved_at"] = float(d.get("_saved_at", 0.0))
 	out["version"] = int(d.get("_version", 0))
+	out["dlc_enabled"] = d.get("dlc_enabled", "")
 	return out
+
+
+func restore_backup(slot: int) -> bool:
+	if slot < 0 or slot >= SLOT_COUNT or slot_summary(slot).exists:
+		return false
+	var path := slot_path(slot)
+	var backup := _read_save(path + ".bak", slot)
+	if backup.is_empty():
+		return false
+	return _write_atomic(path, JSON.stringify(backup, "\t")) and slot_summary(slot).exists
 
 
 # ══════════════════════════════════════════════════════════
@@ -112,15 +134,15 @@ func load_game(slot: int = -1) -> bool:
 	migrate_legacy()
 	var target := slot
 	if target < 0:
-		target = current_slot if has_slot(current_slot) else latest_slot()
+		target = current_slot if slot_summary(current_slot).exists else latest_slot()
 	if target < 0 or not has_slot(target):
 		current_slot = clampi(target if target >= 0 else current_slot, 0, SLOT_COUNT - 1)
 		data = _default_data()
 		data["_slot"] = current_slot
 		return false
-	var parsed := _read_dict(slot_path(target))
+	var parsed := _read_save(slot_path(target), target)
 	if parsed.is_empty():
-		push_error("[SaveSystem] 存档损坏或为空：%s" % slot_path(target))
+		push_warning("[SaveSystem] 存档损坏或为空：%s" % slot_path(target))
 		current_slot = target
 		data = _default_data()
 		data["_slot"] = target
@@ -132,14 +154,28 @@ func load_game(slot: int = -1) -> bool:
 
 
 ## 落盘到当前槽（或指定槽）。
-func save_game(slot: int = -1) -> void:
+func save_game(slot: int = -1) -> bool:
 	var target := clampi(slot if slot >= 0 else current_slot, 0, SLOT_COUNT - 1)
 	current_slot = target
 	data["_version"] = SAVE_VERSION
 	data["_slot"] = target
+	data.erase("_progress_mtime")
 	# 浮点秒：同一秒内写多个槽时 latest_slot() 仍能分辨先后
 	data["_saved_at"] = Time.get_unix_time_from_system()
-	_write_atomic(slot_path(target), JSON.stringify(data, "\t"))
+	var path := slot_path(target)
+	return _write_atomic(path, JSON.stringify(data, "\t"), not _read_save(path, target).is_empty())
+
+
+func save_menu_option(key: String) -> void:
+	if key not in ["settings", "difficulty", "dlc_enabled"] or not data.has(key):
+		return
+	var path := slot_path(current_slot)
+	var saved := _read_save(path, current_slot)
+	if saved.is_empty():
+		return
+	saved[key] = data[key]
+	saved.get_or_add("_progress_mtime", FileAccess.get_modified_time(path))
+	_write_atomic(path, JSON.stringify(saved, "\t"))
 
 
 ## 新建游戏：把 data 重置为默认数据并切到 slot（不落盘，调用方在选完难度后 save_game）。
@@ -147,6 +183,13 @@ func new_game(slot: int) -> Dictionary:
 	current_slot = clampi(slot, 0, SLOT_COUNT - 1)
 	data = _default_data()
 	data["_slot"] = current_slot
+	data["gold"] = 3500
+	data["player_unit"] = {
+		"unit_id": "archer", "tier": 1, "level": 1, "training_type": 0,
+		"stats": {"strength": 6, "stamina": 3, "intelligence": 2, "agility": 8},
+	}
+	data["party_slots"] = 3
+	data["party_order"] = ["captain"]
 	return data
 
 
@@ -169,17 +212,17 @@ func delete_slot(slot: int) -> bool:
 ## 旧单档 → slot 0。幂等：slot 0 已有档时不覆盖，旧文件原样保留作备份。
 ## 返回迁移到的槽号；无迁移返回 -1。
 func migrate_legacy() -> int:
-	if not FileAccess.file_exists(LEGACY_PATH) or has_slot(0):
+	if not FileAccess.file_exists(LEGACY_PATH) or has_slot(0) or has_backup(0):
 		return -1
-	var text := FileAccess.get_file_as_string(LEGACY_PATH)
-	var parsed: Variant = JSON.parse_string(text)
-	if not (parsed is Dictionary):
+	var parsed := _read_save(LEGACY_PATH, 0)
+	if parsed.is_empty():
 		push_warning("[SaveSystem] 旧单档无法解析，跳过迁移：%s" % LEGACY_PATH)
 		return -1
 	var d := _migrate(parsed)
 	d["_slot"] = 0
 	d["_version"] = SAVE_VERSION
-	_write_atomic(slot_path(0), JSON.stringify(d, "\t"))
+	if not _write_atomic(slot_path(0), JSON.stringify(d, "\t")):
+		return -1
 	print("[SaveSystem] 旧单档已迁移到槽 1（slot 0）")
 	return 0
 
@@ -216,6 +259,10 @@ func _migrate(d: Dictionary) -> Dictionary:
 		var defaults := _default_data()
 		for key in defaults.keys():
 			d[key] = d.get(key, defaults[key])
+	if not d.has("party_slots"):
+		d.party_slots = Party.capacity(d)
+	if not d.has("party_order"):
+		d.party_order = Party.members(d).keys()
 	d["_version"] = SAVE_VERSION
 	return d
 
@@ -224,36 +271,57 @@ func _migrate(d: Dictionary) -> Dictionary:
 # 底层 IO
 # ══════════════════════════════════════════════════════════
 
-func _read_dict(path: String) -> Dictionary:
+func _read_save(path: String, slot: int) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if parsed is Dictionary:
-		return parsed
-	return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	var saved: Dictionary = json.data
+	if not saved.has("day") and not saved.has("gold"):
+		return {}
+	for key in ["_version", "_slot", "_saved_at", "_progress_mtime", "day", "gold", "kurestal", "difficulty", "party_slots"]:
+		if saved.has(key) and (typeof(saved[key]) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(saved[key])):
+			return {}
+	var version := float(saved.get("_version", 0))
+	if version < 0 or version > SAVE_VERSION or version != floorf(version) or saved.get("_slot", slot) != slot:
+		return {}
+	if saved.get("day", 1) < 1 or saved.get("_saved_at", 0) < 0:
+		return {}
+	for key in ["settings", "player_unit", "units", "achievements_state"]:
+		if saved.has(key) and not saved[key] is Dictionary:
+			return {}
+	for key in ["party_order", "recruitment_roster"]:
+		if saved.has(key) and not saved[key] is Array:
+			return {}
+	for key in ["bgm_volume", "sfx_volume"]:
+		var volume = saved.get("settings", {}).get(key, 1.0)
+		if typeof(volume) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(volume):
+			return {}
+	if not saved.get("dlc_enabled", "") is String:
+		return {}
+	return saved
 
 
 ## 原子写：先写 .tmp，成功后再 rename 覆盖（原档保留为 .bak，崩溃最多丢最后一档）。
-func _write_atomic(path: String, text: String) -> void:
+func _write_atomic(path: String, text: String, rotate: bool = false) -> bool:
 	var tmp_path := path + ".tmp"
-	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
+	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if file == null:
 		push_error("[SaveSystem] 无法写入临时存档: %s" % tmp_path)
-		return
-	f.store_string(text)
-	f.close()
-
-	var bak_path := path + ".bak"
-	if FileAccess.file_exists(path):
-		if FileAccess.file_exists(bak_path):
-			DirAccess.remove_absolute(bak_path)
-		DirAccess.rename_absolute(path, bak_path)
+		return false
+	file.store_string(text)
+	file.close()
+	if FileAccess.get_file_as_string(tmp_path) != text:
+		push_error("[SaveSystem] 临时存档写入不完整：%s" % tmp_path)
+		return false
+	if rotate:
+		var backup_error := DirAccess.rename_absolute(path, path + ".bak")
+		if backup_error != OK:
+			push_error("[SaveSystem] 无法备份存档：%s" % error_string(backup_error))
+			return false
 
 	var err := DirAccess.rename_absolute(tmp_path, path)
 	if err != OK:
 		push_error("[SaveSystem] 原子写失败: %s" % error_string(err))
-		# 兜底：直接写（保证不丢档）
-		var fallback := FileAccess.open(path, FileAccess.WRITE)
-		if fallback:
-			fallback.store_string(text)
-			fallback.close()
+	return err == OK

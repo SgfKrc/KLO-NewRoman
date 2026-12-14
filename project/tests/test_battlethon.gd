@@ -35,6 +35,7 @@ func _scene_smoke() -> void:
 	# 干净存档：连胜 0 / 最佳 0（对照原版实拍）
 	var save_system := root.get_node_or_null("SaveSystem")
 	assert(save_system != null, "SaveSystem autoload 缺失")
+	save_system.data = save_system._default_data()
 	save_system.data["battlethon"] = {
 		"streak": 0, "best": 0, "matches": 0,
 		"banked_gold": 0, "banked_kurestal": 0,
@@ -59,8 +60,9 @@ func _scene_smoke() -> void:
 	assert(String(labels["next_gold"].text) == "200", "初始下一场奖励应为 200 金")
 	assert(String(labels["next_kurestal"].text) == "1", "初始下一场奖励应为 1 水晶")
 	assert(String(labels["best"].text) == "0", "初始最佳纪录应为 0")
-	assert(String(labels["stamp1"].text) == "START" and String(labels["stamp2"].text) == "BATTLETHON",
-		"丝带戳章应为 START BATTLETHON，实际 %s %s" % [labels["stamp1"].text, labels["stamp2"].text])
+	assert(inst.get_node("WindowTitle").text == "竞技场")
+	assert(labels.stamp1.text == "竞技场" and labels.stamp2.text == "开始挑战")
+	assert(labels.body.text.contains("竞技场") and not labels.body.text.contains("BATTLETHON"))
 	assert(String(labels["shout"].text) != "", "正文应有中文文案（原版 CN 缺字，重制自写）")
 	var primary: Button = inst.get_node("BattleButton")
 	assert(String(primary.text) == "进行战斗", "主按钮应为「进行战斗」，实际 %s" % primary.text)
@@ -73,9 +75,9 @@ func _scene_smoke() -> void:
 	assert(String(labels["next_gold"].text) == "400", "连胜 1 时下一场应为 400 金")
 	assert(String(labels["next_kurestal"].text) == "1", "连胜 1 时下一场应为 1 水晶（1+0.2*3 截断）")
 	assert(String(labels["best"].text) == "1", "最佳纪录应跟上连胜")
-	var win_ribbon: TextureRect = inst.get_node_or_null("WinRibbon")
-	assert(win_ribbon != null and win_ribbon.visible, "连胜态应显示 WINNING STREAK 丝带")
-	assert(not labels["stamp1"].visible, "连胜态隐藏 START 戳章文字")
+	assert(inst.get_node("StampRibbon").visible and labels.stamp1.visible and labels.stamp2.visible)
+	assert(labels.stamp1.text == "连胜 1 场" and labels.stamp2.text == "继续挑战")
+	assert(not labels.body.text.contains("BATTLETHON"))
 	inst._resolve(true)
 	assert(String(labels["next_gold"].text) == "700", "连胜 2 时下一场应为 700 金")
 	assert(String(labels["next_kurestal"].text) == "2", "连胜 2 时下一场应为 2 水晶（1+0.2*6 截断）")
@@ -85,9 +87,43 @@ func _scene_smoke() -> void:
 	inst._resolve(false)
 	assert(int(inst._state["streak"]) == 0, "失败后连胜清零")
 	assert(String(primary.text) == "重新入场", "结束后主按钮应为「重新入场」，实际 %s" % primary.text)
+	assert(labels.stamp2.text == "重新入场" and not labels.body.text.contains("BATTLETHON"))
 	assert("梳理" not in String(labels["shout"].text) and String(labels["shout"].text) != "",
 		"失败态应有 Lost 文案")
 	assert(not String(labels["body"].text).contains("怯场"), "失败态正文不应还是 Init 文案")
+	var gold := int(save_system.data.get("gold", 0))
+	var crystals := int(save_system.data.get("kurestal", 0))
+	assert(save_system.load_game(), "两胜一负后存档可读")
+	inst._state = inst._load_state()
+	assert(inst._state.finished and inst._state.last_month == 1, "首月读档保留结束状态")
+	primary.pressed.emit()
+	assert(not inst._state.finished and not inst._state.back_from and inst._state.matches == 0)
+	assert(inst._state.banked_gold == 600 and inst._state.banked_kurestal == 2 and inst._state.best == 2)
+	assert(save_system.load_game())
+	inst._state = inst._load_state()
+	assert(not inst._state.finished and inst._state.best == 2, "重新入场后读档不回到失败状态")
+	inst._on_claim()
+	inst._on_claim()
+	assert(save_system.data.gold == gold + 600 and save_system.data.kurestal == crystals + 2, "待领只能领取一次")
+	inst._resolve(true)
+	inst._on_leave()
+	assert(save_system.load_game())
+	inst._state = inst._load_state()
+	assert(inst._state.finished and inst._state.banked_gold == 200, "主动离开读档仍能领取")
+	inst._on_claim()
+	primary.pressed.emit()
+	assert(inst._state.banked_gold == 0 and inst._state.best == 2, "先领后重开不恢复已领取奖励")
+	inst._resolve(true)
+	inst._on_next_month()
+	assert(save_system.load_game())
+	inst._state = inst._load_state()
+	assert(inst._state.last_month == 2 and inst._state.streak == 0 and inst._state.matches == 0)
+	assert(inst._state.finished and inst._state.banked_gold == 200 and inst._state.best == 2)
+	primary.pressed.emit()
+	inst._on_claim()
+	assert(save_system.data.gold == gold + 1000 and save_system.data.kurestal == crystals + 4)
+	assert(save_system.load_game() and save_system.data.battlethon.banked_gold == 0)
+	print("[TEST] battlethon reentry, claim and month rollover PASS")
 
 	# ── 逐场奖励表（原调试面板资料）：默认隐藏，切换可见 ──
 	var table: Control = inst.get_node_or_null("RewardTable")
@@ -267,6 +303,14 @@ func _test_achievements() -> void:
 
 
 func _test_month_reset() -> void:
+	var legacy := {"day": 31, "battlethon": {"streak": 3, "matches": 3, "last_month": 0}}
+	var migrated := BattlethonSystem.current_session(legacy)
+	assert(migrated.last_month == 2 and migrated.streak == 3 and migrated.best == 3, "旧档没有有效月份时接续当前连胜")
+	legacy.battlethon = BattlethonSystem.to_save(migrated)
+	legacy.calendar = {"year": 2, "month": 2}
+	assert(BattlethonSystem.current_session(legacy).streak == 0, "不同年份的同名月份也要重置")
+	assert(BattlethonSystem.from_save({"back_from": true, "streak": 0}).finished)
+	assert(not BattlethonSystem.current_session({"day": 400}).finished, "首次入场可直接战斗")
 	var st: Dictionary = BattlethonSystem.new_state()
 	st["last_month"] = 3
 	st = BattlethonSystem.resolve_battle(st, true, data)["state"]

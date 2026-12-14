@@ -21,6 +21,8 @@ extends Control
 const UI := preload("res://scripts/ui/klo_ui.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
 const LeagueSystem := preload("res://scripts/systems/league_system.gd")
+const PartyPicker := preload("res://scripts/ui/party_picker.gd")
+const Quests := preload("res://scripts/systems/quest_system.gd")
 
 const DATA_LEAGUE := "res://data/league.json"
 const BGM := "res://assets/audio/TKL2 - The Village.wav"
@@ -568,8 +570,8 @@ func _make_slot(index: int, rect: Rect2, units: Array) -> Control:
 	elif unit.is_empty():
 		hit.pressed.connect(GameState.goto_scene.bind("res://scenes/recruitment.tscn"))
 	else:
-		hit.tooltip_text = "查看职业图鉴"
-		hit.pressed.connect(GameState.goto_scene.bind("res://scenes/classdb.tscn"))
+		hit.tooltip_text = "管理编队、训练或进阶这名队员"
+		hit.pressed.connect(PartyPicker.show_members.bind(self, index))
 	slot.add_child(hit)
 	return slot
 
@@ -577,9 +579,9 @@ func _make_slot(index: int, rect: Rect2, units: Array) -> Control:
 func _fill_unit_slot(slot: Control, rect: Rect2, unit: Dictionary) -> void:
 	var unit_id := String(unit.get("unit_id", ""))
 	var level := maxi(1, int(unit.get("level", 1)))
-	var nm := UI.unit_name(ContentDB.get_unit(unit_id), String(unit.get("name", unit_id)))
+	var nm := String(unit.get("name", unit_id))
 
-	var lv := UI.label(slot, "LV %d" % level, Vector2(10, 6), 90, 15, MUTED,
+	var lv := UI.label(slot, "%d 级" % level, Vector2(10, 6), 90, 15, MUTED,
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
 	lv.name = "Level"
 	lv.size = Vector2(90, 20)
@@ -616,7 +618,7 @@ func _fill_unit_slot(slot: Control, rect: Rect2, unit: Dictionary) -> void:
 		Color(0.07, 0.05, 0.09, 0.9), 2)
 	if bar != null:
 		bar.name = "HpFill"
-	var hp_text := UI.label(slot, "HP %d/%d" % [int(hp), int(maxf(hp, max_hp))],
+	var hp_text := UI.label(slot, "生命 %d" % int(hp),
 		Vector2(96, 80), rect.size.x - 108, 12, MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	hp_text.name = "HpLabel"
 	hp_text.size = Vector2(rect.size.x - 108, 16)
@@ -921,10 +923,6 @@ func _next_match_days() -> int:
 	return LeagueSystem.DEFAULT_DAYS_BEFORE_MATCH
 
 
-## 编队条单位：走 GameState.ally_units()（它本身就是「招募编队 → 存档 units → player_unit」的
-## 既有优先级链），取前 5，HP 用 UnitStats 算出的 max_hp（存档里没有现成血量）。
-## 存档里一个单位都没有时返回空数组 —— 不借用 ally_units 的占位 Archer，
-## 空编队就该显示空槽。
 func _party_units() -> Array:
 	if not _has_party_units():
 		return []
@@ -935,7 +933,7 @@ func _party_units() -> Array:
 		if stats is Dictionary:
 			max_hp = float((stats as Dictionary).get("max_hp", 0.0))
 		out.append({
-			"unit_id": String(u.get("unit_id", "")),
+			"unit_id": String(u.get("base_class", u.get("unit_id", ""))),
 			"level": maxi(1, int(u.get("level", 1))),
 			"name": String(u.get("name", "")),
 			"max_hp": max_hp,
@@ -965,11 +963,8 @@ func _quest_dot_count() -> int:
 	if active is Dictionary and not active.is_empty():
 		return active.size()
 	var quests := _load_json("res://data/quests.json")
-	var available := 0
-	for quest in quests.get("quests", {}).values():
-		if not q.get("completed_quests", []).has(quest.id):
-			available += 1
-	return available
+	var effects := DayLoopSystem.facility_effects(SaveSystem.data)
+	return Quests.available_quests(Quests.from_save(q, quests), quests, "", null, effects).size()
 
 
 func _load_json(path: String) -> Dictionary:
@@ -1095,7 +1090,7 @@ func _unlock() -> void:
 
 
 func _first_visit() -> void:
-	var funded := int(SaveSystem.data.get("gold", 0)) >= 500
+	var funded := int(SaveSystem.data.get("gold", 0)) >= 1900
 	var target := "Nav_recruit" if funded else "Nav_quest"
 	var seen: Dictionary = SaveSystem.data.get("tutorial_shown", {})
 	if seen.get("objective", false):
@@ -1105,7 +1100,7 @@ func _first_visit() -> void:
 		elif _league_days == 0:
 			UI.guide(self, "league_day", "联赛日到了", "选择金色徽章查看对阵，准备就绪后参加比赛。", $NavBar/Nav_nextmatch.get_global_rect())
 		return
-	var hint := "去乡镇招募伙伴，再安排训练。" if funded else "先接低难度任务赚取金币。攒够 500 金币，就能去乡镇招募伙伴。"
+	var hint := "乡镇搜索花费 500 金，另需签约费。点下方队员卡可换人、训练或进阶。" if funded else "先训练队员、完成低难度委托，或在王国事务的黑市用水晶兑换金币。"
 	UI.guide(self, "objective", "欢迎来到王座厅", "距下一场联赛还有 %d 天。%s" % [_league_days, hint], find_child(target, true, false).get_global_rect())
 
 

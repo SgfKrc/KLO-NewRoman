@@ -45,6 +45,7 @@ const REPORTS := {
 	"league": ["看台响起欢呼，这场胜利记入联赛战绩。", "对手赢下这一场。回到联赛，查看下一轮的对阵。"],
 	"quest": ["委托顺利完成，雇主送来了报酬。", "队伍未能完成委托，回到任务列表重新部署吧。"],
 	"siege": ["城门大开，这片领地已归入你的版图。", "守军挡住了这次进攻。整顿队伍后再来挑战。"],
+	"defense": ["队伍守住了领地，防守胜场已记录。", "守军撤回城内，领地和收益仍保留。"],
 	"dungeon": ["守卫已败，探险进度已更新。", "队伍撤回了入口。准备妥当后再来挑战。"],
 	"battlethon": ["挑战成功！继续连胜能赢得更丰厚的奖励。", "本轮挑战结束，回到竞技场查看成绩。"],
 	"climax": ["加冕的钟声响起，七位选帝侯见证了胜利。", "加冕之战尚未结束。回到联赛，重整旗鼓。"],
@@ -144,7 +145,7 @@ func _make_unit(entry: Dictionary, side: int, x: float, unit_id: String) -> Dict
 	var max_hp := float(stats.get("max_hp", 20.0))
 	var class_type := int(entry.get("class_type", -1))
 	var is_magic := class_type == CLASS_MAGE
-	var kind := String(entry.get("unit_id", ""))
+	var kind := String(entry.get("base_class", entry.get("unit_id", "")))
 	var enum_id := int(entry.get("class_id", -1))
 	if enum_id < 0:
 		enum_id = enum_id_of(kind)
@@ -158,6 +159,7 @@ func _make_unit(entry: Dictionary, side: int, x: float, unit_id: String) -> Dict
 		"max_hp": max_hp,
 		"atk": float(stats.get("p_atk", 0.0)),
 		"def": float(stats.get("p_def", 0.0)),
+		"m_def": float(stats.get("m_def", stats.get("p_def", 0.0))),
 		"m_atk": float(stats.get("m_atk", 0.0)),
 		"is_magic": is_magic,
 		"crit_rate": float(stats.get("crit_rate", 10.0)),
@@ -170,6 +172,14 @@ func _make_unit(entry: Dictionary, side: int, x: float, unit_id: String) -> Dict
 		"class_type": class_type,
 		"x": x,
 	}
+	for key in ["physical_guard", "magic_guard", "guard", "steady", "pierce", "push", "block"]:
+		if stats.has(key):
+			u[key] = stats[key]
+	if stats.has("dodge"):
+		u.dodge_probability = BattleSystem.DEFAULT_DODGE + stats.dodge
+	if stats.has("double"):
+		u.special_ability = true
+		u.double_shot_probability = stats.double
 	# 治疗者：Cleric 是唯一治疗职业（原版 Start 0x759088 heelingPower = M_Atk + M_Atk）
 	if kind.to_lower() == "cleric":
 		u["heal_power"] = maxf(10.0, float(u["m_atk"]) * 2.0)
@@ -241,7 +251,7 @@ func _spawn_unit(u: Dictionary) -> void:
 	_plates[uid] = plate
 
 	var l := Label.new()
-	l.text = "%s  HP %d" % [uid_to_name(uid), int(u["hp"])]
+	l.text = "%s  %d" % [uid_to_name(uid), int(u["hp"])]
 	l.position = Vector2(float(u["x"]) - LABEL_W * 0.5, plate_top + 2.0)
 	l.size = Vector2(LABEL_W, 22)
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -638,7 +648,7 @@ func _sync_units() -> void:
 		var l := _hp_labels.get(uid) as Label
 		if l:
 			l.position = Vector2(position_x - LABEL_W * 0.5, position_y + 2)
-			l.text = "%s  HP %d" % [uid_to_name(uid), int(ceil(maxf(0.0, float(u["hp"]))))]
+			l.text = "%s  %d" % [uid_to_name(uid), int(ceil(maxf(0.0, float(u["hp"]))))]
 		var bar: Dictionary = _hp_bars.get(uid, {})
 		if not bar.is_empty():
 			var bg := bar["bg"] as ColorRect
@@ -700,6 +710,8 @@ func _show_result(win: bool, summary: Dictionary) -> void:
 		parts.append("+%d 声望" % int(rewards["rep_points"]))
 	if parts.is_empty():
 		parts.append("奖励已计入竞技场，可回场领取" if win and summary.get("source") == "battlethon" else "本场无直接奖励")
+		if summary.get("source") == "training":
+			parts[0] = String(summary.get("note", "今日切磋奖励已领取"))
 	var title := "胜利" if win else "失败"
 	var color := Color("#E1A557") if win else Color("#D5531C")
 	var board := UI.panel(self, Rect2(306, 156, 668, 354), {"z": 30})

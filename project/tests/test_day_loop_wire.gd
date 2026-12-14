@@ -21,6 +21,7 @@ const LEAGUE_SAVE := {
 func _initialize() -> void:
 	_test_advance_one_day()
 	_test_month_boundary_28()
+	_test_economy_months()
 	_test_tp_monthly_refresh()
 	_test_training_xp_and_tp()
 	_test_league_countdown()
@@ -111,6 +112,43 @@ func _test_month_boundary_28() -> void:
 		"336 天 = 1 年后回到 1 月")
 	_check(int(r336["calendar"]["current_day"]) == 337)
 	print("[TEST] wire month_boundary ok (28 天 = 4 周 × 7 天; 56/336 边界)")
+
+
+func _test_economy_months() -> void:
+	var save := {"day": 1, "gold": 100, "kurestal": 50, "tp": 0,
+		"locations": {"village_02": {"liberated": true}, "city_01": {"liberated": true},
+			"unknown": {"liberated": true}},
+		"siege_points": {"village_02": {"captured": true}, "town_01": {"captured": true}},
+		"upgrade_facility": {"admin": 3, "training": 3, "battle": 3},
+		"achievements_state": {}, "battlethon": {"streak": 2, "matches": 2, "banked_gold": 600,
+			"banked_kurestal": 2, "last_month": 0}}
+	for code in ["B1", "B2", "B3", "B4", "C1", "C2", "C3", "M1"]:
+		save.achievements_state[code] = {"is_achieved": true}
+	DLS.tick_days(27, {"save": save})
+	_check(save.gold == 100 and save.kurestal == 50 and save.battlethon.streak == 2, "首月不提前发钱或重置")
+	var first := DLS.tick_day({"save": save})
+	_check(save.day == 29 and save.last_settled_month == 2, "第 29 天第一次结算")
+	_check(save.gold == 100 + 2040 + 140 and save.kurestal == 50 + 22 + 1, "领地去重，设施只加成领地，关闭 DLC 排除 M1")
+	_check(save.tp == 28 and first.tp.full == 28, "设施 24 加领地 4 点，月初补满")
+	_check(save.battlethon.last_month == 2 and save.battlethon.streak == 0 and save.battlethon.matches == 0)
+	_check(save.battlethon.best == 2 and save.battlethon.banked_gold == 600 and save.battlethon.banked_kurestal == 2)
+	var restored: Dictionary = JSON.parse_string(JSON.stringify(save))
+	DLS.advance(1, {"save": restored})
+	_check(restored.gold == save.gold and restored.kurestal == save.kurestal, "同月读回不重复发放")
+	var replay := DLS.new_calendar(1, 1, 4, 7)
+	DLS.advance_days(1, {"save": restored, "calendar": replay})
+	_check(restored.gold == save.gold and restored.kurestal == save.kurestal, "重复跨入已结算月份不发放")
+	save.dlc_enabled = "magna_germania"
+	var fast := DLS.advance_days(28 * 12, {"save": save})
+	_check(fast.year_passed and fast.months_passed == 12 and save.last_settled_month == 14)
+	_check(save.gold == 2280 + 12 * 2200 and save.kurestal == 73 + 12 * 24, "跨年逐月到账，开启 DLC 计入 M1")
+	_check(save.tp == 28 and save.battlethon.last_month == 14, "多月快进不叠加训练点，竞技场月份跨年递增")
+	var old := {"day": 336, "gold": 25, "kurestal": 4, "achievements": {"B1": true},
+		"siege_points": {"village_02": {"captured": true}}}
+	DLS.advance(1, {"save": old})
+	_check(old.last_settled_month == 13 and old.gold == 445 and old.kurestal == 6, "旧档仅结算实际跨过的一月")
+	_check(not old.has("battlethon"), "旧档未进入竞技场，不创建已结束的首场")
+	print("[TEST] monthly economy PASS")
 
 
 # ── 3. TP 按月刷新（不是按日恢复）────────────────────────────

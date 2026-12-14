@@ -25,6 +25,7 @@ extends RefCounted
 const DEFAULT_DAYS_BEFORE_MATCH := 28
 const REWARD_RANK_MIN := 1
 const REWARD_RANK_MAX := 4
+const Achievements := preload("res://scripts/systems/achievement_system.gd")
 
 
 ## 某层首场间隔：层内 `days_to_first_match`（14/42/42/42）；缺字段时退回 28。
@@ -87,6 +88,58 @@ static func new_season(league_index: int, data: Dictionary) -> Dictionary:
 	}
 
 
+static func from_save(saved: Variant, data: Dictionary) -> Dictionary:
+	if not (saved is Dictionary) or not saved.has("league_id"):
+		return new_season(0, data)
+	var ids: Array = data.get("league_ids", [])
+	var index := ids.find(saved.league_id)
+	if index < 0:
+		return new_season(0, data)
+	var state := new_season(index, data)
+	for key in state:
+		if saved.get(key) == null or key in ["league_index", "total_match", "match_results"]:
+			continue
+		state[key] = int(saved[key]) if state[key] is int else saved[key]
+	state.current_match = clampi(state.current_match, 0, state.total_match)
+	if saved.get("days_left") == null and state.current_match > 0:
+		state.days_left = subsequent_days(data)
+	var results = saved.get("match_results")
+	for index_played in state.current_match:
+		var mark = results[index_played] if results is Array and index_played < results.size() else null
+		state.match_results.append(mark if mark in ["win", "loss"] else "unknown")
+	if state.finished:
+		state.next_league_id = _next_id(saved, data)
+	return state
+
+
+static func is_final_champion(state: Dictionary) -> bool:
+	var total := int(state.get("total_match", 7))
+	return state.get("league_id", "") == "king" and bool(state.get("finished", false)) \
+		and int(state.get("last_rank", 0)) == 1 and total > 0 and int(state.get("current_match", 0)) >= total
+
+
+static func record_elector_wins(state: Dictionary, save: Dictionary, dlc: Dictionary, achievements: Dictionary) -> Array:
+	if state.get("league_id") != "king" or dlc.is_empty():
+		return []
+	var slots: Dictionary = dlc.get("league_overrides", {}).get("king", {}).get("opponent_elector_slots", {})
+	var events := []
+	for slot in slots:
+		if player_match_mark(state, int(slot)) != "win":
+			continue
+		match slots[slot]:
+			"bavaria":
+				events.append({"event": "bavaria_tilly_defeated", "ctx": {"elector": "bavaria"}})
+			"brandenburg":
+				events.append({"event": "brandenburg_schwarzenberg_defeated", "ctx": {"elector": "brandenburg"}})
+	if events.is_empty():
+		return []
+	var merged := Achievements.apply_dlc_achievements(achievements, dlc)
+	var result := Achievements.on_events(Achievements.load_state(merged, save), merged, events)
+	if not result.advanced.is_empty():
+		Achievements.save_state(result.state, save)
+	return result.unlocked
+
+
 static func league_of(state: Dictionary, data: Dictionary) -> Dictionary:
 	return (data.get("leagues", {}) as Dictionary).get(String(state.get("league_id", "")), {})
 
@@ -108,6 +161,8 @@ static func resolve_match(state: Dictionary, won: bool, data: Dictionary) -> Dic
 	var total: int = int(league.get("total_match", s.get("total_match", 0)))
 	if int(s.get("current_match", 0)) >= total:
 		return {"ok": false, "state": s, "reason": "no_match_left", "reward": {}}
+	if int(s.get("days_left", first_match_days(int(s.get("league_index", 0)), data))) > 0:
+		return {"ok": false, "state": s, "reason": "match_not_due", "reward": {}}
 
 	s["current_match"] = int(s.get("current_match", 0)) + 1
 	var reward := {"gold": 0, "kurestal": 0}
@@ -145,6 +200,8 @@ static func is_season_complete(state: Dictionary, data: Dictionary) -> bool:
 ## 返回 {ok, state, reward:{gold,kurestal}, promoted, next_league_id, finished}
 static func finish_season(state: Dictionary, rank: int, data: Dictionary) -> Dictionary:
 	var s: Dictionary = state.duplicate(true)
+	if bool(s.get("finished", false)):
+		return {"ok": false, "state": s, "reason": "season_finished", "reward": {}, "promoted": false}
 	if not is_season_complete(s, data):
 		return {"ok": false, "state": s, "reason": "season_not_complete", "reward": {}, "promoted": false}
 	var league: Dictionary = league_of(s, data)
@@ -161,36 +218,33 @@ static func finish_season(state: Dictionary, rank: int, data: Dictionary) -> Dic
 	s["last_rank"] = clamped
 	s["finished"] = true
 
-	var ids: Array = data.get("league_ids", [])
-	var idx: int = int(s.get("league_index", 0))
-	var next_idx: int = idx + 1
-	var next_id: String = ""
+	s["next_league_id"] = _next_id(s, data)
 	if promoted:
 		s["total_league_passed"] = int(s.get("total_league_passed", 0)) + 1
 		s["complete_one_league"] = true
-		if next_idx < ids.size():
-			next_id = String(ids[next_idx])
-			s["next_league_id"] = next_id
-		else:
-			# 已在 King's League 且通过 → 赛季封顶（存档 CompleteOneLeague / TotalLeaguePassed 递增，联赛重复计数 +1）
+		if s.next_league_id == s.league_id:
 			s["league_repeat"] = int(s.get("league_repeat", 0)) + 1
-			s["next_league_id"] = String(ids[idx]) if not ids.is_empty() else ""
-	else:
-		s["next_league_id"] = String(ids[idx]) if not ids.is_empty() else ""
 	return {"ok": true, "state": s, "reward": reward, "promoted": promoted,
 		"next_league_id": s["next_league_id"], "rank": clamped}
+
+
+static func _next_id(state: Dictionary, data: Dictionary) -> String:
+	var ids: Array = data.get("league_ids", [])
+	if state.get("next_league_id") in ids:
+		return state.next_league_id
+	var current := String(state.get("league_id", ""))
+	var index := ids.find(current)
+	var rank := int(state.get("last_rank", 0))
+	if state.get("finished", false) and rank > 0 and rank <= int(league_of(state, data).get("min_ranking", 0)) \
+			and index >= 0 and index + 1 < ids.size():
+		return ids[index + 1]
+	return current
 
 
 ## 进入下一季（晋级或重打）：返回新状态
 static func next_season(state: Dictionary, data: Dictionary) -> Dictionary:
 	var ids: Array = data.get("league_ids", [])
-	var idx: int = int(state.get("league_index", 0))
-	var next_id: String = String(state.get("next_league_id", ""))
-	if next_id.is_empty() and not ids.is_empty():
-		next_id = String(ids[idx])
-	var next_idx: int = ids.find(next_id)
-	if next_idx < 0:
-		next_idx = idx
+	var next_idx := ids.find(_next_id(state, data))
 	var fresh: Dictionary = new_season(next_idx, data)
 	fresh["total_league_passed"] = int(state.get("total_league_passed", 0))
 	fresh["complete_one_league"] = bool(state.get("complete_one_league", false))

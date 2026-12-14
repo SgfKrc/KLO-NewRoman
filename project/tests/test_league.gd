@@ -36,6 +36,11 @@ func _load(path: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
+func _play_due(state: Dictionary, won: bool) -> Dictionary:
+	var due := LeagueSystem.advance_day(state, data, state.days_left)
+	return LeagueSystem.resolve_match(due, won, data)
+
+
 func _test_data_shape() -> void:
 	var ids: Array = data.get("league_ids", [])
 	assert(ids.size() == 4, "应有 4 层联赛，实际 %d" % ids.size())
@@ -64,14 +69,14 @@ func _test_season_flow_promote() -> void:
 	var total: int = int(st["total_match"])
 	var gold_sum := 0
 	for i in total:
-		var r := LeagueSystem.resolve_match(st, true, data)
+		var r := _play_due(st, true)
 		assert(r["ok"], "第 %d 场应可开打" % (i + 1))
 		st = r["state"]
 		gold_sum += int(r["reward"]["gold"])
 	assert(int(st["current_match"]) == total)
 	assert(int(st["win"]) == total)
 	assert((st["match_results"] as Array).size() == total, "每打一场应追加一条逐场结果")
-	assert(not LeagueSystem.resolve_match(st, true, data)["ok"], "赛季打满后不应再开打")
+	assert(not _play_due(st, true)["ok"], "赛季打满后不应再开打")
 	assert(LeagueSystem.is_season_complete(st, data))
 
 	var fin := LeagueSystem.finish_season(st, 1, data)
@@ -96,7 +101,7 @@ func _test_season_flow_promote() -> void:
 func _test_season_flow_no_promote() -> void:
 	var st: Dictionary = LeagueSystem.new_season(0, data)
 	for i in int(st["total_match"]):
-		st = LeagueSystem.resolve_match(st, false, data)["state"]
+		st = _play_due(st, false)["state"]
 	var fin := LeagueSystem.finish_season(st, 3, data)
 	assert(fin["ok"])
 	assert(not bool(fin["promoted"]), "第 3 名（min_ranking=2）不应晋级")
@@ -111,7 +116,7 @@ func _test_king_cap() -> void:
 	var st: Dictionary = LeagueSystem.new_season(3, data)
 	assert(String(st["league_id"]) == "king")
 	for i in int(st["total_match"]):
-		st = LeagueSystem.resolve_match(st, true, data)["state"]
+		st = _play_due(st, true)["state"]
 	var fin := LeagueSystem.finish_season(st, 1, data)
 	assert(bool(fin["promoted"]), "国王层第 1 名应通过")
 	assert(int(fin["state"]["league_repeat"]) == 1, "国王层通过后进入重打计数")
@@ -123,8 +128,8 @@ func _test_king_cap() -> void:
 
 func _test_status_string() -> void:
 	var st: Dictionary = LeagueSystem.new_season(0, data)
-	st = LeagueSystem.resolve_match(st, true, data)["state"]
-	st = LeagueSystem.resolve_match(st, false, data)["state"]
+	st = _play_due(st, true)["state"]
+	st = _play_due(st, false)["state"]
 	var s: String = LeagueSystem.status_string(st)
 	assert(s == "1/1/0", "LeagueStatus 三段应为 胜/负/?，实际 %s" % s)
 	var back: Dictionary = LeagueSystem.parse_status_string("2/1/0")
@@ -166,7 +171,9 @@ func _test_first_match_interval() -> void:
 	assert(bool(info["is_first_match"]))
 
 	# 打完一场后间隔回到 28（后续场次）
-	var r := LeagueSystem.resolve_match(v, true, data)
+	var early := LeagueSystem.resolve_match(d1, true, data)
+	assert(not early.ok and early.reason == "match_not_due" and early.state == d1 and early.reward.is_empty())
+	var r := LeagueSystem.resolve_match(d14, true, data)
 	assert(bool(r["ok"]))
 	assert(int(r["state"]["days_left"]) == 28, "首场之后每场间隔应为 28，实际 %d" % int(r["state"]["days_left"]))
 	assert(not bool(LeagueSystem.interval_info(r["state"], data)["is_first_match"]))
@@ -207,7 +214,7 @@ func _test_rating_and_standings() -> void:
 	assert(int(LeagueSystem.player_rating(st0, data)) == 1000)
 
 	# 第 1 场胜 OSMON 后：4 行与原版排名表逐行一致
-	var st1: Dictionary = LeagueSystem.resolve_match(st0, true, data)["state"]
+	var st1: Dictionary = _play_due(st0, true)["state"]
 	assert(int(LeagueSystem.player_rating(st1, data)) == 1100)
 	assert(int(LeagueSystem.player_rank(st1, data)) == 1)
 	var rows := LeagueSystem.standings(st1, data)
@@ -229,7 +236,7 @@ func _test_rating_and_standings() -> void:
 	assert(int(LeagueSystem.rank_display(st1, data, "Mack")) == 3, "MACK 应排第 3")
 
 	# 玩家输一场：评分 950，名次掉到 MACK 之后（同分玩家优先 → 玩家在 OSMON 之前）
-	var stl: Dictionary = LeagueSystem.resolve_match(LeagueSystem.new_season(0, data), false, data)["state"]
+	var stl: Dictionary = _play_due(LeagueSystem.new_season(0, data), false)["state"]
 	assert(int(LeagueSystem.player_rating(stl, data)) == 950)
 	assert(int(LeagueSystem.player_rank(stl, data)) >= 2, "输一场不应仍排第 1")
 	print("[TEST] league rating_and_standings ok (1000/1100/950, 4 行与实拍一致)")
@@ -243,7 +250,7 @@ func _test_record_cells() -> void:
 	for c in cells0:
 		assert(String(c["mark"]) == "", "未打的格不应标记胜负")
 
-	st = LeagueSystem.resolve_match(st, true, data)["state"]
+	st = _play_due(st, true)["state"]
 	var cells1 := LeagueSystem.record_cells(st, data)
 	assert(String(cells1[0]["mark"]) == "win", "胜场格应标 win（金冠）")
 	assert(String(cells1[1]["mark"]) == "", "第 2 格未打")
@@ -255,6 +262,8 @@ func _test_record_cells() -> void:
 	legacy.erase("match_results")
 	var cells_l := LeagueSystem.record_cells(legacy, data)
 	assert(String(cells_l[0]["mark"]) == "unknown", "旧档逐场记录缺失应标 unknown")
+	var restored := LeagueSystem.from_save(legacy, data)
+	assert(_play_due(restored, false).state.match_results == ["unknown", "loss"])
 
 	# 5 场的城市层：格数随 total_match
 	var city := LeagueSystem.new_season(1, data)
@@ -266,16 +275,49 @@ func _test_record_cells() -> void:
 # 界面结构（实例化 league.tscn）
 # ══════════════════════════════════════════════════════════════
 
+func _test_all_records(save: Node, game: Node) -> void:
+	var cases := 0
+	var original: Dictionary = save.data
+	for index in data.league_ids.size():
+		var fresh := LeagueSystem.new_season(index, data)
+		for sequence in (1 << fresh.total_match):
+			var direct := fresh
+			save.data = {"league": fresh, "dlc_enabled": ""}
+			for round_index in fresh.total_match:
+				var won: bool = (sequence & (1 << round_index)) != 0
+				direct = _play_due(direct, won).state
+				var current: Dictionary = save.data.league
+				save.data.league = LeagueSystem.advance_day(current, data, int(current.days_left))
+				game._writeback_league(won)
+				save.data = JSON.parse_string(JSON.stringify(save.data))
+				assert(save.data.league.match_results == direct.match_results)
+			var restored: Dictionary = game._league_state(data)
+			var rank := LeagueSystem.player_rank(direct, data)
+			assert(LeagueSystem.player_rank(restored, data) == rank)
+			var expected := LeagueSystem.finish_season(direct, rank, data)
+			var actual := LeagueSystem.finish_season(restored, rank, data)
+			assert(expected.promoted == actual.promoted and expected.reward == actual.reward)
+			var legacy: Dictionary = actual.state.duplicate(true)
+			legacy.erase("next_league_id")
+			assert(LeagueSystem.next_season(legacy, data).league_id == actual.next_league_id)
+			assert(not LeagueSystem.finish_season(actual.state, rank, data).ok)
+			cases += 1
+	save.data = original
+	assert(cases == 200)
+	print("[TEST] league 200 sequences ok")
+
+
 func _run_scene_tests() -> void:
 	await process_frame
 	await process_frame
 	# --script 模式下不能直接引用 autoload 标识符，用场景树里的节点名取。
 	var ss = root.get_node_or_null("SaveSystem")
 	assert(ss != null, "SaveSystem autoload 缺失，界面测试无法摆存档")
+	_test_all_records(ss, root.get_node("GameState"))
 
 	# ── A. 第 1 场对阵页（0 场） ──
 	var inst = await _spawn(ss, _state(0, 0, 0, []))
-	_assert_match_page(inst, "OSMON", "1ST BATTLE", 99, 0, 1000, 1000, ["empty", "empty", "empty"])
+	_assert_match_page(inst, "奥斯蒙", "第 1 场", 99, 0, 1000, 1000, ["empty", "empty", "empty"])
 	# 战斗接线（节点名 BattleButton 由 test_battle_wire 复用）：
 	# 按钮接了 _on_primary（对阵页 → _on_battle），且联赛战斗上下文能构出敌编成。
 	var bb = inst.find_child("BattleButton", true, false)
@@ -295,7 +337,7 @@ func _run_scene_tests() -> void:
 
 	# ── B. 第 2 场对阵页（第 1 场胜）→ 结算页 → 排名表 ──
 	inst = await _spawn(ss, _state(1, 1, 0, ["win"]))
-	_assert_match_page(inst, "MACK", "2ND BATTLE", 1, 3, 1100, 950, ["win", "empty", "empty"])
+	_assert_match_page(inst, "麦克", "第 2 场", 1, 3, 1100, 950, ["win", "empty", "empty"])
 
 	inst._goto_result(true)
 	await create_timer(0.15).timeout
@@ -313,7 +355,7 @@ func _run_scene_tests() -> void:
 	await create_timer(0.2).timeout
 	assert(inst._page == "ranking", "「好」应切到排名表页")
 	assert(inst.find_child("RankingTable", true, false) != null, "排名表容器缺失")
-	var expect_names := ["你", "CHARLES", "MACK", "OSMON"]
+	var expect_names := ["你", "查尔斯", "麦克", "奥斯蒙"]
 	var expect_wl := [[1, 0], [1, 0], [0, 1], [0, 1]]
 	var expect_rating := [1100, 1100, 950, 950]
 	for i in 4:
@@ -331,7 +373,7 @@ func _run_scene_tests() -> void:
 	(back_btn as Button).emit_signal("pressed")
 	await create_timer(0.2).timeout
 	assert(inst._page == "match", "「下一个」应回到对阵页")
-	_eq(_button(inst, "BattleButton"), "进行战斗", "回对阵页后主按钮")
+	_eq(_button(inst, "BattleButton"), "推进至赛日（14 天）", "回对阵页后主按钮")
 	inst.queue_free()
 	await create_timer(0.15).timeout
 
@@ -358,7 +400,7 @@ func _run_scene_tests() -> void:
 	inst = await _spawn(ss, city)
 	assert(inst.find_child("RecordCell4", true, false) != null, "城市层应有第 5 格")
 	assert(inst.find_child("RecordCell5", true, false) == null, "城市层不应有第 6 格")
-	_eq(_label(inst, "BattleTag"), "3RD BATTLE", "城市层第 3 场标签")
+	_eq(_label(inst, "BattleTag"), "第 3 场", "城市层第 3 场标签")
 	inst.queue_free()
 	await create_timer(0.15).timeout
 
@@ -406,9 +448,9 @@ func _assert_match_page(inst: Node, opp_name: String, tag: String, p_rank: int, 
 		p_rating: int, o_rating: int, cell_marks: Array) -> void:
 	_eq(_label(inst, "PlayerNameLabel"), "你", "对阵卡左名字")
 	_eq(_label(inst, "OpponentNameLabel"), opp_name, "对阵卡右名字")
-	_has(_label(inst, "PlayerRankLabel"), str(p_rank), "玩家排位")
+	_has(_label(inst, "PlayerRankLabel"), str(p_rank) if p_rank != 99 else "暂无排名", "玩家排位")
 	_has(_label(inst, "PlayerRatingLabel"), str(p_rating), "玩家评分")
-	_has(_label(inst, "OpponentRankLabel"), str(o_rank), "对手排位")
+	_has(_label(inst, "OpponentRankLabel"), str(o_rank) if o_rank > 0 else "暂无排名", "对手排位")
 	_has(_label(inst, "OpponentRatingLabel"), str(o_rating), "对手评分")
 	_eq(_label(inst, "BattleTag"), tag, "BATTLE 标签")
 	assert(inst.find_child("RecordTitle", true, false) != null, "联赛记录标题缺失")
@@ -420,5 +462,5 @@ func _assert_match_page(inst: Node, opp_name: String, tag: String, p_rank: int, 
 		_eq(String(cell.get_meta("mark", "")), String(cell_marks[i]), "第 %d 格状态" % (i + 1))
 	assert(inst.find_child("RecordCell%d" % cell_marks.size(), true, false) == null,
 		"不应有第 %d 格" % (cell_marks.size() + 1))
-	_eq(_button(inst, "BattleButton"), "进行战斗", "主按钮（保留 BattleButton 接线名）")
-	_has(_label(inst, "Status"), "OSMON" if opp_name == "OSMON" else "MACK", "状态栏对手")
+	_eq(_button(inst, "BattleButton"), "推进至赛日（14 天）", "主按钮（保留 BattleButton 接线名）")
+	_has(_label(inst, "Status"), opp_name, "状态栏对手")

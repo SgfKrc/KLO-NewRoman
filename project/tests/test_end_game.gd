@@ -20,6 +20,8 @@ func _initialize() -> void:
 	_test_percentage()
 	_test_new_weights()
 	_test_build_snapshot()
+	_test_roster_formats()
+	_test_champion()
 	_test_compute_basic()
 	_test_duration_term()
 	_test_trigger()
@@ -190,6 +192,10 @@ func _test_build_snapshot() -> void:
 	# 名人堂 / 资源 / 难度三项输入不再为空
 	_check(int(snap["achieved_achievements"]) == 2)
 	_check(int(snap["total_achievements"]) == 54)
+	var subset := EGS.build_snapshot(save, data, {"achievement_codes": ["a1", "a2", "missing"]})
+	_check(subset.achieved_achievements == 1 and subset.total_achievements == 3, "仅按当前内容表计分，忽略未启用的扩展成就")
+	var over := EGS.compute({"uni_char": 18, "ava_uni_char": 10}, data)
+	_check(_term(over, "unique_characters").score == 1000, "扩展角色不可突破独特角色满分")
 	_check(int(snap["gold"]) == 25000 and int(snap["kurestal"]) == 100)
 	# 日期：day 30 → 1 年 2 月（28 天/月）
 	_check(int(snap["finish_month"]) == 2, "day 30 应换算到 2 月，实际 %d" % int(snap["finish_month"]))
@@ -301,6 +307,45 @@ func _test_duration_term() -> void:
 	var rl := EGS.compute(late, data)
 	_check(int(rl["duration"]["score"]) < 0, "超基准太多时时长项为负（原版 fcvtzs 不截断）")
 	print("[TEST] end_game duration ok (1500 基准 -30/月, 提前不返还, 超太久转负)")
+
+
+func _test_roster_formats() -> void:
+	var roster := [{"unit_id": "archer", "unique": null, "rarity": null}]
+	_check(EGS.unique_character_count({"recruitment_roster": roster}) == 0, "普通雇员不计为独特角色")
+	roster.append_array([
+		{"unit_id": "archer", "unique": {"unit_id": "hero_1"}, "rarity": null},
+		{"unit_id": "archer", "unique": {"unit_id": "hero_2"}, "rarity": 3},
+		{"unit_id": "hero_1", "unique": true},
+		{"unit_id": "hero_3", "rarity": 3.0},
+		{"unit_id": "hero_4", "unique": 1.0},
+		{"unit_id": "villager", "unique": {}, "rarity": null}, null,
+	])
+	var save := {"recruitment_roster": roster}
+	_check(EGS.build_snapshot(save, data).uni_char == 4, "混编队按独特角色 ID 去重，兼容旧格式")
+	save.unique_characters = 6
+	_check(EGS.unique_character_count(save) == 6, "显式旧档计数优先")
+
+
+func _test_champion() -> void:
+	var league := {"league_id": "king", "league_index": 3, "total_match": 7, "current_match": 0,
+		"complete_one_league": true, "total_league_passed": 3, "finished": false, "last_rank": 0}
+	var save := {"league": league}
+	_check(not EGS.should_trigger(EGS.build_snapshot(save, data), data).ok, "刚晋级不可通关")
+	league.current_match = 7
+	league.last_rank = 1
+	_check(not EGS.should_trigger(EGS.trigger_snapshot(save), data).ok, "未结算不可通关")
+	league.finished = true
+	league.last_rank = 2
+	_check(not EGS.should_trigger(EGS.trigger_snapshot(save), data).ok, "亚军不可通关")
+	league.last_rank = 1
+	league.total_league_passed = 4
+	_check(EGS.should_trigger(EGS.trigger_snapshot(save), data).ok, "原版冠军通关")
+	save.dlc_enabled = "magna_germania"
+	_check(not EGS.should_trigger(EGS.trigger_snapshot(save), data).ok, "DLC 还缺加冕胜利")
+	save.climax_won = true
+	_check(EGS.should_trigger(EGS.trigger_snapshot(save), data).ok, "加冕胜利通关")
+	save.end_game = {"shown": true}
+	_check(not EGS.should_trigger(EGS.trigger_snapshot(save), data).ok, "不重复触发")
 
 
 func _test_trigger() -> void:

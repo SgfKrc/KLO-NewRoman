@@ -260,14 +260,14 @@ func _test_world_map(ss: Node, cdb: Node) -> void:
 	inst = await _spawn("res://scenes/world_map.tscn")
 	card = inst.find_child("Card_village_01", true, false)
 	if card is Button:
-		_has((card as Button).text, "Hilltown 乡", "DLC 关闭时卡片应显示原版名")
+		_has((card as Button).text, "山丘乡", "DLC 关闭时卡片应显示原版名")
 		_eq((card as Button).tooltip_text, "", "DLC 关闭时 tooltip 应与旧版一致（空）")
 	cap = inst.find_child("Card_capital_01", true, false)
 	if cap is Button:
-		_has((cap as Button).text, "Caldemount", "DLC 关闭时首都卡片应显示原版名")
+		_has((cap as Button).text, "卡尔德蒙特王城", "DLC 关闭时首都卡片应显示原版名")
 	inst.queue_free()
 	await create_timer(0.15).timeout
-	print("[TEST] dlc_map world_map ok (开→海尔布隆骑士领/慕尼黑双城, 关→Hilltown/Caldemount)")
+	print("[TEST] dlc_map world_map ok (开→海尔布隆骑士领/慕尼黑双城, 关→Hilltown/卡尔德蒙特王城)")
 
 
 func _siege_data(ss: Node) -> void:
@@ -283,7 +283,7 @@ func _siege_data(ss: Node) -> void:
 func _test_siege(ss: Node, cdb: Node) -> void:
 	_siege_data(ss)
 
-	# A. DLC 开启：列表卡 = 全名；弹窗大标题 = 西文名大写（沿用原版纯西文大写形态）
+	# A. DLC 开启：列表卡 = 全名；弹窗大标题 = 中文全名（沿用原版纯西文大写形态）
 	ss.data["dlc_enabled"] = DLC_ID
 	assert(cdb.load_dlc())
 	var inst = await _spawn("res://scenes/siege.tscn")
@@ -292,7 +292,7 @@ func _test_siege(ss: Node, cdb: Node) -> void:
 	_uc(_card_child_text(inst, "Card_capital_01", "NameLabel") == "慕尼黑-雷根斯堡双城",
 		"首都列表卡应显示双城全名，实际 %s" % _card_child_text(inst, "Card_capital_01", "NameLabel"))
 	# 自动弹出的就是 village_01（唯一 AVAILABLE）
-	_eq(_text_of(inst, "DlgName"), "HEILBRONN", "DLC 开启时弹窗大标题应为西文名大写")
+	_eq(_text_of(inst, "DlgName"), "海尔布隆骑士领", "DLC 开启时弹窗大标题应为中文全名")
 	# 数值零影响：开销 / 天数 / 月收益与 DLC 关闭时逐字相同
 	var cost_dlc := _text_of(inst, "DlgCost")
 	var days_dlc := _text_of(inst, "DlgDays")
@@ -305,15 +305,15 @@ func _test_siege(ss: Node, cdb: Node) -> void:
 	ss.data["dlc_enabled"] = ""
 	assert(not cdb.load_dlc())
 	inst = await _spawn("res://scenes/siege.tscn")
-	_uc(_card_child_text(inst, "Card_village_01", "NameLabel") == "Hilltown 乡",
+	_uc(_card_child_text(inst, "Card_village_01", "NameLabel") == "山丘乡",
 		"关闭时列表卡应为原版名，实际 %s" % _card_child_text(inst, "Card_village_01", "NameLabel"))
-	_eq(_text_of(inst, "DlgName"), "HILLTOWN", "关闭时弹窗大标题应为原版 HILLTOWN")
+	_eq(_text_of(inst, "DlgName"), "山丘乡", "关闭时弹窗大标题应为原版 山丘乡")
 	_eq(_text_of(inst, "DlgCost"), cost_dlc, "DLC 开关不应影响围城开销")
 	_eq(_text_of(inst, "DlgDays"), days_dlc, "DLC 开关不应影响需要时间")
 	_eq(_text_of(inst, "DlgYieldGold"), ygold_dlc, "DLC 开关不应影响月收益")
 	inst.queue_free()
 	await create_timer(0.15).timeout
-	print("[TEST] dlc_map siege ok (开→海尔布隆骑士领/HEILBRONN, 关→Hilltown 乡/HILLTOWN, 数值不变)")
+	print("[TEST] dlc_map siege ok (开→海尔布隆骑士领/海尔布隆骑士领, 关→山丘乡/山丘乡, 数值不变)")
 
 
 func _test_hub(ss: Node, cdb: Node) -> void:

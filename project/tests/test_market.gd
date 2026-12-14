@@ -32,7 +32,53 @@ func _run() -> void:
 	_test_save_roundtrip()
 	print("[TEST] market ALL PASS")
 	await _scene_smoke()
+	await _test_hansa()
 	quit()
+
+
+func _test_hansa() -> void:
+	var save = root.get_node("SaveSystem")
+	save.new_game(1)
+	save.data.dlc_enabled = "magna_germania"
+	save.data.quests = {"reputation": {"golden": {"tier": 0, "points": 1000}, "shadow": {"points": 450}}}
+	save.data.market = {"trades": 50, "selection": 4}
+	var packed = load("res://scenes/market.tscn")
+	var market = packed.instantiate()
+	root.add_child(market)
+	await process_frame
+	assert(market._state.hansa_stations.is_empty(), "历史成交次数无法推断商站")
+	assert(market._options[0].text.contains("吕贝克"))
+	assert(market._state.reputation == 3 and save.data.quests.reputation.golden.tier == 3)
+	var quote := MarketSystem.quote(market._state, market._data)
+	assert(quote.get_amount == 55 and quote.extra == 5)
+	market._on_trade()
+	assert(market._state.hansa_stations.is_empty(), "余额不足不能打通商站")
+	market._on_faction(1)
+	assert(market._state.reputation == 2)
+	save.data.gold = 120000
+	for index in [0, 0, 1, 2, 3]:
+		market._on_option(index)
+		market._on_trade()
+	assert(market._state.hansa_stations.size() == 4)
+	assert(not save.data.get("achievements_state", {}).get("M2", {}).get("is_achieved", false))
+	market.queue_free()
+	await process_frame
+	assert(save.load_game(1))
+	market = packed.instantiate()
+	root.add_child(market)
+	await process_frame
+	assert(market._state.hansa_stations == [0, 1, 2, 3])
+	market._on_direction(1)
+	market._on_option(4)
+	market._on_trade()
+	assert(save.load_game(1))
+	assert(save.data.achievements_state.M2.is_achieved and save.data.market.hansa_stations.size() == 5)
+	var timestamp := String(save.data.achievements_state.M2.achieved_time)
+	market._on_trade()
+	assert(save.data.achievements_state.M2.count == 1 and save.data.achievements_state.M2.achieved_time == timestamp)
+	market.queue_free()
+	await process_frame
+	print("[TEST] market migration, bonus and five distinct DLC stations PASS")
 
 
 ## 场景冒烟：实例化 res://scenes/market.tscn，验证 _ready 里的 UI 构建与数据读取不崩溃。
@@ -54,6 +100,7 @@ func _scene_smoke() -> void:
 	ss.data["gold"] = 8000
 	ss.data["kurestal"] = 0
 	inst._on_trade()
+	assert(inst._state.hansa_stations.is_empty() and not ss.data.get("achievements_state", {}).has("M2"))
 	assert(int(ss.data["kurestal"]) == 10, "参照表第 3 档应得 10 水晶，实际 %d" % int(ss.data["kurestal"]))
 	assert(int(ss.data["gold"]) == 500, "应花 7500 金，剩 500，实际 %d" % int(ss.data["gold"]))
 	# 关掉参照表 → 走移动版真值表：金鳞 Honoured 第 3 档 = 付 11600 金得 10 水晶 + floor(10×10/100)=1 bonus

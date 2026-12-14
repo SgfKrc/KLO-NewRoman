@@ -387,7 +387,7 @@
    "tier": 2,
    "category": 0,
    "name_en": "Crusader",
-   "name_zh": "TODO",
+   "name_zh": "十字军",
    "advClasses": [
     "uhero"
    ],
@@ -409,7 +409,7 @@
    "tier": 3,
    "category": 0,
    "name_en": "Hero",
-   "name_zh": "TODO",
+   "name_zh": "英雄",
    "advClasses": [],
    "kind": "u"
   },
@@ -444,7 +444,7 @@
    "tier": 2,
    "category": 3,
    "name_en": "Lancer",
-   "name_zh": "TODO",
+   "name_zh": "精锐枪骑兵",
    "advClasses": [
     "ugladiator"
    ],
@@ -468,7 +468,7 @@
    "tier": 2,
    "category": 3,
    "name_en": "Spearman",
-   "name_zh": "TODO",
+   "name_zh": "精锐枪兵",
    "advClasses": [
     "uberserker"
    ],
@@ -490,7 +490,7 @@
    "tier": 3,
    "category": 3,
    "name_en": "Gladiator",
-   "name_zh": "TODO",
+   "name_zh": "精锐角斗士",
    "advClasses": [],
    "kind": "u"
   },
@@ -510,7 +510,7 @@
    "tier": 3,
    "category": 3,
    "name_en": "Berserker",
-   "name_zh": "TODO",
+   "name_zh": "精锐狂战士",
    "advClasses": [],
    "kind": "u"
   },
@@ -545,7 +545,7 @@
    "tier": 2,
    "category": 4,
    "name_en": "Enchantress",
-   "name_zh": "TODO",
+   "name_zh": "女巫",
    "advClasses": [
     "ukurestal_maiden"
    ],
@@ -569,7 +569,7 @@
    "tier": 2,
    "category": 4,
    "name_en": "Priest",
-   "name_zh": "TODO",
+   "name_zh": "祭司",
    "advClasses": [
     "ubishop"
    ],
@@ -591,7 +591,7 @@
    "tier": 3,
    "category": 4,
    "name_en": "Kurestal Maiden",
-   "name_zh": "TODO",
+   "name_zh": "水晶圣女",
    "advClasses": [],
    "kind": "u"
   },
@@ -611,7 +611,7 @@
    "tier": 3,
    "category": 4,
    "name_en": "Bishop",
-   "name_zh": "TODO",
+   "name_zh": "大主教",
    "advClasses": [],
    "kind": "u"
   },
@@ -646,7 +646,7 @@
    "tier": 2,
    "category": 1,
    "name_en": "Ranger",
-   "name_zh": "TODO",
+   "name_zh": "精锐游侠",
    "advClasses": [
     "usniper"
    ],
@@ -670,7 +670,7 @@
    "tier": 2,
    "category": 1,
    "name_en": "Hunter",
-   "name_zh": "TODO",
+   "name_zh": "精锐猎手",
    "advClasses": [
     "usentinel"
    ],
@@ -692,7 +692,7 @@
    "tier": 3,
    "category": 1,
    "name_en": "Sniper",
-   "name_zh": "TODO",
+   "name_zh": "精锐狙击手",
    "advClasses": [],
    "kind": "u"
   },
@@ -712,7 +712,7 @@
    "tier": 3,
    "category": 1,
    "name_en": "Sentinel",
-   "name_zh": "TODO",
+   "name_zh": "精锐哨兵",
    "advClasses": [],
    "kind": "u"
   },
@@ -734,7 +734,7 @@
    "tier": 2,
    "category": 2,
    "name_en": "Thief",
-   "name_zh": "TODO",
+   "name_zh": "精锐盗贼",
    "advClasses": [
     "uassassin"
    ],
@@ -756,7 +756,7 @@
    "tier": 3,
    "category": 2,
    "name_en": "Assassin",
-   "name_zh": "TODO",
+   "name_zh": "精锐刺客",
    "advClasses": [],
    "kind": "u"
   },
@@ -866,7 +866,7 @@
    "tier": 3,
    "category": 0,
    "name_en": "Androknight",
-   "name_zh": "TODO",
+   "name_zh": "机甲骑士",
    "advClasses": [],
    "kind": "legend"
   }

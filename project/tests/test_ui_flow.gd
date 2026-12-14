@@ -107,7 +107,12 @@ func _run() -> void:
 	game.goto_scene("res://scenes/recruitment.tscn")
 	await scene_changed
 	var preview: Dictionary = current_scene._candidate_stats.duplicate()
+	var price: int = current_scene._state.candidates[0].salary
 	current_scene._on_recruit()
+	_check(saves.data.get("recruitment_roster", []).is_empty() and saves.data.gold == 500, "余额不足时不应签约或扣款")
+	saves.data.gold = price
+	current_scene._on_recruit()
+	_check(saves.data.gold == 0, "签约恰好扣除报价")
 	_check(not preview.is_empty() and saves.data.recruitment_roster[0].stats == preview, "招募属性应与预览一致")
 	await _escape()
 	game.goto_scene("res://scenes/upgrade_facility.tscn")
@@ -120,7 +125,7 @@ func _run() -> void:
 	game.goto_scene("res://scenes/classadv.tscn")
 	await scene_changed
 	await _escape()
-	_check(saves.data.player_unit.is_empty(), "预览职业不能把示例角色写入存档")
+	_check(saves.data.player_unit.unit_id == "archer", "预览职业应保留新手弓箭手")
 	game.goto_training()
 	await scene_changed
 	current_scene._on_select_type(1)
@@ -133,7 +138,7 @@ func _run() -> void:
 	await scene_changed
 	current_scene.get_node("BattleButton").pressed.emit()
 	_check(game.battle_context.return_scene == "res://scenes/training.tscn", "切磋应回训练场")
-	_check(game.battle_context.allies.size() == 1, "切磋应使用当前编队")
+	_check(game.battle_context.allies.size() == 2, "切磋应使用新手弓箭手和已签约的伙伴")
 	await scene_changed
 	current_scene.queue_free()
 	var audio := root.get_node("AudioBus")

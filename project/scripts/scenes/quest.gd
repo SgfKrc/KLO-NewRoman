@@ -2,7 +2,6 @@ extends Control
 ## 任务界面（列表 / 进度 / 操作）。
 ## 数据：res://data/quests.json（4 类 87 条）+ SaveSystem.data["quests"]
 ## 规则：scripts/systems/quest_system.gd（纯逻辑，已单测）
-## 缺口：声望阈值（BaseQuest.reputationRequiredPoints）未导出 → 界面显示「未定」而不是编造。
 ##
 ## DLC-1《魔幻神罗》（§5.3）：dlc_enabled == "magna_germania" 时，_data 先与 ContentDB.get_dlc()
 ## 的 quests_override 文案合并（只换 title/description/faction_label），页签与派系行改显示
@@ -14,7 +13,6 @@ extends Control
 
 const QuestSystem := preload("res://scripts/systems/quest_system.gd")
 const DayLoopSystem := preload("res://scripts/systems/day_loop_system.gd")
-const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 const DATA_PATH := "res://data/quests.json"
 const SAVE_KEY := "quests"
@@ -24,7 +22,6 @@ const COLOR_TEXT := Color("#F2EFF5")
 const COLOR_MUTED := Color("#B3A9C6")
 const COLOR_GOLD := Color("#FFD24A")
 
-const TAB_NAMES := {"royal": "皇家 Royal", "golden": "黄金 Golden", "blade": "利刃 Blade", "shadow": "暗影 Shadow"}
 const TAB_TINT := {
 	"royal": Color("#E8C34A"),
 	"golden": Color("#F0B93A"),
@@ -35,6 +32,7 @@ const LIST_RECT := Rect2(40, 216, 1200, 388)
 
 var _data: Dictionary = {}
 var _state: Dictionary = {}
+var _effects: Dictionary = {}
 var _type: String = "royal"
 var _list_box: VBoxContainer
 var _tab_buttons: Dictionary = {}
@@ -50,6 +48,7 @@ func _ready() -> void:
 	# DLC-1 Overlay：四大势力叙事覆写（§5.3）。DLC 关闭时 apply_dlc_quests 原样返回，行为不变。
 	_data = QuestSystem.apply_dlc_quests(_data, _dlc_overlay())
 	_state = _load_state()
+	_effects = DayLoopSystem.facility_effects(SaveSystem.data)
 	var result := GameState.last_battle_result
 	if result.get("source") == "quest":
 		var quest := QuestSystem.get_quest(_data, String(result.get("meta", {}).get("qid", "")))
@@ -57,7 +56,9 @@ func _ready() -> void:
 		GameState.last_battle_result = {}
 	_build_ui()
 	_refresh()
-	UI.guide(self, "quest", "第一份委托", "先挑选难度低的任务。接受后推进全队日程，到期再出战。点击任务名称可查看详情。", Rect2(1088, 224, 126, 40))
+	if result.get("source") == "quest":
+		_status.text = String(result.get("note", ""))
+	UI.guide(self, "quest", "第一份委托", "先试试难度 1 的委托。可同时接受多份，推进全队日程后逐一出战。若战力不足，可去黑市换金币招募队友。", Rect2(302, 268, 78, 42))
 
 
 ## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
@@ -70,9 +71,8 @@ func _dlc_overlay() -> Dictionary:
 	return dlc if dlc is Dictionary else {}
 
 
-## 页签文本：DLC 生效时用势力标签（帝国国教 CURIA / 新教教会 EVANGEL …），否则原版页签。
-func _tab_text(t: String) -> String:
-	return QuestSystem.tab_label(_data, t, String(TAB_NAMES.get(t, t)))
+func _tab_text(faction: String) -> String:
+	return QuestSystem.faction_name(faction, _dlc_overlay())
 
 
 func _load_json(path: String) -> Dictionary:
@@ -83,29 +83,7 @@ func _load_json(path: String) -> Dictionary:
 
 
 func _load_state() -> Dictionary:
-	var st := QuestSystem.new_state()
-	var saved = SaveSystem.data.get(SAVE_KEY, null)
-	if saved is Dictionary:
-		for qid: String in (saved.get("completed_quests", []) as Array):
-			st["completed"][qid] = true
-		var active = saved.get("active_quests", {})
-		if active is Dictionary:
-			for qid: String in active.keys():
-				st["active"][qid] = {"days_left": int(active[qid]), "accepted_day": 0}
-		var rep = saved.get("reputation", {})
-		if rep is Dictionary:
-			for t: String in st["reputation"].keys():
-				if rep.has(t):
-					st["reputation"][t] = {
-						"tier": int(rep[t].get("tier", 0)),
-						"points": int(rep[t].get("points", 0)),
-					}
-		var ts = saved.get("total_story", {})
-		if ts is Dictionary:
-			for t: String in st["total_story"].keys():
-				if ts.has(t):
-					st["total_story"][t] = int(ts[t])
-	return st
+	return GameState._quest_state()
 
 
 func _save() -> void:
@@ -119,8 +97,8 @@ func _build_ui() -> void:
 	UI.dim(self, 0.55, -20)
 	UI.stage_lighting(self)
 
-	var head := UI.header_bar(self, "任务 · QUEST",
-		"选择派系，点击任务查看详情。完成委托可获得金币、水晶和声望。",
+	var head := UI.header_bar(self, "任务公会",
+		"可同时接受多份委托。点击任务查看详情，获胜可获得金币、水晶和派系声望。",
 		Color("#4C3B78"), 68.0)
 	head.name = "Header"
 
@@ -130,7 +108,7 @@ func _build_ui() -> void:
 	tabs.size = Vector2(1200, 52)
 	tabs.add_theme_constant_override("separation", 12)
 	add_child(tabs)
-	for t: String in TAB_NAMES.keys():
+	for t: String in QuestSystem.FACTIONS.keys():
 		var b := Button.new()
 		b.text = _tab_text(t)
 		b.name = "Tab_%s" % t
@@ -204,46 +182,44 @@ func _refresh() -> void:
 	var rep: Dictionary = _state["reputation"][_type]
 	var total: int = int(_data["story_totals"][_type])
 	var done: int = int(_state["total_story"][_type])
-	var types: Dictionary = _data.get("types", {})
-	var type_info: Dictionary = types.get(_type, {})
-	var faction: String = String(type_info.get("faction", ""))
-	# DLC 生效时括号内换成四大势力的英文阵营名（帝国国教 → IMPERIAL CATHOLIC CURIA）
-	var dlc_en: String = String(type_info.get("faction_label_en", "")).strip_edges()
-	var faction_show := dlc_en if not dlc_en.is_empty() else faction
-	_header.text = "%s（%s）　故事任务 %d / %d　声望 %s · %d 点" % [
-		_tab_text(_type), faction_show, done, total,
-		_rep_name(int(rep["tier"])), int(rep["points"]),
+	var tier := int(rep.tier)
+	var next := "已达最高档"
+	if tier < QuestSystem.REPUTATION_HONOURED:
+		next = "%d 点升至%s" % [QuestSystem.REMAKE_THRESHOLDS[tier], QuestSystem.TIER_NAMES[tier + 1]]
+	if QuestSystem.GUILD_LEVELS.has(_type) and not _effects.quest_factions.has(_type):
+		next = "新委托需任务公会 %d 级" % QuestSystem.GUILD_LEVELS[_type]
+	_header.text = "%s　故事任务 %d / %d　声望 %s · %d 点　%s" % [
+		_tab_text(_type), done, total, QuestSystem.TIER_NAMES[tier], int(rep.points), next,
 	]
 	_header.add_theme_color_override("font_color", TAB_TINT.get(_type, COLOR_GOLD))
 
 	for c in _list_box.get_children():
+		_list_box.remove_child(c)
 		c.queue_free()
 
 	var quests: Array = QuestSystem.quests_of_type(_data, _type)
 	var i := 0
 	for q: Dictionary in quests:
-		_list_box.add_child(_make_row(q, i))
+		var view := q if _data.get("_dlc_quests_applied", false) else QuestSystem.localized_quest(q)
+		_list_box.add_child(_make_row(view, i))
 		i += 1
 
 
-func _rep_name(tier: int) -> String:
-	match tier:
-		1:
-			return "Friendly"
-		2:
-			return "Respected"
-		3:
-			return "Honoured"
-		0:
-			return "Neutral"
+func _blocked_text(quest: Dictionary, reason: String) -> String:
+	match reason:
+		"facility_locked":
+			return "需任务公会 %d 级" % QuestSystem.GUILD_LEVELS[quest.quest_type]
+		"reputation_locked":
+			return "需声望%s" % QuestSystem.TIER_NAMES[QuestSystem.required_tier(quest)]
 		_:
-			return "未定"
+			return "委托不可用"
 
 
 ## 任务卡片：编号/难度/奖励/耗时敌军/状态 + 操作按钮。
 func _make_row(q: Dictionary, index: int) -> Control:
 	var qid := String(q["id"])
 	var st := QuestSystem.quest_state(_state, qid)
+	var block := QuestSystem.acceptance_block(_state, q, _effects) if st == "available" else ""
 	var tint: Color = TAB_TINT.get(_type, COLOR_GOLD)
 
 	var panel := Panel.new()
@@ -290,34 +266,41 @@ func _make_row(q: Dictionary, index: int) -> Control:
 	diff.size = Vector2(76, 22)
 	diff.z_index = 3
 
+	var award := QuestSystem.reward_for(q, _effects)
 	var reward := UI.label(box, "%d 金  /  %d 水晶  /  %d 声望" % [
-		int(q["gold"]), int(q["kurestal"]), int(q["rep_points"])],
+		award.gold, award.kurestal, award.rep_points],
 		Vector2(344, 10), 330.0, 14, Color(0.93, 0.90, 0.98),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
 	reward.size = Vector2(330, 22)
 	reward.z_index = 3
 
-	var rep_txt := ""
-	if q.get("reputation_tier") != null:
-		rep_txt = "　声望档 %d" % int(q["reputation_tier"])
-	var meta := UI.label(box, "%d 天　敌 %d 体 · 阵型 %s%s" % [
-		int(q["required_days"]),
-		int(q.get("enemy_units", 0)) if q.get("enemy_units") != null else -1,
-		_fmt(q.get("enemy_formation")), rep_txt,
+	var plan := QuestSystem.enemy_plan(q)
+	var meta := UI.label(box, "%d 天　敌军 %d 人 · 阵型 %d" % [
+		int(q.required_days), plan.units, plan.formation,
 	], Vector2(686, 10), 330.0, 14, Color(0.86, 0.82, 0.93),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
-	meta.size = Vector2(330, 22)
+	meta.name = "EnemyPlan"
+	meta.size = Vector2(280, 22)
 	meta.z_index = 3
 
 	var st_color := Color("#7FD3A0") if st == "available" else (
 		COLOR_GOLD if st == "accepted" else COLOR_MUTED)
-	var st_l := UI.label(box, _state_zh(st), Vector2(974, 10), 74.0, 14,
-		st_color, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	var status := _state_zh(st) if block.is_empty() else "未解锁"
+	if st == "accepted":
+		var left := int(_state.active[qid].days_left)
+		status = "可出战" if left == 0 else "剩 %d 天" % left
+	var st_l := UI.label(box, status, Vector2(974, 10), 74.0, 14,
+		st_color if block.is_empty() else COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	st_l.size = Vector2(74, 22)
 	st_l.z_index = 3
 
 	if st == "available":
 		var b := UI.royal_button(box, "接受", Rect2(1044, 5, 118, 32), "primary", 14)
+		b.name = "AcceptButton"
+		b.disabled = not block.is_empty()
+		if b.disabled:
+			b.text = _blocked_text(q, block)
+			b.add_theme_font_size_override("font_size", 13)
 		b.pressed.connect(_on_accept.bind(qid))
 	elif st == "accepted":
 		if QuestSystem.is_due(_state, qid):
@@ -360,9 +343,10 @@ func _state_zh(st: String) -> String:
 
 
 func _on_accept(qid: String) -> void:
-	var r := QuestSystem.accept_quest(_state, qid, _data, int(SaveSystem.data.get("day", 1)))
+	_effects = DayLoopSystem.facility_effects(SaveSystem.data)
+	var r := QuestSystem.accept_quest(_state, qid, _data, int(SaveSystem.data.get("day", 1)), _effects)
 	if not bool(r["ok"]):
-		_status.text = "无法接受：" + String(r.get("reason", ""))
+		_status.text = "无法接受：" + _blocked_text(QuestSystem.get_quest(_data, qid), r.reason)
 		return
 	_state = r["state"]
 	_save()
@@ -390,6 +374,9 @@ func _on_advance(qid: String) -> void:
 ## 进入真实战斗（A1）：敌方编成取自 quests.json 的 enemy_units/enemy_formation，
 ## 战斗结束由 GameState.apply_battle_result 回调 QuestSystem.resolve_quest 并写存档。
 func _on_battle(qid: String) -> void:
+	if not QuestSystem.is_due(_state, qid) or QuestSystem.get_quest(_data, qid).is_empty():
+		_status.text = "请先接受委托，等准备完成再出战。"
+		return
 	_save()
 	var ctx := GameState.build_battle_context("quest", {"qid": qid, "return_scene": "res://scenes/quest.tscn"})
 	if (ctx.get("enemies", []) as Array).is_empty():
@@ -398,69 +385,18 @@ func _on_battle(qid: String) -> void:
 	GameState.goto_battle_with(ctx)
 
 
-## 调试用快速结算（F1 胜 / F2 负）：直接走系统 resolve，供截图与手测。
 func _quick_resolve(won: bool) -> void:
-	for qid: String in (_state.get("active", {}) as Dictionary).keys():
+	for qid: String in _state.active:
 		if not QuestSystem.is_due(_state, qid):
 			continue
-		var r := QuestSystem.resolve_quest(_state, qid, _data, won, [])
-		if not bool(r["ok"]):
-			_status.text = "结算失败：" + String(r.get("reason", ""))
-			return
-		_state = r["state"]
-		if won:
-			SaveSystem.data["gold"] = int(SaveSystem.data.get("gold", 0)) + int(r["reward"]["gold"])
-			SaveSystem.data["kurestal"] = int(SaveSystem.data.get("kurestal", 0)) + int(r["reward"]["kurestal"])
-			# DLC：任务胜利累积南北张力（DLC 关闭时为 no-op）
-			var qtype := String(QuestSystem.get_quest(_data, qid).get("quest_type", ""))
-			if not qtype.is_empty():
-				ContentDB.record_quest_tension(null, qtype, true)
-		_save()
-		var ach_note := _fire_achievements(qid, won)
+		GameState.battle_context = GameState.build_battle_context("quest", {"qid": qid})
+		var result := GameState.apply_battle_result(won)
+		GameState.last_battle_result = {}
+		_state = _load_state()
 		_refresh()
-		_status.text = "调试结算 %s：%s%s" % [qid, "胜利" if won else "失败", ach_note]
+		_status.text = result.note
 		return
 	_status.text = "调试结算：没有到期的进行中任务"
-
-
-## 成就事件钩子（AddAchievementCount 语义）：任务完成 → quest_completed；
-## 声望升到 Honoured → faction_honoured（四阵营全满时再发 faction=all）。
-## 原版调用点未导出，这里按成就描述接线，返回给状态栏的说明串。
-func _fire_achievements(qid: String, won: bool) -> String:
-	if not won:
-		return ""
-	var ach_data := _load_json("res://data/achievements.json")
-	if ach_data.is_empty():
-		return ""
-	var ast := AchievementSystem.load_state(ach_data, SaveSystem.data)
-	var events: Array = []
-	var q: Dictionary = QuestSystem.get_quest(_data, qid)
-	events.append({"event": "quest_completed", "ctx": {"quest_type": String(q.get("quest_type", ""))}})
-	var qtype := String(q.get("quest_type", ""))
-	var rep: Dictionary = _state.get("reputation", {}).get(qtype, {})
-	if int(rep.get("tier", 0)) >= QuestSystem.REPUTATION_HONOURED:
-		events.append({"event": "faction_honoured", "ctx": {"faction": qtype}})
-		var all_hon := true
-		for t: String in ["royal", "golden", "blade", "shadow"]:
-			if int((_state.get("reputation", {}).get(t, {}) as Dictionary).get("tier", 0)) < QuestSystem.REPUTATION_HONOURED:
-				all_hon = false
-		if all_hon:
-			events.append({"event": "faction_honoured", "ctx": {"faction": "all"}})
-	var r := AchievementSystem.on_events(ast, ach_data, events)
-	AchievementSystem.save_state(r["state"], SaveSystem.data)
-	SaveSystem.save_game()
-	var unlocked: Array = r.get("unlocked", [])
-	if unlocked.is_empty():
-		return ""
-	return "　成就解锁：%s" % ", ".join(unlocked)
-
-
-func _fmt(v) -> String:
-	if v == null:
-		return "?"
-	if v is float or v is int:
-		return str(int(v))
-	return str(v)
 
 
 func _show_fatal(msg: String) -> void:

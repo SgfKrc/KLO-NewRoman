@@ -64,6 +64,7 @@ var _slot_layer: Control
 var _slot_cards: Array = []
 var _slot_labels: Array = []
 var _overwrite_buttons: Array = []
+var _restore_buttons: Array[Button] = []
 var _slots_step: Control
 var _difficulty_step: Control
 var _begin_button: Button
@@ -155,6 +156,8 @@ func _build_king() -> void:
 ## logo + 右上赞助区（原版：赞助 077.com + PREMIUM CONTENT 徽章）
 func _build_brand() -> void:
 	UI.pic(self, UI.ATLAS_MM, UI.SPR_MM_LOGO, Rect2(250, 30, 372, 309), Color.WHITE, 2)
+	UI.label(self, "国王联赛 · 奥德赛", Vector2(250, 323), 372, 20, UI.GOLD_HI,
+		HORIZONTAL_ALIGNMENT_CENTER).name = "TitleZh"
 
 	var sp_title := UI.label(self, "赞 助", Vector2(900, 8), 220.0, 16,
 		Color(0.88, 0.82, 0.98, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 3)
@@ -173,8 +176,13 @@ func _build_brand() -> void:
 	var badge_pic := _asset_pic(self, TEX_PREMIUM, PREMIUM_RECT, Color.WHITE, 2)
 	if badge_pic != null:
 		badge_pic.name = "PremiumBadge"
+		var ribbon := UI.panel(badge_pic, Rect2(64, 125, 170, 60))
+		ribbon.add_theme_stylebox_override("panel", UI.surface(Color("#e86812"), UI.GOLD_HI, 14))
+		var caption := UI.label(ribbon, "高级内容", Vector2.ZERO, 170, 24,
+			Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		caption.size.y = 60
+		caption.name = "PremiumText"
 		return
-	# 兜底：素材缺失时仍用同色面板 + 原文文案（不再声称还原原版徽章）
 	var badge := Panel.new()
 	badge.name = "PremiumBadge"
 	badge.position = Vector2(906, 92)
@@ -186,7 +194,7 @@ func _build_brand() -> void:
 	add_child(badge)
 	UI.divider(badge, Vector2(24, 18), 160.0, UI.ROYAL_GOLD, 0.85)
 	UI.divider(badge, Vector2(24, 174), 160.0, UI.ROYAL_GOLD, 0.85)
-	var bt := UI.label(badge, "PREMIUM\nCONTENT", Vector2(0, 40), 208.0, 24,
+	var bt := UI.label(badge, "高级内容", Vector2(0, 40), 208.0, 24,
 		Color(1, 1, 1, 0.98), HORIZONTAL_ALIGNMENT_CENTER, 4)
 	bt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bt.size = Vector2(208, 110)
@@ -202,7 +210,13 @@ func _build_main_buttons() -> void:
 	# 次级：继续游戏（读最近槽）/ 退出 —— 保持原版紫
 	var cont := UI.button(self, "继续游戏", BTN_CONTINUE, "royal", 20)
 	cont.name = "ContinueButton"
-	cont.disabled = not SaveSystem.has_save()
+	cont.disabled = SaveSystem.latest_slot() < 0
+	if cont.disabled:
+		for slot in SaveSystem.SLOT_COUNT:
+			if SaveSystem.backup_summary(slot).exists:
+				cont.text = "恢复存档"
+				cont.disabled = false
+				break
 	cont.pressed.connect(continue_latest)
 
 	var quit := UI.button(self, "退出", BTN_QUIT, "royal", 20)
@@ -225,12 +239,12 @@ func _build_bottom_bar() -> void:
 	credits.name = "CreditsButton"
 	credits.pressed.connect(_on_credits)
 
-	var copyright := UI.label(self, UI.COPYRIGHT_LINE, Vector2(260, UI.VH - 58),
+	var copyright := UI.label(self, "© 2013 KURECHII STUDIO 版权所有", Vector2(260, UI.VH - 58),
 		760.0, 13, Color(0.94, 0.91, 1.0, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 2)
 	copyright.name = "Copyright"
 	copyright.size = Vector2(760, 18)
 
-	var ver := UI.label(self, "KLO  ·  非官方重制版", Vector2(260, UI.VH - 38),
+	var ver := UI.label(self, "非官方重制版", Vector2(260, UI.VH - 38),
 		760.0, 11, Color(0.84, 0.80, 0.94, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 2)
 	ver.name = "Version"
 	ver.size = Vector2(760, 16)
@@ -308,6 +322,14 @@ func _build_slot_panel() -> void:
 		ow.visible = false
 		ow.pressed.connect(begin_new_game.bind(i))
 		_overwrite_buttons.append(ow)
+
+		var restore := UI.button(_slots_step, "恢复备份", Rect2(x - 8, CARD_Y + CARD_SIZE.y + 46, 92, 38),
+			"action", 15)
+		restore.name = "Restore%d" % i
+		restore.z_index = 43
+		restore.visible = false
+		restore.pressed.connect(_confirm_restore.bind(i))
+		_restore_buttons.append(restore)
 
 	# 难度步（选空槽 / 覆盖后显示）
 	_difficulty_step = Control.new()
@@ -387,8 +409,7 @@ func set_dlc_enabled(on: bool) -> bool:
 	var cdb := get_node_or_null("/root/ContentDB")
 	if cdb != null and cdb.has_method("load_dlc"):
 		cdb.load_dlc()
-	if SaveSystem.has_slot(SaveSystem.current_slot):
-		SaveSystem.save_game()
+	SaveSystem.save_menu_option("dlc_enabled")
 	_refresh_dlc_switch()
 	return on
 
@@ -415,7 +436,11 @@ func _on_dlc_toggled(on: bool) -> void:
 
 
 func slot_action(slot: int) -> String:
-	return "continue" if SaveSystem.has_slot(slot) else "new"
+	if SaveSystem.slot_summary(slot).exists:
+		return "continue"
+	if SaveSystem.backup_summary(slot).exists:
+		return "restore"
+	return "damaged" if SaveSystem.has_slot(slot) or SaveSystem.has_backup(slot) else "new"
 
 
 func open_slots() -> void:
@@ -448,17 +473,39 @@ func close_slots() -> void:
 
 ## 卡片点击：有档 → 继续该档；空槽 → 新建流程（重置数据 + 显示难度）。
 func choose_slot(slot: int) -> void:
-	if slot_action(slot) == "continue":
-		continue_slot(slot)
-	else:
-		begin_new_game(slot)
+	match slot_action(slot):
+		"continue":
+			continue_slot(slot)
+		"restore":
+			_confirm_restore(slot)
+		"new":
+			begin_new_game(slot)
+
+
+func _confirm_restore(slot: int) -> void:
+	var backup := SaveSystem.backup_summary(slot)
+	if not backup.exists or SaveSystem.slot_summary(slot).exists:
+		_refresh_slots()
+		_dlc_hint.text = "存档状态已变化，请重新选择。"
+		return
+	var preview := "%s · %s难度 · 第 %d 天\n金币 %d · 水晶 %d\n将从备份恢复并继续游戏，原备份会保留。" % [
+		_world_name(backup), GameState.difficulty_zh(backup.difficulty), backup.day, backup.gold, backup.kurestal]
+	UI.confirm(self, "恢复存档 %d 的备份？" % (slot + 1), preview, "恢复并继续", _restore_slot.bind(slot, backup))
+
+
+func _restore_slot(slot: int, preview: Dictionary) -> void:
+	if SaveSystem.backup_summary(slot) != preview or not SaveSystem.restore_backup(slot):
+		_refresh_slots()
+		_dlc_hint.text = "恢复失败，请检查备份和可用磁盘空间后重试。"
+		return
+	continue_slot(slot)
 
 
 ## 新建/覆盖：重置内存数据到默认值并切到该槽，进入难度步（此时**不落盘**）。
 func begin_new_game(slot: int) -> void:
 	_selected_slot = clampi(slot, 0, SaveSystem.SLOT_COUNT - 1)
 	_difficulty = 0
-	var existing := SaveSystem.has_slot(_selected_slot)
+	var existing := slot_action(_selected_slot) != "new"
 	_slot_note.text = "存档 %d  ·  %s%s" % [_selected_slot + 1,
 		"魔幻神罗" if _new_dlc else "原版", "  ·  开始后将替换已有进度" if existing else ""]
 	_begin_button.text = "确认覆盖…" if existing else "开始奥德赛"
@@ -474,7 +521,7 @@ func begin_new_game(slot: int) -> void:
 func confirm_new_game() -> void:
 	if _selected_slot < 0:
 		return
-	if SaveSystem.has_slot(_selected_slot):
+	if slot_action(_selected_slot) != "new":
 		var summary := SaveSystem.slot_summary(_selected_slot)
 		UI.confirm(self, "重新开始存档 %d？" % (_selected_slot + 1),
 			"将替换第 %d 天的进度。此操作无法撤销。" % int(summary.day) if summary.exists else "该存档无法读取，仍要替换吗？",
@@ -484,13 +531,19 @@ func confirm_new_game() -> void:
 
 
 func _start_new_game() -> void:
+	var previous := SaveSystem.data
+	var previous_slot := SaveSystem.current_slot
 	var settings: Dictionary = SaveSystem.data.get("settings", {})
 	SaveSystem.new_game(_selected_slot)
 	SaveSystem.data["settings"] = settings
 	SaveSystem.data["dlc_enabled"] = DLC_ID if _new_dlc else ""
-	ContentDB.load_dlc()
 	GameState.set_difficulty(_difficulty)
-	SaveSystem.save_game(_selected_slot)
+	if not SaveSystem.save_game(_selected_slot):
+		SaveSystem.data = previous
+		SaveSystem.current_slot = previous_slot
+		_slot_note.text = "无法写入存档，请检查可用磁盘空间后重试。"
+		return
+	ContentDB.load_dlc()
 	close_slots()
 	if navigate:
 		GameState.goto_comic()
@@ -515,6 +568,7 @@ func continue_slot(slot: int) -> void:
 func continue_latest() -> void:
 	var slot := SaveSystem.latest_slot()
 	if slot < 0:
+		open_slots()
 		return
 	continue_slot(slot)
 
@@ -527,23 +581,34 @@ func _back_to_slots() -> void:
 	_refresh_slots()
 
 
+func _world_name(info: Dictionary) -> String:
+	return "魔幻神罗" if info.dlc_enabled == DLC_ID else "原版"
+
+
 func _refresh_slots() -> void:
 	for i in SaveSystem.SLOT_COUNT:
-		var has := SaveSystem.has_slot(i)
+		var has := SaveSystem.has_slot(i) or SaveSystem.has_backup(i)
 		var hit: Button = _slot_cards[i]
 		var info := SaveSystem.slot_summary(i)
+		var backup := SaveSystem.backup_summary(i) if not info.exists else {}
+		var recoverable := bool(backup.get("exists", false))
 		var summary := hit.get_node("Summary") as Label
 		var caption: Label = _slot_labels[i]
 		if info.exists:
 			caption.text = "存档 %d · 第 %d 天" % [i + 1, info.day]
-			summary.text = "%s难度\n金币  %d\n水晶  %d" % [GameState.difficulty_zh(info.difficulty), info.gold, info.kurestal]
+			summary.text = "%s · %s难度\n金币  %d\n水晶  %d" % [_world_name(info), GameState.difficulty_zh(info.difficulty), info.gold, info.kurestal]
+		elif recoverable:
+			caption.text = "存档 %d · 可恢复" % (i + 1)
+			summary.text = "主档无法读取\n备份 · 第 %d 天\n%s · 金币 %d" % [backup.day, _world_name(backup), backup.gold]
 		else:
 			caption.text = "存档 %d" % (i + 1)
-			summary.text = "读取失败" if has else "新游戏"
+			summary.text = "读取失败\n无可用备份" if has else "新游戏"
 		hit.disabled = has and not info.exists
 		hit.get_node("Emblem").modulate = Color.WHITE if info.exists else Color(1, 1, 1, 0.38)
 		UI.style_button(hit, "royal" if info.exists else "plain", 17)
 		_overwrite_buttons[i].visible = has
+		_overwrite_buttons[i].position.x = CARD_X[i] + (90 if recoverable else 38)
+		_restore_buttons[i].visible = recoverable
 
 
 func _refresh_difficulty() -> void:
@@ -559,8 +624,8 @@ func _on_difficulty(idx: int) -> void:
 	_difficulty = clampi(idx, 0, 2) if _step == "difficulty" else GameState.set_difficulty(idx)
 	_refresh_difficulty()
 	# 已有存档时立即落盘；新建流程里等 confirm_new_game 统一写
-	if _step != "difficulty" and SaveSystem.has_save():
-		SaveSystem.save_game()
+	if _step != "difficulty":
+		SaveSystem.save_menu_option("difficulty")
 
 
 # ══════════════════════════════════════════════════════════
@@ -597,8 +662,7 @@ func _toggle_audio(key: String) -> void:
 	if s[key] and float(s.get(key + "_volume", 1.0)) <= 0.0:
 		s[key + "_volume"] = 1.0
 	_apply_audio_settings()
-	if SaveSystem.slot_summary(SaveSystem.current_slot).exists:
-		SaveSystem.save_game()
+	SaveSystem.save_menu_option("settings")
 
 
 # ══════════════════════════════════════════════════════════

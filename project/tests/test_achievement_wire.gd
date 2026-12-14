@@ -3,7 +3,6 @@ extends SceneTree
 ##   godot --headless --path <project> --script res://tests/test_achievement_wire.gd
 ##
 ## 覆盖：
-##   1. 事件目录：11 个事件里 10 个 wired=true（city_defended 因 EnemySiege 未实现仍 false），
 ##      5 类新接线事件的 where 指向真实存在的场景文件
 ##   2. battlethon_win_streak（threshold 10/15/20/30）→ B1-B4
 ##   3. dungeon_completed（match dungeon1/3/6/7）→ D1/D3/D6/D7
@@ -73,12 +72,10 @@ func _test_event_catalog() -> void:
 			"%s 的 where 应指向 %s，实际「%s」" % [name, new_events[name], where])
 		_check(FileAccess.file_exists(String(new_events[name])), "%s 不存在" % new_events[name])
 		_check(not (ev[name] as Dictionary).has("why"), "%s 已接线，不应再留 why" % name)
-	# 既有事件仍 wired；city_defended 仍 false（EnemySiege 未实现）
 	for name: String in ["quest_completed", "faction_honoured", "unit_recruited",
 			"unique_recruited", "city_captured"]:
 		_check(bool((ev[name] as Dictionary).get("wired", false)), "%s 应保持已接线" % name)
-	_check(not bool((ev["city_defended"] as Dictionary).get("wired", true)),
-		"city_defended 仍需 false（EnemySiege 分支未实现）")
+	_check(bool((ev["city_defended"] as Dictionary).get("wired", false)), "按月守城应写回防守成就")
 	# 5 类事件覆盖的成就条数：B4 + D4 + L7 + U11(B->facility U1-U5) + U6-U11(class 6) = 4+4+7+5+6
 	var covered := {"battlethon_win_streak": 0, "dungeon_completed": 0, "league_won": 0,
 		"facility_maxed": 0, "class_maxed": 0}
@@ -475,6 +472,7 @@ func _test_scene_events(save_sys) -> void:
 	# classadv：knight 线 4/5 技能 → _on_skill 选最后一级 → 5/5 → U6
 	save_sys.data = {"gold": 1000, "kurestal": 0, "difficulty": 0, "day": 1, "_slot": 0,
 		"player_unit": {"unit_id": "knight", "tier": 1, "level": 5},
+		"upgrade_facility": {"battle": 1},
 		"classadv": {"knight": [1, 1, 1, 1, 0]}}
 	var ca = load("res://scenes/classadv.tscn").instantiate()
 	root.add_child(ca)

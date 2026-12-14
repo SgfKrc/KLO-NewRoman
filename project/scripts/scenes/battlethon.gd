@@ -64,8 +64,6 @@ var _status: Label
 var _primary: Button
 var _table_layer: Control
 var _debug_row: HBoxContainer
-var _ribbon: Ribbon
-var _win_ribbon: TextureRect
 
 
 ## 盾下紫丝带（原版「START BATTLETHON」戳章的底衬）：上边微弧 + 两端下垂飘带尾 + 缝线虚线。
@@ -115,6 +113,7 @@ func _ready() -> void:
 	_state = _load_state()
 	_build_ui()
 	_refresh()
+	_set_status("跨月或主动离场会清空连胜。重新入场保留最佳纪录和待领奖励，可随时领取。")
 	# 真实战斗由 GameState.apply_battle_result 结算后回到本场景（重新 _ready），
 	# 那时连胜已写进存档 —— 在这里补发成就事件，覆盖「非调试」的正式战斗路径。
 	_fire_achievements()
@@ -128,11 +127,8 @@ func _load_json(path: String) -> Dictionary:
 
 
 func _load_state() -> Dictionary:
-	var st := BattlethonSystem.from_save(SaveSystem.data.get(SAVE_KEY, null), _data)
-	# BattlethonSystem.to_save 不落 finished（只存 streak/banked/back_from）：输一场会写
-	# back_from=true，重进面板时据此还原「本次会话已结束」，否则会绕过重新入场直接再打。
-	if not bool(st["finished"]) and bool(st["back_from"]) and int(st["streak"]) == 0:
-		st["finished"] = true
+	var st := BattlethonSystem.current_session(SaveSystem.data)
+	SaveSystem.data[SAVE_KEY] = BattlethonSystem.to_save(st)
 	return st
 
 
@@ -233,8 +229,7 @@ func _build_window() -> void:
 	_rect(self, Rect2(WIN_TITLE.position, Vector2(WIN_TITLE.size.x, 2)), C_TITLE_HI, 4, "TitleBandLine")
 	_rect(self, Rect2(WIN_TITLE.end - Vector2(0, 5), Vector2(WIN_TITLE.size.x, 5)), Color("#4A3663"), 4, "TitleBandShade")
 
-	var title_text := String(_strings.get("window_title", "BATTLETHON"))
-	var title := _text(self, title_text, Rect2(113, 76, 700, 40), 28, C_TEXT, 6,
+	var title := _text(self, "竞技场", Rect2(113, 76, 700, 40), 28, C_TEXT, 6,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 2)
 	title.name = "WindowTitle"
 
@@ -291,30 +286,21 @@ func _build_badge() -> void:
 	# 中央齿轮 logo（原版盾内的黄轮 + 长矛）
 	UI.pic(self, atlas, String(sprites.get("logo", "ui_battlethon_shield_btt_logo")), LOGO, Color.WHITE, 6)
 	# 戳章丝带：中央一段盖在盾下部，与 shield sprite 自带的两侧翘角丝带接成一条。
-	_ribbon = Ribbon.new()
-	_ribbon.name = "StampRibbon"
-	_ribbon.position = Vector2(886, 326)
-	_ribbon.size = Vector2(243, 84)
-	_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ribbon.z_index = 7
-	add_child(_ribbon)
-	# 丝带戳章：两行白字（原版 START y220..242 / BATTLETHON 248..265 → 目标 334..404）
-	var stamp := String(_strings.get("stamp", "START BATTLETHON"))
-	var stamp_parts := stamp.split(" ", false)
-	_labels["stamp1"] = _text(self, String(stamp_parts[0]) if stamp_parts.size() > 0 else "START",
-		Rect2(BADGE.position.x, 332, BADGE.size.x, 34), 28,
+	var ribbon := Ribbon.new()
+	ribbon.name = "StampRibbon"
+	ribbon.position = Vector2(886, 326)
+	ribbon.size = Vector2(243, 84)
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon.z_index = 7
+	add_child(ribbon)
+	_labels["stamp1"] = _text(self, "竞技场",
+		Rect2(BADGE.position.x, 335, BADGE.size.x, 36), 26,
 		C_TEXT, 8, HORIZONTAL_ALIGNMENT_CENTER, false, 2)
 	_labels["stamp1"].name = "StampStart"
-	_labels["stamp2"] = _text(self, String(stamp_parts[1]) if stamp_parts.size() > 1 else "BATTLETHON",
-		Rect2(BADGE.position.x, 374, BADGE.size.x, 28), 20,
+	_labels["stamp2"] = _text(self, "开始挑战",
+		Rect2(BADGE.position.x, 373, BADGE.size.x, 28), 19,
 		C_TEXT, 8, HORIZONTAL_ALIGNMENT_CENTER, false, 2)
 	_labels["stamp2"].name = "StampName"
-	# 连胜态：原版换成 WINNING STREAK 丝带（data panel_strings.win_ribbon 的 sprite）
-	_win_ribbon = UI.pic(self, atlas, String(sprites.get("win_ribbon", "ui_battlethon_banner_winning_streak")),
-		Rect2(846, 320, 324, 137), Color.WHITE, 8)
-	if _win_ribbon != null:
-		_win_ribbon.name = "WinRibbon"
-		_win_ribbon.visible = false
 
 
 func _build_reward_row() -> void:
@@ -392,7 +378,7 @@ func _build_debug_row() -> void:
 	_debug_button("领取奖励", _on_claim)
 	_debug_button("离开（清连胜）", _request_leave)
 	if UI.debug_enabled():
-		_debug_button("下个月（重置）", _on_next_month)
+		_debug_button("推进到下月", _on_next_month)
 	_debug_button("逐场奖励表", _toggle_table)
 	_debug_button("返回王座厅", _on_back)
 
@@ -489,34 +475,30 @@ func _refresh() -> void:
 	_labels["next_gold"].text = str(int(next_reward["gold"]))
 	_labels["next_kurestal"].text = str(int(next_reward["kurestal"]))
 	_labels["best"].text = str(int(_state.get("best", 0)))
-	_labels["streak"].text = "当前连胜 %d 场 · 本次第 %d 场 · 已赢 %d 金 / %d 水晶" % [
+	_labels["streak"].text = "当前连胜 %d 场 · 本轮已战 %d 场 · 待领 %d 金 / %d 水晶" % [
 		streak, int(_state.get("matches", 0)), int(_state.get("banked_gold", 0)),
 		int(_state.get("banked_kurestal", 0))]
 
 	var state_id := BattlethonSystem.panel_state_id(_state)
+	var finished := bool(_state.get("finished", false))
+	_labels["stamp1"].text = "竞技场"
+	_labels["stamp2"].text = "重新入场" if finished else "开始挑战"
 	match state_id:
 		1:
 			_labels["shout"].text = _text_state("win_shout", "打得好！")
 			_labels["taunt"].text = _text_state("win_taunt", "下一场在等着你。")
-			_labels["body"].text = _text_state("win_body", "")
+			_labels["body"].text = "下一场的奖励更丰厚。你可以先领取已经赢得的金币和水晶，领取不会中断连胜。\n\n如果输掉比赛、主动离场或进入下个月，连胜将清零。"
+			_labels["stamp1"].text = "连胜 %d 场" % streak
+			_labels["stamp2"].text = "继续挑战"
 		2:
 			_labels["shout"].text = _text_state("lost_shout", "能走到这里已经不容易了！")
 			_labels["taunt"].text = _text_state("lost_taunt", "别忘了去柜台领走奖励。")
-			_labels["body"].text = _text_state("lost_body", "")
+			_labels["body"].text = "本轮挑战已结束。准备好后，点击「重新入场」就能再战一轮。\n\n你的最佳纪录和待领奖励都会保留。"
 		_:
 			_labels["shout"].text = _text_state("init_shout", "勇敢的战士，站出来吧！")
 			_labels["taunt"].text = _text_state("init_taunt", "还是说，你怯场了？")
-			_labels["body"].text = _text_state("init_body", "")
-	# 戳章：Init/Lost 自绘丝带 + START BATTLETHON；Win 换成 WINNING STREAK 丝带 sprite
-	var win := state_id == 1
-	if _ribbon != null:
-		_ribbon.visible = not win
-	_labels["stamp1"].visible = not win
-	_labels["stamp2"].visible = not win
-	if _win_ribbon != null:
-		_win_ribbon.visible = win
+			_labels["body"].text = "带领你的队伍，在竞技场迎战各路对手。\n\n每赢一场都能获得金币和水晶。连胜越多，下一场的奖励越丰厚！\n\n输掉比赛、主动离场或进入下个月，连胜都会清零。\n\n准备好迎战了吗？"
 
-	var finished := bool(_state.get("finished", false))
 	if _primary != null:
 		_primary.text = _text_state("reenter", "重新入场") if finished else _text_state("fight", "进行战斗")
 
@@ -545,9 +527,8 @@ func _on_close() -> void:
 
 func _on_engage() -> void:
 	if bool(_state.get("finished", false)):
-		_state = BattlethonSystem.new_state()
-		_state["last_month"] = int(SaveSystem.data.get("battlethon_month", 0))
-		_set_status("已重新入场，开启新一轮挑战。")
+		_state = BattlethonSystem.reenter(_state)
+		_set_status("已重新入场，最佳纪录和待领奖励已保留。")
 	else:
 		_set_status("已入场：当前第 %d 场（连胜 %d）" % [
 			BattlethonSystem.next_match_number(_state), int(_state["streak"])])
@@ -587,13 +568,13 @@ func _resolve(won: bool) -> void:
 		if not (r["achievements"] as Array).is_empty():
 			msg += "  成就达成：%s" % ", ".join(r["achievements"])
 		if not unlocked.is_empty():
-			msg += "  成就解锁：%s" % ", ".join(unlocked)
+			msg += "  成就解锁：%s" % "、".join(unlocked)
 		_set_status(msg)
 	else:
 		var lost := "失败：连胜清零（原连胜 %d 场）—— 已赢到的 %d 金仍可领取" % [
 			int(r["lost_streak"]), int(_state["banked_gold"])]
 		if not unlocked.is_empty():
-			lost += "  成就解锁：%s" % ", ".join(unlocked)
+			lost += "  成就解锁：%s" % "、".join(unlocked)
 		_set_status(lost)
 
 
@@ -610,7 +591,7 @@ func _fire_achievements() -> Array:
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()
-	return r["unlocked"]
+	return AchievementSystem.display_names(ach_data, r.unlocked)
 
 
 func _on_claim() -> void:
@@ -639,13 +620,14 @@ func _on_leave() -> void:
 
 
 func _on_next_month() -> void:
-	var month := int(SaveSystem.data.get("battlethon_month", int(_state["last_month"]))) + 1
-	SaveSystem.data["battlethon_month"] = month
-	var r := BattlethonSystem.check_month(_state, month, _data)
-	_state = r["state"]
+	const Days := preload("res://scripts/systems/day_loop_system.gd")
+	var calendar := Days._calendar_from(SaveSystem.data, {})
+	var elapsed := (int(calendar.week) - 1) * Days.DAYS_IN_WEEK + int(calendar.day) - 1
+	Days.tick_days(Days.DAYS_IN_MONTH - elapsed, {"save": SaveSystem.data})
+	_state = _load_state()
 	_save()
 	_refresh()
-	_set_status("进入下个月（%d）：%s" % [month, "连胜与场次已重置" if bool(r["reset"]) else "未变化"])
+	_set_status("已进入下个月，连胜与场次清零，最佳纪录和待领奖励已保留。")
 
 
 func _on_back() -> void:

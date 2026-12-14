@@ -120,6 +120,16 @@ static func leave(state: Dictionary) -> Dictionary:
 	return {"ok": true, "state": s, "discarded_streak": had}
 
 
+static func reenter(state: Dictionary) -> Dictionary:
+	var session := state.duplicate(true)
+	if session.get("finished", false):
+		session["streak"] = 0
+		session["matches"] = 0
+		session["finished"] = false
+		session["back_from"] = false
+	return session
+
+
 ## 领取累积奖励（ReceivedRewards）：返回 reward 并把 banked 清零。
 static func claim(state: Dictionary) -> Dictionary:
 	var s: Dictionary = state.duplicate(true)
@@ -173,6 +183,22 @@ static func next_match_number(state: Dictionary) -> int:
 	return int(state.get("streak", 0)) + 1
 
 
+static func month_number(calendar: Dictionary, day: int = 1) -> int:
+	if calendar.has("month"):
+		return (maxi(1, int(calendar.get("year", 1))) - 1) * 12 + clampi(int(calendar.month), 1, 12)
+	return 1 + floori(maxi(day - 1, 0) / 28.0)
+
+
+static func current_session(save: Dictionary) -> Dictionary:
+	var session := from_save(save.get(SAVE_KEY))
+	var calendar = save.get("calendar")
+	var month := month_number(calendar if calendar is Dictionary else {}, int(save.get("day", 1)))
+	if int(session.last_month) <= 0:
+		session.last_month = month
+		return session
+	return check_month(session, month).state
+
+
 ## 月度重开：LastBattlethonMonth 与当前月不同 → 连胜/场次归零（规则见 json.monthly）。
 static func check_month(state: Dictionary, month: int, data: Dictionary = {}) -> Dictionary:
 	var s: Dictionary = state.duplicate(true)
@@ -183,7 +209,8 @@ static func check_month(state: Dictionary, month: int, data: Dictionary = {}) ->
 	s["streak"] = 0
 	s["matches"] = 0
 	s["last_month"] = month
-	s["finished"] = true
+	s["back_from"] = false
+	s["finished"] = bool(state.get("finished", false)) or had_streak > 0 or int(state.get("matches", 0)) > 0
 	return {"ok": true, "reset": true, "discarded_streak": had_streak, "state": s}
 
 
@@ -197,6 +224,7 @@ static func to_save(state: Dictionary) -> Dictionary:
 		"banked_kurestal": int(state.get("banked_kurestal", 0)),
 		"last_month": int(state.get("last_month", 0)),
 		"back_from": bool(state.get("back_from", false)),
+		"finished": bool(state.get("finished", false)),
 	}
 
 
@@ -206,12 +234,13 @@ static func from_save(saved, data: Dictionary = {}) -> Dictionary:
 		return s
 	var d: Dictionary = saved
 	s["streak"] = int(d.get("streak", 0))
-	s["best"] = int(d.get("best", d.get("best_battlethon_match_record", 0)))
+	s["best"] = maxi(int(s.streak), int(d.get("best", d.get("best_battlethon_match_record", 0))))
 	s["matches"] = int(d.get("matches", d.get("match_number", 0)))
 	s["banked_gold"] = int(d.get("banked_gold", 0))
 	s["banked_kurestal"] = int(d.get("banked_kurestal", 0))
 	s["last_month"] = int(d.get("last_month", 0))
 	s["back_from"] = bool(d.get("back_from", false))
+	s["finished"] = bool(d.get("finished", int(s.streak) == 0 and (s.back_from or int(s.matches) > 0)))
 	return s
 
 

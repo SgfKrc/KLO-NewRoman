@@ -33,9 +33,14 @@ func _run() -> void:
 	_test_version_migration()
 	_test_delete_slot()
 	await _test_main_menu()
+	await _test_menu_settings()
+	await _test_backup_recovery()
 	await _test_comic()
 	await _test_splash()
 	await _test_credits()
+	for player in root.get_node("AudioBus").get_children():
+		player.stop()
+	await create_timer(0.25).timeout
 	# 收尾：留一个可用的 slot 0，避免影响后续测试
 	save.new_game(0)
 	save.save_game(0)
@@ -94,7 +99,14 @@ func _test_slot_roundtrip() -> void:
 	# 槽 1：新建 + 改金 + 落盘
 	save.new_game(1)
 	_ok(save.current_slot == 1, "new_game(1) 应切到槽 1")
-	_ok(int(save.data.get("gold", 0)) == 100, "新档初始金 100（占位值）")
+	_ok(save.data.gold == 3500, "新档初始金 3500")
+	_ok(save.data.player_unit == {
+		"unit_id": "archer", "tier": 1, "level": 1, "training_type": 0,
+		"stats": {"strength": 6, "stamina": 3, "intelligence": 2, "agility": 8},
+	}, "新档队长应为指定属性的一级弓箭手")
+	_ok(save.data.party_slots == 3 and save.data.party_order == ["captain"], "新档固定三席，仅队长上阵")
+	save.data.party_order.append("recruit")
+	save.data.player_unit.stats.agility = 12
 	save.data["gold"] = 777
 	save.save_game(1)
 	_ok(save.has_slot(1), "槽 1 应已落盘")
@@ -102,6 +114,7 @@ func _test_slot_roundtrip() -> void:
 
 	# 槽 0：另写一份
 	save.new_game(0)
+	_ok(save.data.party_order == ["captain"] and save.data.player_unit.stats.agility == 8, "新档不能共享队列或属性")
 	save.data["gold"] = 111
 	save.save_game(0)
 	_ok(save.has_slot(0) and save.has_slot(1), "两个槽应同时存在")
@@ -182,11 +195,22 @@ func _test_version_migration() -> void:
 	_ok(int(save.data.get("_version", 0)) == save.SAVE_VERSION, "v1 档应升级到当前版本")
 	_ok(save.data.has("units") and save.data.has("day"), "v1 档应补齐默认字段")
 	_ok(save.data.has("settings"), "v1 档应补 settings 字段")
+	_ok(save.data.player_unit.is_empty() and save.data.party_slots == 3 and save.data.party_order.is_empty(),
+		"空白旧档迁移时保留三席且不赠送队长")
+	var veteran := {"unit_id": "knight"}
+	_write(save.slot_path(1), {"_version": 2, "day": 22, "recruitment_roster": [veteran, veteran, veteran, veteran],
+		"player_unit": {"unit_id": "archer"}})
+	_ok(save.load_game(1) and save.data.party_slots == 4, "旧档保留四名上阵雇员")
+	save.data.recruitment_roster.append(veteran)
+	_ok(save.save_game() and save.load_game(1) and save.data.party_slots == 4, "签约替补不可自动增购席位")
+	_ok(save.data.party_order == ["hire:0", "hire:1", "hire:2", "hire:3", "captain"], "旧档先保留雇员与原队长的顺序")
 	# 缺 _version 的 v0 档也走同一条迁移
-	_write(save.slot_path(2), {"gold": 6})
+	_write(save.slot_path(2), {"day": 6, "player_unit": {"unit_id": "knight"}, "party_slots": 5, "party_order": ["old"]})
 	_ok(save.load_game(2), "无版本号的旧档应能读")
 	_ok(int(save.data.get("_version", 0)) == save.SAVE_VERSION, "无版本号档应升级")
-	_ok(int(save.data.get("gold", 0)) == 6, "无版本号档已有字段保留")
+	_ok(save.data.gold == 100 and save.data.player_unit.unit_id == "knight" and save.data.party_slots == 5
+		and save.data.party_order == ["old"], "旧档缺金沿用迁移默认值，已有阵容不变")
+	_ok(int(save.data.get("day", 0)) == 6, "无版本号档已有字段保留")
 
 
 # ── 6. 删槽 ───────────────────────────────────────────────
@@ -214,6 +238,8 @@ func _test_main_menu() -> void:
 	_ok(_find_named(mm, "QuitButton") is Button, "主菜单应有「退出」")
 	_ok(_find_named(mm, "CreditsButton") is Button, "主菜单应有「制作组」按钮")
 	_ok(_find_named(mm, "Copyright") is Label, "主菜单应有版权行")
+	_ok(_find_named(mm, "TitleZh").text.contains("奥德赛") and _find_named(mm, "PremiumText").text == "高级内容",
+		"标题和徽章应有中文")
 	_ok(_find_named(mm, "BgmButton") is TextureButton, "主菜单应有 BGM 音量按钮")
 	_ok(_find_named(mm, "SfxButton") is TextureButton, "主菜单应有 SFX 音量按钮")
 	for i in 3:
@@ -239,7 +265,7 @@ func _test_main_menu() -> void:
 	_ok(mm._selected_slot == 1, "begin_new_game 应记住选中槽")
 	_ok(mm._step == "difficulty", "begin_new_game 后应进入难度步")
 	_ok(mm._difficulty_step.visible, "难度步应可见")
-	_ok(int(save.data.get("gold", 0)) == 100, "新建游戏应重置为默认数据")
+	_ok(save.data.gold == 100 and save.data.player_unit.is_empty(), "难度预览不应创建新档或发放初始资源")
 	_ok(not save.has_slot(1), "确认前不应落盘")
 
 	# 选难度 + 确认 → 落盘到槽 1
@@ -247,6 +273,7 @@ func _test_main_menu() -> void:
 		(d2 as Button).pressed.emit()
 	mm.confirm_new_game()
 	_ok(save.has_slot(1), "confirm_new_game 应落盘到槽 1")
+	_ok(save.slot_summary(1).gold == 3500, "确认开局后应保存初始金币")
 	_ok(int(save.slot_summary(1).get("difficulty", -1)) == 2, "落盘难度应为 2")
 	_ok(mm._step == "closed", "确认后应关闭槽位面板")
 
@@ -257,6 +284,8 @@ func _test_main_menu() -> void:
 	save.current_slot = 0
 	mm.continue_latest()
 	_ok(save.current_slot == 1, "continue_latest 应读最近槽 1")
+	_ok(save.data.party_slots == 3 and save.data.party_order == ["captain"] and save.data.player_unit.unit_id == "archer",
+		"继续新档后队长和三席编队应保留")
 	_ok(int(save.data.get("difficulty", -1)) == 2, "继续游戏应带回难度")
 
 	# 覆盖：有档槽也能走新建流程
@@ -285,6 +314,112 @@ func _test_main_menu() -> void:
 	_ok(mm._step == "closed", "close_slots 应关闭面板")
 
 	mm.queue_free()
+	await process_frame
+
+
+func _test_menu_settings() -> void:
+	_reset_slots()
+	save.new_game(0)
+	save.data.day = 5
+	save.save_game()
+	save.data.day = 7
+	save.save_game()
+	var first: Dictionary = save.slot_summary(0)
+	save.new_game(1)
+	save.data.day = 42
+	save.data.dlc_enabled = "magna_germania"
+	save.save_game()
+	var second := FileAccess.get_file_as_string(save.slot_path(1))
+	save.current_slot = 0
+	_ok(save.load_game() and save.current_slot == 0 and save.latest_slot() == 1, "重启时当前槽和继续目标可不同")
+	var menu := _instantiate("res://scenes/main_menu.tscn")
+	menu.navigate = false
+	save.data.day = 99
+	for button in ["BgmButton", "SfxButton"]:
+		_find_named(menu, button).pressed.emit()
+		_ok(save.latest_slot() == 1 and save.slot_summary(0) == first, "音量仅改变设置，不能保存进度或刷新时间")
+	_ok(save.backup_summary(0).day == 5, "修改音量应保留上次进度备份")
+	_ok(FileAccess.get_file_as_string(save.slot_path(1)) == second, "设置不应写入其他槽")
+	_ok(save.load_game(0) and not save.data.settings.bgm and not save.data.settings.sfx, "音量设置应能重新读取")
+	menu.open_slots()
+	_ok(_find_named(menu, "Slot0").get_node("Summary").text.contains("原版")
+		and _find_named(menu, "Slot1").get_node("Summary").text.contains("魔幻神罗"), "卡片应分别显示本槽世界设定")
+	menu.close_slots()
+	_find_named(menu, "ContinueButton").pressed.emit()
+	_ok(save.current_slot == 1 and save.data.day == 42 and root.get_node("ContentDB").is_dlc_enabled(),
+		"主菜单切音量后继续仍进入第 42 天并应用目标槽扩展")
+	_write(save.slot_path(0), {"day": 3, "_progress_mtime": 10})
+	_write(save.slot_path(1), {"day": 8, "_progress_mtime": 20})
+	_ok(save.load_game(0) and save.latest_slot() == 1, "无保存时间的旧槽应按进度修改时间排序")
+	menu._on_toggle_bgm()
+	menu._on_difficulty(1)
+	menu.set_dlc_enabled(true)
+	_ok(save.latest_slot() == 1 and save.slot_summary(0).difficulty == 1, "旧槽只修改菜单设置也不改变继续目标")
+	menu.queue_free()
+	await process_frame
+
+
+func _test_backup_recovery() -> void:
+	_reset_slots()
+	save.new_game(1)
+	save.data.day = 12
+	save.data.dlc_enabled = "magna_germania"
+	save.data.difficulty = 2
+	save.data.settings = {"bgm": false}
+	save.save_game()
+	save.data.day = 14
+	save.save_game()
+	var path: String = save.slot_path(1)
+	var backup := FileAccess.get_file_as_string(path + ".bak")
+	_ok(not save.restore_backup(1) and save.slot_summary(1).day == 14, "恢复入口不能覆盖完好的主档")
+	_write(path, {})
+	save.new_game(0)
+	_ok(save.latest_slot() == -1 and not save.slot_summary(1).exists, "损坏主档不能用于直接继续")
+	_ok(save.backup_summary(1).day == 12 and save.current_slot == 0, "可预览上一次备份，不切换当前槽")
+	var menu := _instantiate("res://scenes/main_menu.tscn")
+	menu.navigate = false
+	_find_named(menu, "ContinueButton").pressed.emit()
+	var restore := _find_named(menu, "Restore1") as Button
+	_ok(restore.is_visible_in_tree() and _find_named(menu, "Slot1").disabled, "损坏槽只可选择明确的恢复或重新开始")
+	_ok(_find_named(menu, "Slot1").get_node("Summary").text.contains("第 12 天"), "提供备份日期预览")
+	restore.pressed.emit()
+	_find_named(menu, "Cancel").pressed.emit()
+	await process_frame
+	_ok(save.current_slot == 0 and not save.slot_summary(1).exists and save.data.day == 1, "取消恢复不动进度")
+	restore.pressed.emit()
+	_find_named(menu, "Accept").pressed.emit()
+	await process_frame
+	_ok(save.current_slot == 1 and save.data.day == 12 and menu._difficulty == 2 and menu._step == "closed",
+		"确认恢复后继续备份进度并应用难度")
+	_ok(root.get_node("ContentDB").is_dlc_enabled() and not save.data.settings.bgm, "恢复时读取原扩展和音量设置")
+	_ok(save.load_game(1) and save.data.day == 12 and FileAccess.get_file_as_string(path + ".bak") == backup,
+		"恢复写回后能独立读主档，备份应原样保留")
+	_write(path, {"gold": "损坏"})
+	save.new_game(1)
+	save.save_game()
+	_ok(save.slot_summary(1).day == 1 and FileAccess.get_file_as_string(path + ".bak") == backup,
+		"损坏主档再次保存不能替换有效备份")
+	DirAccess.remove_absolute(path)
+	menu.open_slots()
+	_ok(restore.visible and menu.slot_action(1) == "restore", "主档缺失、仅存备份时仍可恢复")
+	restore.pressed.emit()
+	_write(path + ".bak", {"day": 33, "_slot": 2})
+	_find_named(menu, "Accept").pressed.emit()
+	await process_frame
+	_ok(not save.has_slot(1) and not restore.visible and menu._step == "slots", "拒绝确认期间变成其他槽的备份")
+	var broken := FileAccess.open(path + ".bak", FileAccess.WRITE)
+	broken.store_string('{"day": 8,')
+	broken.close()
+	_ok(not save.backup_summary(1).exists and not save.restore_backup(1), "截断的 JSON 不能恢复")
+	for invalid in [{}, {"unrelated": 1}, {"day": []}, {"day": -1}, {"day": 1, "settings": false},
+			{"day": 1, "settings": {"sfx_volume": []}}, {"day": 1, "party_order": "captain"},
+			{"day": 1, "party_slots": {}}, {"day": 1, "_version": 999}]:
+		_write(path + ".bak", invalid)
+		_ok(not save.backup_summary(1).exists and not save.restore_backup(1), "无效备份应拒绝恢复")
+	_write(path + ".bak", {"gold": 42, "_version": 1})
+	_ok(save.restore_backup(1) and save.load_game(1) and save.data.gold == 42 and save.data.player_unit.is_empty(),
+		"仅有旧版备份应可恢复，不能当作新档")
+	menu.queue_free()
 	await process_frame
 
 

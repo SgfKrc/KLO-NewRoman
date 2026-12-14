@@ -351,9 +351,9 @@ func _ui_smoke() -> void:
 			if String(c.name).begins_with("RecentSlot"):
 				slots += 1
 	_uc(slots == 5, "最近成就应为 5 格，实际 %d" % slots)
-	# 空档数值：Lv.1 / 50、0 金 + 0 晶、5 个 N/A
 	var level_l = inst.find_child("MedalLevel", true, false)
-	_uc(level_l != null and (level_l as Label).text == "Lv.1 / 50", "空档等级应显示 Lv.1 / 50")
+	_uc(level_l != null and (level_l as Label).text == "1 / 50 级", "空档应显示中文等级")
+	_uc(recent5.get_node("RecentName0").text == "尚未解锁", "空档应显示中文空位说明")
 	var income_row = inst.find_child("Income", true, false)
 	_uc(income_row != null and income_row.get_child_count() >= 6, "收入行应有图标 + 数值控件")
 	# 大徽章：空档（0 点 → 原版 rank A0）贴 A0 图；六档贴图都能取到
@@ -378,6 +378,15 @@ func _ui_smoke() -> void:
 	var list = inst.find_child("DetailList", true, false)
 	_uc(list != null and (list as VBoxContainer).get_child_count() == 54,
 		"细节列表应有 54 行，实际 %s" % str((list as VBoxContainer).get_child_count() if list else -1))
+	var chinese := RegEx.create_from_string("[一-龥]")
+	for row in list.get_children():
+		var title := row.find_child("Title", true, false) as Label
+		var condition := row.find_child("Condition", true, false) as Label
+		_uc(chinese.search(title.text) != null and chinese.search(condition.text) != null,
+			"%s 应有中文名和解锁条件" % row.name)
+		_uc(not title.tooltip_text.contains("_"), "%s 不应向玩家显示内部事件名" % row.name)
+	_uc(list.get_node("Row_L7").find_child("Condition", true, false).text.contains("不败"), "王者联赛解锁条件应与当前规则一致")
+	_uc(list.get_node("Row_R15").find_child("Condition", true, false).text.contains("5 名"), "独特角色数量应按当前目标显示")
 	if _ui_fails > 0:
 		print("[TEST] achievement ui FAILED (%d)" % _ui_fails)
 		inst.queue_free()

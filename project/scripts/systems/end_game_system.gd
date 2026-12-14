@@ -54,6 +54,8 @@ const UNIQUE_RARITY := 3          # RarityEnum.Unique
 
 const UFS := preload("res://scripts/systems/upgrade_facility_system.gd")
 const DLS := preload("res://scripts/systems/day_loop_system.gd")
+const League := preload("res://scripts/systems/league_system.gd")
+const Dlc := preload("res://scripts/systems/dlc_system.gd")
 
 
 static func load_data() -> Dictionary:
@@ -92,6 +94,20 @@ static func dlc_requirements(dlc_on: bool) -> Array:
 	return [DLC_CLIMAX_REQUIREMENT.duplicate(true)]
 
 
+static func trigger_snapshot(save: Dictionary) -> Dictionary:
+	var league := _dict_of(save, SAVE_LEAGUE)
+	var ending := _dict_of(save, SAVE_END_GAME)
+	return {
+		"league_complete": League.is_final_champion(league),
+		"total_league_passed": int(league.get("total_league_passed", 0)),
+		"league_index": int(league.get("league_index", 0)),
+		"end_game_shown": bool(ending.get("shown", false)),
+		"endless_mode": bool(ending.get("endless_mode", false)),
+		"climax_won": Dlc.climax_won(save),
+		"dlc_enabled": String(save.get("dlc_enabled", "")),
+	}
+
+
 ## snapshot 键：league_complete(bool) / total_league_passed(int) / end_game_shown(bool)
 ##              / league_index(int, 0..3) / endless_mode(bool)
 ##              / climax_won(bool，DLC 用)
@@ -109,6 +125,8 @@ static func should_trigger(snapshot: Dictionary, data: Dictionary,
 		wanted.append(r)
 	for r in extra_requirements:
 		wanted.append(r)
+	if snapshot.get("dlc_enabled") == Dlc.DLC_ID and not wanted.any(func(req): return req.get("key") == "climax_won"):
+		wanted.append(DLC_CLIMAX_REQUIREMENT)
 	for r in wanted:
 		var key := String(r.get("key", ""))
 		var ok := false
@@ -351,7 +369,7 @@ static func quest_rep_points(save: Dictionary) -> int:
 	for faction in (rep as Dictionary).keys():
 		var e = (rep as Dictionary)[faction]
 		if e is Dictionary:
-			total += clampi(int((e as Dictionary).get("tier", 0)), 0, 3)
+			total += preload("res://scripts/systems/quest_system.gd").effective_tier(e)
 	return maxi(0, total)
 
 
@@ -379,20 +397,21 @@ static func upgraded_class_count(save: Dictionary) -> int:
 
 
 ## 名人堂输入：{achieved, total}。已达成读存档 achievements_state（AchievementSystem 布局），
-## 兼容旧 save["achievements"]（code -> bool）；总数由调用方给（data/achievements.json 54 条）。
-static func achievement_counts(save: Dictionary, total: int = 0) -> Dictionary:
+static func achievement_counts(save: Dictionary, total: int = 0, codes: Array = []) -> Dictionary:
 	var achieved := 0
 	var st = save.get(SAVE_ACHIEVEMENTS, null)
+	if not codes.is_empty():
+		total = codes.size()
 	if st is Dictionary:
-		for code in (st as Dictionary).keys():
-			var e = (st as Dictionary)[code]
-			if e is Dictionary and bool((e as Dictionary).get("is_achieved", false)):
+		for code in st.keys() if codes.is_empty() else codes:
+			var entry = st.get(code)
+			if entry is Dictionary and bool(entry.get("is_achieved", false)):
 				achieved += 1
 	else:
 		var legacy = save.get(SAVE_ACHIEVEMENTS_LEGACY, null)
 		if legacy is Dictionary:
-			for code in (legacy as Dictionary).keys():
-				if bool((legacy as Dictionary)[code]):
+			for code in legacy.keys() if codes.is_empty() else codes:
+				if bool(legacy.get(code, false)):
 					achieved += 1
 	return {"achieved": achieved, "total": maxi(0, total)}
 
@@ -400,7 +419,7 @@ static func achievement_counts(save: Dictionary, total: int = 0) -> Dictionary:
 ## 独特角色数：roster 里 unique=true 或稀有度 Unique(3) 的去重单位数。
 ## 显式给了 save["unique_characters"] 时以它为准；都没有 → 0（不再用 total_units 占位）。
 static func unique_character_count(save: Dictionary) -> int:
-	if save.has("unique_characters"):
+	if save.get("unique_characters") != null:
 		return maxi(0, int(save["unique_characters"]))
 	var roster = save.get("recruitment_roster", null)
 	if not (roster is Array):
@@ -409,10 +428,20 @@ static func unique_character_count(save: Dictionary) -> int:
 	for u in roster:
 		if not (u is Dictionary):
 			continue
-		var ud: Dictionary = u
-		if not (bool(ud.get("unique", false)) or int(ud.get("rarity", -1)) == UNIQUE_RARITY):
+		var unique = u.get("unique")
+		var rarity = u.get("rarity")
+		if unique is float:
+			unique = int(unique)
+		if rarity is float:
+			rarity = int(rarity)
+		var special: bool = unique is Dictionary and not unique.is_empty()
+		if not special and unique not in [true, 1, "1", "true"] and rarity not in [UNIQUE_RARITY, "3", "Unique"]:
 			continue
-		seen[String(ud.get("unit_id", ""))] = true
+		var identity = unique.get("unit_id") if special else null
+		if identity == null or str(identity).is_empty():
+			identity = u.get("unit_id")
+		if identity != null and not str(identity).is_empty():
+			seen[str(identity)] = true
 	return seen.size()
 
 
@@ -470,7 +499,7 @@ static func build_snapshot(save: Dictionary, data: Dictionary, ctx: Dictionary =
 	snap["unique_raw"] = "%d/%d" % [uni, ava]
 
 	# 名人堂：已达成成就 / 成就总数
-	var ach := achievement_counts(save, int(ctx.get("total_achievements", 0)))
+	var ach := achievement_counts(save, int(ctx.get("total_achievements", 0)), ctx.get("achievement_codes", []))
 	snap["achieved_achievements"] = int(ach["achieved"])
 	snap["total_achievements"] = int(ach["total"])
 
@@ -479,15 +508,7 @@ static func build_snapshot(save: Dictionary, data: Dictionary, ctx: Dictionary =
 	snap["kurestal"] = int(save.get("kurestal", 0))
 
 	# 联赛完成态
-	var lg := _dict_of(save, SAVE_LEAGUE)
-	snap["total_league_passed"] = int(lg.get("total_league_passed", 0))
-	snap["league_index"] = int(lg.get("league_index", 0))
-	snap["league_complete"] = bool(lg.get("complete_one_league", false)) \
-		and int(lg.get("league_index", 0)) >= 3
-	snap["end_game_shown"] = bool(_dict_of(save, SAVE_END_GAME).get("shown", false))
-	# DLC-1：加冕决战胜利（DlcSystem.CLIMAX_WON_KEY；原版不产生该键 → false）
-	snap["climax_won"] = bool(save.get("climax_won", false))
-	snap["dlc_enabled"] = String(save.get("dlc_enabled", ""))
+	snap.merge(trigger_snapshot(save))
 	return snap
 
 
@@ -555,8 +576,8 @@ static func compute(snapshot: Dictionary, data: Dictionary) -> Dictionary:
 				var ava := int(snapshot.get("ava_uni_char", _full_for("unique_characters", diff_index, data)))
 				item["value"] = uni
 				item["full"] = ava
-				item["pct"] = pct(uni, ava)
-				item["score"] = 0 if ava <= 0 else int(float(uni) / float(ava) * 1000.0)
+				item["pct"] = pct(mini(uni, ava), ava)
+				item["score"] = 0 if ava <= 0 else int(float(mini(uni, ava)) / float(ava) * 1000.0)
 			"hall_of_fame":
 				# 原版项：成就完成率 ×1000（0x56C820-0x56C90C，AchievementManager.GetAchievedAchievementsCount
 				# / GetAchievements().Count）。UI 上的「名人堂」数字另取 GetAchievementPoint()，两者不是同一个量。

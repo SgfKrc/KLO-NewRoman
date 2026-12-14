@@ -486,7 +486,7 @@
   "kind": "class",
   "enum": "UHunter",
   "displayName": "Hunter",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐猎手",
   "unitCategory": "Archer",
   "unitCategory_id": 1,
   "currentClass": "UHunter",
@@ -555,14 +555,14 @@
   ],
   "name": "UHunter",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐猎手"
  },
  "uranger": {
   "id": "uranger",
   "kind": "class",
   "enum": "URanger",
   "displayName": "Ranger",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐游侠",
   "unitCategory": "Archer",
   "unitCategory_id": 1,
   "currentClass": "URanger",
@@ -629,14 +629,14 @@
   ],
   "name": "URanger",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐游侠"
  },
  "usniper": {
   "id": "usniper",
   "kind": "class",
   "enum": "USniper",
   "displayName": "Sniper",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐狙击手",
   "unitCategory": "Archer",
   "unitCategory_id": 1,
   "currentClass": "USniper",
@@ -701,14 +701,14 @@
   ],
   "name": "USniper",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐狙击手"
  },
  "usentinel": {
   "id": "usentinel",
   "kind": "class",
   "enum": "USentinel",
   "displayName": "Sentinel",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐哨兵",
   "unitCategory": "Archer",
   "unitCategory_id": 1,
   "currentClass": "USentinel",
@@ -773,7 +773,7 @@
   ],
   "name": "USentinel",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐哨兵"
  },
  "knight": {
   "id": "knight",
@@ -1788,7 +1788,7 @@
   "kind": "class",
   "enum": "UCrusader",
   "displayName": "Crusader",
-  "displayName_zh": "TODO",
+  "displayName_zh": "十字军",
   "unitCategory": "Knight",
   "unitCategory_id": 0,
   "currentClass": "UCrusader",
@@ -1847,14 +1847,14 @@
   ],
   "name": "UCrusader",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "十字军"
  },
  "uhero": {
   "id": "uhero",
   "kind": "class",
   "enum": "UHero",
   "displayName": "Hero",
-  "displayName_zh": "TODO",
+  "displayName_zh": "英雄",
   "unitCategory": "Warrior",
   "unitCategory_id": 3,
   "currentClass": "UHero",
@@ -1907,14 +1907,14 @@
   ],
   "name": "UHero",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "英雄"
  },
  "ulancer": {
   "id": "ulancer",
   "kind": "class",
   "enum": "ULancer",
   "displayName": "Lancer",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐枪骑兵",
   "unitCategory": "Warrior",
   "unitCategory_id": 3,
   "currentClass": "ULancer",
@@ -1952,14 +1952,14 @@
   ],
   "name": "ULancer",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐枪骑兵"
  },
  "ugladiator": {
   "id": "ugladiator",
   "kind": "class",
   "enum": "UGladiator",
   "displayName": "Gladiator",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐角斗士",
   "unitCategory": "Warrior",
   "unitCategory_id": 3,
   "currentClass": "UGladiator",
@@ -1995,14 +1995,14 @@
   ],
   "name": "UGladiator",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐角斗士"
  },
  "uspearman": {
   "id": "uspearman",
   "kind": "class",
   "enum": "USpearman",
   "displayName": "Spearman",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐枪兵",
   "unitCategory": "Warrior",
   "unitCategory_id": 3,
   "currentClass": "USpearman",
@@ -2040,14 +2040,14 @@
   ],
   "name": "USpearman",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐枪兵"
  },
  "uberserker": {
   "id": "uberserker",
   "kind": "class",
   "enum": "UBerserker",
   "displayName": "Berserker",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐狂战士",
   "unitCategory": "Warrior",
   "unitCategory_id": 3,
   "currentClass": "UBerserker",
@@ -2083,14 +2083,14 @@
   ],
   "name": "UBerserker",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐狂战士"
  },
  "uthief": {
   "id": "uthief",
   "kind": "class",
   "enum": "UThief",
   "displayName": "Thief",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐盗贼",
   "unitCategory": "Thief",
   "unitCategory_id": 2,
   "currentClass": "UThief",
@@ -2146,14 +2146,14 @@
   ],
   "name": "UThief",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐盗贼"
  },
  "uassassin": {
   "id": "uassassin",
   "kind": "class",
   "enum": "UAssassin",
   "displayName": "Assassin",
-  "displayName_zh": "TODO",
+  "displayName_zh": "精锐刺客",
   "unitCategory": "Thief",
   "unitCategory_id": 2,
   "currentClass": "UAssassin",
@@ -2207,14 +2207,14 @@
   ],
   "name": "UAssassin",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "精锐刺客"
  },
  "uenchantress": {
   "id": "uenchantress",
   "kind": "class",
   "enum": "UEnchantress",
   "displayName": "Enchantress",
-  "displayName_zh": "TODO",
+  "displayName_zh": "女巫",
   "unitCategory": "Magician",
   "unitCategory_id": 4,
   "currentClass": "UEnchantress",
@@ -2256,14 +2256,14 @@
   ],
   "name": "UEnchantress",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "女巫"
  },
  "upriest": {
   "id": "upriest",
   "kind": "class",
   "enum": "UPriest",
   "displayName": "Priest",
-  "displayName_zh": "TODO",
+  "displayName_zh": "祭司",
   "unitCategory": "Magician",
   "unitCategory_id": 4,
   "currentClass": "UPriest",
@@ -2301,14 +2301,14 @@
   ],
   "name": "UPriest",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "祭司"
  },
  "ukurestal_maiden": {
   "id": "ukurestal_maiden",
   "kind": "class",
   "enum": "UKurestal_Maiden",
   "displayName": "Kurestal Maiden",
-  "displayName_zh": "TODO",
+  "displayName_zh": "水晶圣女",
   "unitCategory": "Magician",
   "unitCategory_id": 4,
   "currentClass": "UKurestal_Maiden",
@@ -2344,14 +2344,14 @@
   ],
   "name": "UKurestal Maiden",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "水晶圣女"
  },
  "ubishop": {
   "id": "ubishop",
   "kind": "class",
   "enum": "UBishop",
   "displayName": "Bishop",
-  "displayName_zh": "TODO",
+  "displayName_zh": "大主教",
   "unitCategory": "Magician",
   "unitCategory_id": 4,
   "currentClass": "UBishop",
@@ -2387,7 +2387,7 @@
   ],
   "name": "UBishop",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "大主教"
  },
  "battle_mage": {
   "id": "battle_mage",
@@ -2856,7 +2856,7 @@
   "kind": "class",
   "enum": "AndroidGuy",
   "displayName": "Androknight",
-  "displayName_zh": "TODO",
+  "displayName_zh": "机甲骑士",
   "unitCategory": null,
   "unitCategory_id": null,
   "currentClass": "AndroidGuy",
@@ -2891,7 +2891,7 @@
   ],
   "name": "AndroidGuy",
   "desc": "TODO",
-  "name_zh": "TODO"
+  "name_zh": "机甲骑士"
  },
  "king": {
   "id": "king",
@@ -3520,7 +3520,7 @@
   "kind": "class",
   "enum": "Kuregon",
   "displayName": "Kuregon",
-  "displayName_zh": "TODO",
+  "displayName_zh": "库雷贡",
   "unitCategory": null,
   "unitCategory_id": null,
   "tier": null,
@@ -3552,7 +3552,7 @@
   ],
   "name": "Kuregon",
   "desc": "TODO",
-  "name_zh": "TODO",
+  "name_zh": "库雷贡",
   "classStatBonuses_note": "原版 InsertData 无此条目（敌方/NPC），数值为 0；属性走 UnitGenerator 生成"
  },
  "unique_irvine": {
@@ -3561,7 +3561,7 @@
   "of_class": "ranger",
   "enum": null,
   "name": "Irvine",
-  "displayName_zh": "TODO",
+  "displayName_zh": "艾尔文",
   "level": 5,
   "str": 33,
   "agi": 27,
@@ -3581,7 +3581,7 @@
    "salary/rarity 等 Unit 实例字段"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "艾尔文",
   "classStatBonuses": {
    "physicalAtk": 20,
    "physicalDef": 0,
@@ -3621,7 +3621,7 @@
    "招募价格"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "格雷格",
   "classStatBonuses": {
    "physicalAtk": 15,
    "physicalDef": 0,
@@ -3661,7 +3661,7 @@
    "招募价格（源码中出现 3000，栈配对待复核）"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "科特洛",
   "classStatBonuses": {
    "physicalAtk": 0,
    "physicalDef": 0,
@@ -3701,7 +3701,7 @@
    "招募价格"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "阿黛拉",
   "classStatBonuses": {
    "physicalAtk": 0,
    "physicalDef": 0,
@@ -3741,7 +3741,7 @@
    "招募价格"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "克里斯塔贝尔",
   "classStatBonuses": {
    "physicalAtk": 20,
    "physicalDef": 0,
@@ -3780,7 +3780,7 @@
    "所属职业（Knight 系推断）"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "奎恩斯福斯",
   "classStatBonuses": {
    "physicalAtk": 0,
    "physicalDef": 10,
@@ -3819,7 +3819,7 @@
    "所属职业"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "泰博尔特",
   "classStatBonuses": {
    "physicalAtk": 0,
    "physicalDef": 10,
@@ -3859,7 +3859,7 @@
    "IAP ProductId（PlayerPrefs 只见 BillingMode=GooglePlay、products 空）"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "维泽尔",
   "classStatBonuses": {
    "physicalAtk": 30,
    "physicalDef": 0,
@@ -3899,7 +3899,7 @@
    "IAP ProductId"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "玛尔扎拉",
   "classStatBonuses": {
    "physicalAtk": 0,
    "physicalDef": 20,
@@ -3939,7 +3939,7 @@
    "IAP ProductId"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "让娜",
   "classStatBonuses": {
    "physicalAtk": 10,
    "physicalDef": 40,
@@ -3978,7 +3978,7 @@
    "存档字段 ↔ Unit 字段（PkId/Id/SortingId/Name/Level/Salary/Rarity/Upgraded/STR/STA/INT/AGI）逐列对齐"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "特里斯坦",
   "classStatBonuses": {
    "physicalAtk": 0,
    "physicalDef": 10,
@@ -4013,7 +4013,7 @@
    "属性列取存档第 6-9 段（假设为 STR/AGI/INT/STA，未确证）"
   ],
   "desc": null,
-  "name_zh": "TODO",
+  "name_zh": "特兹拉",
   "classStatBonuses": {
    "physicalAtk": 10,
    "physicalDef": 5,

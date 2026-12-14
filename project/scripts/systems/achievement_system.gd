@@ -29,6 +29,39 @@ const ACHIEVED_DATE_UNSET := "1/1/0001 12:00:00 AM"
 const SAVE_KEY := "achievements_state"
 
 
+const NAMES_ZH := {
+	"B1": "十战十胜", "B2": "势如破竹", "B3": "所向披靡", "B4": "三十连胜",
+	"C1": "三字真言", "C2": "非凡的征服者", "C3": "主权国家", "C4": "内政有条", "C5": "固若金汤",
+	"D1": "平衡之战", "D3": "风暴将至", "D6": "屠龙者", "D7": "真相与勇气",
+	"L1": "交易成交", "L2": "城市召唤", "L3": "城市喧嚣", "L4": "主要成就",
+	"L5": "主体支配", "L6": "王座的荣耀", "L7": "还不够远",
+	"Q1": "学徒冒险者", "Q2": "疯狂掠夺者", "Q3": "搜索练习", "Q4": "百战冒险家",
+	"Q5": "打磨天平", "Q6": "锋利的刀刃", "Q7": "潜入夜色", "Q8": "扰乱咒法", "Q9": "关注任务的眼",
+	"R1": "五人成群", "R2": "越多越好", "R3": "这是个派对", "R4": "一生的长枪",
+	"R5": "冲击者", "R6": "胜利的耳语", "R7": "神圣助手", "R8": "远程战士", "R9": "贪污者",
+	"R12": "奥林匹克之掷", "R13": "魔法之威", "R15": "万人迷", "R16": "群英荟萃", "R17": "迅捷如风",
+	"U1": "监督", "U2": "抢夺的珍宝", "U3": "先发制人", "U4": "任务达人", "U5": "受尽崇拜",
+	"U6": "骑士的力量", "U7": "训练部队", "U8": "梅林之拥", "U9": "阿波罗弓箭手",
+	"U10": "超级隐蔽", "U11": "一场精心筹备的战斗",
+}
+
+
+static func display_name(entry: Dictionary) -> String:
+	for key in ["name_zh", "title_zh"]:
+		var translated = entry.get(key)
+		if translated is String and not translated.strip_edges().is_empty():
+			return translated.strip_edges()
+	return NAMES_ZH.get(entry.get("code", ""), entry.get("name", ""))
+
+
+static func display_names(data: Dictionary, codes: Array) -> Array[String]:
+	var entries: Dictionary = data.get("achievements", {})
+	var names: Array[String] = []
+	for code: String in codes:
+		names.append(display_name(entries.get(code, {"code": code, "name": code})))
+	return names
+
+
 ## 从 SaveSystem.data 风格的字典读回运行时进度（缺省用 new_state）
 static func load_state(data: Dictionary, save: Dictionary) -> Dictionary:
 	var st := new_state(data)
@@ -36,7 +69,7 @@ static func load_state(data: Dictionary, save: Dictionary) -> Dictionary:
 	if not (saved is Dictionary):
 		return st
 	for code: String in st.keys():
-		if not (saved as Dictionary).has(code):
+		if not saved.get(code) is Dictionary:
 			continue
 		var s: Dictionary = saved[code]
 		st[code]["count"] = float(s.get("count", 0.0))
@@ -47,13 +80,16 @@ static func load_state(data: Dictionary, save: Dictionary) -> Dictionary:
 
 ## 写回 SaveSystem.data 风格的字典（键名与 achievements.gd 的 _save 一致）
 static func save_state(state: Dictionary, save: Dictionary) -> void:
-	var out := {}
+	var saved = save.get(SAVE_KEY)
+	var out: Dictionary = saved.duplicate(true) if saved is Dictionary else {}
 	for code: String in state.keys():
-		out[code] = {
+		var progress_data: Dictionary = out[code] if out.get(code) is Dictionary else {}
+		progress_data.merge({
 			"count": float(state[code].get("count", 0.0)),
 			"is_achieved": bool(state[code].get("is_achieved", false)),
 			"achieved_time": String(state[code].get("achieved_time", ACHIEVED_DATE_UNSET)),
-		}
+		}, true)
+		out[code] = progress_data
 	save[SAVE_KEY] = out
 
 
@@ -311,7 +347,6 @@ static func dlc_group_summary(data: Dictionary, state: Dictionary) -> Dictionary
 ##   quest_completed / faction_honoured（quest.gd）、unit_recruited / unique_recruited（recruitment.gd）、
 ##   city_captured（siege.gd）、battlethon_win_streak（battlethon.gd）、dungeon_completed（dungeon.gd）、
 ##   league_won（league.gd）、facility_maxed（upgrade_facility.gd）、class_maxed（classadv.gd）。
-## 未接线：city_defended（EnemySiege 分支未实现，见 siege.json._todo）。
 
 ## 事件目录（事件名 → ctx 形状 + 调用点 + 是否已接线）
 static func event_catalog(data: Dictionary) -> Dictionary:
@@ -619,8 +654,8 @@ static func monthly_income(state: Dictionary) -> Dictionary:
 
 ## 收入公式的展示文本（界面与文档共用一句话，避免两处说法漂移）。
 static func income_formula() -> String:
-	return "每 %d 点每月 +%d 金；每 %d 点每月 +%d 晶" % [
-		INCOME_GOLD_PER_POINT, INCOME_GOLD_PER_POINT, INCOME_CRYSTAL_PER_POINTS, INCOME_CRYSTAL_PER_UNIT]
+	return "每 1 点成就点每月增加 %d 金币，每满 %d 点再增加 %d 水晶。" % [
+		INCOME_GOLD_PER_POINT, INCOME_CRYSTAL_PER_POINTS, INCOME_CRYSTAL_PER_UNIT]
 
 
 ## 最近解锁的成就（原版「最近的成就」5 格）：按 achieved_time 倒序。

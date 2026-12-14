@@ -13,6 +13,11 @@ extends Control
 ## 调试键：F1 水晶 +100 · F2 金币 +1000（仅演示场景）
 
 const ClassAdvSystem := preload("res://scripts/systems/classadv_system.gd")
+const Party := preload("res://scripts/systems/party_system.gd")
+const Picker := preload("res://scripts/ui/party_picker.gd")
+const Skills := preload("res://scripts/systems/skill_effects.gd")
+const Facilities := preload("res://scripts/systems/upgrade_facility_system.gd")
+const Recruitment := preload("res://scripts/systems/recruitment_system.gd")
 const ClassDBSystem := preload("res://scripts/systems/classdb_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
@@ -39,6 +44,8 @@ const BOTTOM_Y := 640.0
 ## 实拍页签顺序：骑士 / 勇士 / 魔法师 / 弓箭手 / 盗贼（与数据 lines 顺序不同，UI 用实拍顺序）
 const TAB_ORDER := ["knight", "warrior", "magician", "archer", "thief"]
 const CATEGORY_LINE := {0: "knight", 1: "archer", 2: "thief", 3: "warrior", 4: "magician"}
+var _member := ""
+var _effects: Dictionary = {}
 
 # ── 实拍取样色 ────────────────────────────────────────────────
 const C_WIN := Color("#1E1E1E")
@@ -92,7 +99,9 @@ func _ready() -> void:
 	_build_chain()
 	_build_bottom()
 	_refresh()
-	_set_status("选页签切职业线 · 点卡片买技能（A/B 二选一）· 点右栏金色节点进阶（需 Lv.%d，20/50 水晶）" % ClassAdvSystem.level_requirement())
+	_set_status("技能对同系全员生效。右侧进阶需要 %d 级和水晶。" % ClassAdvSystem.level_requirement())
+	if not _effects.unlock_class_upgrades:
+		_set_status("战斗设施升至 2 级可购买职业技能，4 级解锁最终进阶。")
 	# 已满级的职业线补发成就事件（幂等：已解锁的会被 on_event 跳过）
 	_fire_achievements()
 	if _demo_unit:
@@ -113,7 +122,9 @@ func _dlc_overlay() -> Dictionary:
 
 
 func _load_state() -> void:
-	var saved = SaveSystem.data.get("player_unit", {})
+	_member = Party.selected(SaveSystem.data)
+	_effects = Facilities.effects(Facilities.state_from_save(SaveSystem.data), Facilities.load_data())
+	var saved = Party.members(SaveSystem.data).get(_member, {})
 	if saved is Dictionary and not saved.is_empty():
 		_unit = (saved as Dictionary).duplicate(true)
 	else:
@@ -122,7 +133,7 @@ func _load_state() -> void:
 		_demo_unit = true
 	var lines = SaveSystem.data.get("classadv", {})
 	var uid := String(_unit.get("unit_id", "knight"))
-	_line = String(CATEGORY_LINE.get(int(ClassAdvSystem.get_node(uid).get("category", 0)), "knight"))
+	_line = _member_line()
 	_progress = ClassAdvSystem.new_line_progress()
 	if lines is Dictionary:
 		_progress = ClassAdvSystem.parse_line_progress(
@@ -140,7 +151,7 @@ func _save_state() -> void:
 	(lines as Dictionary)[_line] = _progress
 	(lines as Dictionary)["_line_save"] = ClassAdvSystem.line_save_dict(lines)
 	SaveSystem.data["classadv"] = lines
-	SaveSystem.data["player_unit"] = _unit
+	Party.store(SaveSystem.data, _member, _unit)
 	SaveSystem.save_game()
 
 
@@ -197,18 +208,19 @@ func _build_window() -> void:
 		320.0, 24, Color("#F4F0FA"), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	title.name = "Title"
 	title.size = Vector2(320, 34)
-	UI.label(self, "CLASS ADVANCE", Vector2(WIN.position.x + 162, WIN.position.y + 11),
-		220.0, 15, Color(0.86, 0.80, 0.95, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 2)
+	var picker := UI.royal_button(self, "切换队员", Rect2(226, 34, 144, 32), "royal", 16)
+	picker.name = "ChangeMember"
+	picker.pressed.connect(Picker.show_members.bind(self))
 	# 资源条（原版顶栏：Kurestal 水晶 + 金币两个图标，sprite 来自 GenericWindowAtlas）
 	var res_y := WIN.position.y + 9.0
-	_make_res_icon(Vector2(WIN.position.x + 884.0, res_y + 3.0), CRYSTAL_SPRITE)
-	_labels["res_kur"] = UI.label(self, "", Vector2(WIN.position.x + 912.0, res_y),
+	_make_res_icon(Vector2(WIN.position.x + 758.0, res_y + 3.0), CRYSTAL_SPRITE)
+	_labels["res_kur"] = UI.label(self, "", Vector2(WIN.position.x + 786.0, res_y),
 		150.0, 16, Color("#F4F0FA"), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	_labels["res_kur"].size = Vector2(150, 24)
-	_make_res_icon(Vector2(WIN.position.x + 1052.0, res_y + 3.0), GOLD_SPRITE)
-	_labels["res_gold"] = UI.label(self, "", Vector2(WIN.position.x + 1080.0, res_y),
-		90.0, 16, Color("#F4F0FA"), HORIZONTAL_ALIGNMENT_LEFT, 3)
-	_labels["res_gold"].size = Vector2(90, 24)
+	_make_res_icon(Vector2(WIN.position.x + 940.0, res_y + 3.0), GOLD_SPRITE)
+	_labels["res_gold"] = UI.label(self, "", Vector2(WIN.position.x + 968.0, res_y),
+		168.0, 16, Color("#F4F0FA"), HORIZONTAL_ALIGNMENT_LEFT, 3)
+	_labels["res_gold"].size = Vector2(168, 24)
 	# 右上关闭 X（实拍：深紫方块 + 亮紫 X）
 	var close_rect := Rect2(WIN.position.x + WIN.size.x - TITLE_H - 6, WIN.position.y + 6, TITLE_H - 6, TITLE_H - 12)
 	var close_bg := ColorRect.new()
@@ -371,10 +383,13 @@ func _make_skill_card(lv: int, branch: String, side: Dictionary, x: float, y: fl
 	elif open:
 		accent = C_CARD_HI
 	var cost := ClassAdvSystem.skill_cost(lv)
-	b.disabled = _demo_unit or not open or cost > _gold()
-	b.tooltip_text = title
+	b.disabled = _demo_unit or not _effects.unlock_class_upgrades or not open or cost > _gold()
+	var effect := Skills.description(_line, lv, branch)
+	b.tooltip_text = title + " · " + effect
 	if _demo_unit:
 		b.tooltip_text += " · 请先到训练场安排训练"
+	elif not _effects.unlock_class_upgrades:
+		b.tooltip_text += " · 需要战斗设施 2 级"
 	elif not open:
 		b.tooltip_text += " · 已选择" if picked else " · 需按顺序选择，每级限一个分支"
 	elif b.disabled:
@@ -385,7 +400,7 @@ func _make_skill_card(lv: int, branch: String, side: Dictionary, x: float, y: fl
 		b.modulate = Color(0.72, 0.70, 0.78, 0.9)
 	_grid_root.add_child(b)
 	# 左上角：Lv + 分支
-	var tag := UI.label(b, "Lv%d · %s" % [lv + 1, branch], Vector2(9, 6), _card_w - 18, 12,
+	var tag := UI.label(b, "%d 级 · %s" % [lv + 1, branch], Vector2(9, 6), _card_w - 18, 12,
 		UI.GOLD_HI if picked else C_DIM, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	tag.size = Vector2(_card_w - 16, 16)
 	# 中央徽记：标题首字（原版技能矢量图未导出，用首字代表该技能位）
@@ -394,12 +409,13 @@ func _make_skill_card(lv: int, branch: String, side: Dictionary, x: float, y: fl
 		HORIZONTAL_ALIGNMENT_CENTER, 4)
 	glyph.size = Vector2(_card_w, 56)
 	# 底部：技能标题（原版是图标 + 悬浮提示，这里常显便于核对数据）
-	var nm := UI.label(b, title, Vector2(4, _card_h - 46), _card_w - 8, 11,
+	var nm := UI.label(b, title, Vector2(4, _card_h - 56), _card_w - 8, 15,
 		Color("#EDE7F6") if open or picked else C_DIM, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	nm.size = Vector2(_card_w - 8, 40)
+	nm.size = Vector2(_card_w - 8, 24)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.max_lines_visible = 2
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.label(b, effect, Vector2(3, _card_h - 26), _card_w - 6, 12, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	# 已选角标
 	if picked:
 		var ok := UI.label(b, "已选", Vector2(0, 6), _card_w - 9, 12,
@@ -457,12 +473,12 @@ func _on_cost_hint(lv: int) -> void:
 	var cost := ClassAdvSystem.skill_cost(lv)
 	var pick := int(_progress[lv]) if lv < _progress.size() else ClassAdvSystem.PICK_NONE
 	if pick != ClassAdvSystem.PICK_NONE:
-		_set_status("Lv.%d 已购买（%s，-%d），原版不可改选" % [
+		_set_status("第 %d 级已选 %s 分支，花费 %d 金币，无法改选。" % [
 			lv + 1, "A" if pick == ClassAdvSystem.PICK_A else "B", cost])
 	elif not ClassAdvSystem.can_choose(_progress, lv):
-		_set_status("Lv.%d 未解锁：先把 Lv.%d 的 A 或 B 买了" % [lv + 1, lv])
+		_set_status("第 %d 级尚未解锁，请先选择第 %d 级的技能。" % [lv + 1, lv])
 	else:
-		_set_status("Lv.%d 代价 %d 金币：点上方 A 或下方 B 购买（先选分支再付款）" % [lv + 1, cost])
+		_set_status("第 %d 级需要 %d 金币。点击上方 A 或下方 B 购买，选定后无法更改。" % [lv + 1, cost])
 
 
 # ────────────────────────────── 右：整条进阶链 ──────────────────────────────
@@ -497,7 +513,12 @@ func _refresh_chain() -> void:
 			(_labels[key] as Node).queue_free()
 			_labels.erase(key)
 	var chain := ClassAdvSystem.display_chain(_line)
-	var opts := ClassAdvSystem.advance_options(_advance_unit_dict(), _dlc)
+	var opts := _options()
+	for option in opts:
+		if option.get("signature", false):
+			continue
+		if not chain.any(func(stage): return stage.node == option.id):
+			chain.append({"node": option.id, "name_zh": option.name_zh, "live": true})
 	_adv_targets = opts
 	var row_h := 34.0
 	var y0 := CHAIN_RECT.position.y + 56.0
@@ -534,6 +555,8 @@ func _refresh_chain() -> void:
 			b.disabled = _demo_unit or not opts[target_index].ok
 			if b.disabled:
 				b.tooltip_text = "需要达到 %d 级并拥有 %d 水晶" % [ClassAdvSystem.level_requirement(), opts[target_index].cost]
+				if opts[target_index].reason == "facility":
+					b.tooltip_text = "最终进阶需要战斗设施 4 级"
 				b.modulate = Color(0.72, 0.68, 0.79)
 		var nid_c := nid
 		b.pressed.connect(func() -> void: _on_chain_row(nid_c))
@@ -557,8 +580,10 @@ func _refresh_chain() -> void:
 		elif target_index >= 0:
 			var o: Dictionary = opts[target_index]
 			note = "%d 水晶" % int(o["cost"]) if bool(o["ok"]) else (
-				"需 Lv.%d" % ClassAdvSystem.level_requirement()
+				"需 %d 级" % ClassAdvSystem.level_requirement()
 				if String(o["reason"]) == "level" else "水晶不足")
+			if o.reason == "facility":
+				note = "需战斗设施 4 级"
 		elif not bool(stage.get("live", true)):
 			note = "未开放"
 		if note != "":
@@ -578,7 +603,7 @@ func _refresh_chain() -> void:
 		extra = 1
 		_paint_sig_row(opts[sig_index], sig_index, y0 + chain.size() * row_h, row_h, w)
 	# 链尾「(付费)」（实拍：链下方单独一行）
-	var paid := ClassAdvSystem.chain_paid_note(_line)
+	var paid := "金色标记为可进阶职业" if _member_line() == _line else "请切换到当前队员的职业系查看进阶"
 	_labels["chain_paid"] = UI.label(self, paid,
 		Vector2(CHAIN_RECT.position.x + 16, y0 + (chain.size() + extra) * row_h + 16),
 		CHAIN_RECT.size.x - 32, 13, Color(0.82, 0.78, 0.90, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 2)
@@ -669,13 +694,16 @@ func _build_bottom() -> void:
 func _on_skill(level_index: int, branch: String) -> void:
 	if _demo_unit:
 		return
+	if not _effects.unlock_class_upgrades:
+		_set_status("请先将战斗设施升至 2 级。")
+		return
 	var r := ClassAdvSystem.choose_skill(_progress, _line, level_index, branch, _gold())
 	if not bool(r["ok"]):
 		match String(r["reason"]):
 			"locked":
-				_set_status("技能逐级解锁：先把 Lv.%d 选了" % level_index)
+				_set_status("请先选择第 %d 级的技能。" % level_index)
 			"already_chosen":
-				_set_status("Lv.%d 已经选过了（原版不可改选）" % (level_index + 1))
+				_set_status("第 %d 级已选定，无法改选。" % (level_index + 1))
 			"no_gold":
 				_set_status(UI.insufficient(int(r["cost"]), _gold()))
 			_:
@@ -687,11 +715,30 @@ func _on_skill(level_index: int, branch: String) -> void:
 	AudioBus.play_sfx(load("res://assets/audio/Clicked.wav"))
 	var unlocked := _fire_achievements()
 	_set_status("已选 Lv.%d %s（- %d 金币）%s" % [level_index + 1, branch, int(r["cost"]),
-		"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
+		"" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)])
 	_refresh()
 
 
 # ────────────────────────────── 进阶 ──────────────────────────────
+
+func _member_line() -> String:
+	var id := String(_unit.get("base_class", _unit.unit_id))
+	return String(CATEGORY_LINE.get(int(ClassAdvSystem.get_node(id, _dlc).get("category", 0)), "knight"))
+
+
+func _options() -> Array:
+	if _member_line() != _line:
+		return []
+	var options := ClassAdvSystem.advance_options(_advance_unit_dict(), _dlc)
+	var signature := options.filter(func(option): return option.get("signature", false))
+	if not signature.is_empty():
+		return signature
+	for option in options:
+		if int(_unit.tier) >= 2 and not option.get("signature", false) and not _effects.unlock_final_class_advancements:
+			option.ok = false
+			option.reason = "facility"
+	return options
+
 
 func _advance_unit_dict() -> Dictionary:
 	var unit := {
@@ -707,25 +754,26 @@ func _advance_unit_dict() -> Dictionary:
 		unit["hero_id"] = String(_unit["hero_id"])
 	if _unit.has("unique"):
 		unit["unique"] = _unit["unique"]
-	if _unit.has("str"):
-		unit["str"] = int(_unit["str"])
-	if _unit.has("agi"):
-		unit["agi"] = int(_unit["agi"])
-	if _unit.has("int"):
-		unit["int"] = int(_unit["int"])
-	if _unit.has("sta"):
-		unit["sta"] = int(_unit["sta"])
+	if _unit.has("hero_id") or _unit.get("unique") is Dictionary:
+		unit.ctx = Recruitment.requirements_from_save(SaveSystem.data, _dlc)
+		var current := Party.normalized(_unit, ContentDB.get_unit(_unit.unit_id))
+		for short_key in Party.ATTRIBUTES:
+			unit[short_key] = int(current.stats[Party.ATTRIBUTES[short_key]])
 	return unit
 
 
 func _on_advance(index: int) -> void:
 	if _demo_unit:
 		return
-	var opts := ClassAdvSystem.advance_options(_advance_unit_dict(), _dlc)
+	var opts := _options()
 	if index < 0 or index >= opts.size():
 		return
+	if opts[index].get("reason", "") == "facility":
+		_set_status("最终进阶需要战斗设施 4 级。")
+		return
 	var target := String((opts[index] as Dictionary)["id"])
-	var r := ClassAdvSystem.advance(_advance_unit_dict(), target, _dlc)
+	var current := _advance_unit_dict()
+	var r := ClassAdvSystem.advance(current, target, _dlc, current.get("ctx", {}))
 	if not bool(r["ok"]):
 		match String(r["reason"]):
 			"level":
@@ -740,8 +788,8 @@ func _on_advance(index: int) -> void:
 				_set_status("无法进阶到该职业")
 		return
 	var u: Dictionary = r["unit"]
-	_unit["unit_id"] = String(u["unit_id"])
-	_unit["tier"] = int(u["tier"])
+	var previous_id := String(_unit.unit_id)
+	Party.promote(SaveSystem.data, _unit, String(u.unit_id), int(u.tier))
 	SaveSystem.data["kurestal"] = int(u["kurestal"])
 	var is_sig := bool(r.get("signature", false))
 	if is_sig:
@@ -749,9 +797,13 @@ func _on_advance(index: int) -> void:
 		_unit["hero_id"] = String(r.get("hero_id", ""))
 		_unit["signature_class"] = String(u["unit_id"])
 		_unit["awakened"] = true
+		_unit.base_class = previous_id
+		var stats: Dictionary = _unit.get("stats", {})
 		for k: String in ["str", "agi", "int", "sta"]:
 			if u.has(k):
 				_unit[k] = int(u[k])
+				stats[Party.ATTRIBUTES[k]] = int(u[k])
+		_unit.stats = stats
 		var hs = SaveSystem.data.get("dlc_heroes", {})
 		var store := (hs as Dictionary).duplicate(true) if hs is Dictionary else {}
 		SaveSystem.data["dlc_heroes"] = ClassAdvSystem.record_hero_state(store, String(r.get("hero_id", "")), {
@@ -762,21 +814,21 @@ func _on_advance(index: int) -> void:
 			"signature_class": String(u["unit_id"]),
 		})
 	_selected_node = String(u["unit_id"])
-	_line = String(CATEGORY_LINE.get(int(ClassAdvSystem.get_node(_selected_node).get("category", 0)), _line))
+	_line = _member_line()
 	_save_state()
 	AudioBus.play_sfx(load("res://assets/audio/ClassAdvanced.wav"))
 	var unlocked := _fire_achievements()
 	if is_sig:
 		var gift: Dictionary = r.get("gift", {})
-		_set_status("★ 觉醒成功：%s（- %d 圣晶，礼赠 STR+%d AGI+%d INT+%d STA+%d）%s" % [
-			ClassAdvSystem.node_name(String(u["unit_id"])), int(r["cost"]),
+		_set_status("★ 觉醒为%s（花费 %d 水晶，力量 +%d、敏捷 +%d、智力 +%d、体力 +%d）%s" % [
+			ClassAdvSystem.node_name(String(u["unit_id"]), true, _dlc), int(r["cost"]),
 			int(gift.get("str", 0)), int(gift.get("agi", 0)), int(gift.get("int", 0)),
 			int(gift.get("sta", 0)),
-			"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
+			"" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)])
 	else:
 		_set_status("进阶成功：%s（- %d 水晶，等级保留）%s" % [
 			ClassAdvSystem.node_name(String(u["unit_id"])), int(r["cost"]),
-			"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
+			"" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)])
 	_refresh()
 
 
@@ -802,7 +854,7 @@ func _fire_achievements() -> Array:
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()
-	return r["unlocked"]
+	return AchievementSystem.display_names(ach_data, r.unlocked)
 
 
 ## 已满级（技能 5/5 全选）的职业线 key 列表。以存档为准（_save_state 先于本函数调用），
@@ -853,8 +905,8 @@ func _refresh() -> void:
 		(t["icon"] as TextureRect).modulate = Color(1, 1, 1, 1) if on else Color(0.90, 0.88, 0.95, 0.92)
 	# 当前单位行
 	if _labels.has("unit"):
-		_labels["unit"].text = "当前单位：%s　Lv.%d%s" % [
-			ClassAdvSystem.node_name(String(_unit.get("unit_id", ""))),
+		_labels["unit"].text = "当前队员　%s　%d 级%s" % [
+			GameState.member_name(_unit),
 			int(_unit.get("level", 1)), "　·　示例角色" if _demo_unit else ""]
 	_refresh_grid()
 	_refresh_chain()

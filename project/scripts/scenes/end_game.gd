@@ -54,7 +54,6 @@ func _ready() -> void:
 		UI.label(self, "缺少 res://data/end_game.json", Vector2(48, 48), 1000.0, 22, Color("#FF8A6B"))
 		return
 	_dlc = _dlc_overlay()
-	_summary = DlcSystem.climax_summary(SaveSystem.data, _dlc)
 	_state = _load_state()
 	_build_background()
 	_build_ui()
@@ -72,26 +71,36 @@ func _dlc_overlay() -> Dictionary:
 
 ## DLC-1 是否生效（终局面板加「帝国分裂态势总结 + 定格插画占位 + 7 按钮」）。
 func _dlc_on() -> bool:
+	if _state.get("shown", false) and _state.get("snapshot") is Dictionary:
+		return _state.snapshot.get("dlc_enabled", "") == DlcSystem.DLC_ID
 	return DlcSystem.enabled(_dlc)
 
 
 func _load_state() -> Dictionary:
-	var saved = SaveSystem.data.get(SAVE_KEY, null)
-	var s := EGS.new_state()
+	var saved = SaveSystem.data.get(SAVE_KEY)
+	var state := EGS.new_state()
 	if saved is Dictionary:
-		s["shown"] = bool(saved.get("shown", false))
-		s["endless_mode"] = bool(saved.get("endless_mode", false))
-	return s
+		state.merge(saved.duplicate(true), true)
+	return state
 
 
-## 只写 EndGameResultShown / 无尽模式两个字段：**保留存档里已有键**（civil_war_lock 等），
-## 否则「继续」一次就会把 DLC 写的内战前夜锁标记抹掉。
-func _save() -> void:
-	var prev = SaveSystem.data.get(SAVE_KEY, null)
-	var merged: Dictionary = (prev as Dictionary).duplicate(true) if prev is Dictionary else {}
-	for k in _state.keys():
-		merged[k] = _state[k]
-	SaveSystem.data[SAVE_KEY] = merged
+func _record_result(snapshot: Dictionary, rank: String, legacy: bool) -> void:
+	_state = EGS.mark_shown(_state)
+	_state.score = int(_result.score)
+	_state.rating = rank
+	_state.league_complete = true
+	_state.total_league_passed = int(snapshot.total_league_passed)
+	_state.snapshot = snapshot.duplicate(true)
+	_state.result = _result.duplicate(true)
+	if legacy:
+		_state.reconstructed = true
+	if _dlc_on():
+		_state.dlc_summary = _summary.duplicate(true)
+		_state.civil_war_lock = true
+		_state.civil_war_chapter = String(_summary.get("lock", {}).get("chapter", "eve_of_civil_war"))
+		if not legacy:
+			_fire_endgame_rank(rank)
+	SaveSystem.data[SAVE_KEY] = _state
 	SaveSystem.save_game()
 
 
@@ -107,7 +116,7 @@ func _build_background() -> void:
 
 
 func _build_ui() -> void:
-	var title := UI.label(self, "终局 · END OF THE LEAGUE", Vector2(48, 20), 900.0, 34,
+	var title := UI.label(self, "联赛终局", Vector2(48, 20), 900.0, 34,
 		COLOR_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	title.name = "Title"
 	_labels["subtitle"] = UI.label(self, "", Vector2(48, 62), 1100.0, 15,
@@ -123,7 +132,7 @@ func _build_ui() -> void:
 func _build_ui_plain() -> void:
 	# 左：评级 + 分数
 	UI.panel(self, Rect2(48, 108, 380, 300), {"tint": Color(0.12, 0.085, 0.18, 0.93)})
-	UI.label(self, "FINAL RATING", Vector2(72, 122), 330.0, 14, COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	UI.label(self, "最终评级", Vector2(72, 122), 330.0, 14, COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_labels["rank"] = UI.label(self, "", Vector2(72, 146), 330.0, 92, COLOR_GOLD_HI,
 		HORIZONTAL_ALIGNMENT_CENTER, 6)
 	_labels["score"] = UI.label(self, "", Vector2(72, 250), 330.0, 26, COLOR_TEXT,
@@ -139,7 +148,7 @@ func _build_ui_plain() -> void:
 
 	# 右：统计明细
 	UI.panel(self, Rect2(452, 108, 780, 460), {"tint": Color(0.12, 0.085, 0.18, 0.93)})
-	UI.label(self, "统计明细 · SCORE BREAKDOWN", Vector2(474, 120), 740.0, 18, COLOR_GOLD_HI,
+	UI.label(self, "统计明细", Vector2(474, 120), 740.0, 18, COLOR_GOLD_HI,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	UI.divider(self, Vector2(474, 148), 736.0, COLOR_GOLD, 0.25)
 	_labels["terms"] = UI.label(self, "", Vector2(474, 158), 736.0, 15, COLOR_TEXT,
@@ -154,7 +163,9 @@ func _build_ui_plain() -> void:
 
 	_status = UI.label(self, "", Vector2(48, 588), 1184.0, 15, COLOR_MUTED)
 
-	UI.button(self, "重新结算", Rect2(724, 632, 150, 44), "plain", 18).pressed.connect(_on_recompute)
+	var preview := UI.button(self, "预览当前评分", Rect2(724, 632, 188, 44), "plain", 18)
+	preview.name = "PreviewButton"
+	preview.pressed.connect(_on_recompute)
 	UI.button(self, "完成并返回主菜单", Rect2(1000, 632, 232, 44), "primary", 18).pressed.connect(_on_finish)
 
 
@@ -166,7 +177,7 @@ func _build_ui_plain() -> void:
 func _build_ui_dlc() -> void:
 	# 左列：评级卡（压缩到 240 高）
 	UI.panel(self, Rect2(48, 108, 380, 240), {"tint": Color(0.12, 0.085, 0.18, 0.93)})
-	UI.label(self, "FINAL RATING · 8 档（SSS–E）", Vector2(72, 116), 330.0, 13, COLOR_MUTED,
+	UI.label(self, "最终评级", Vector2(72, 116), 330.0, 13, COLOR_MUTED,
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_labels["rank"] = UI.label(self, "", Vector2(72, 134), 330.0, 74, COLOR_GOLD_HI,
 		HORIZONTAL_ALIGNMENT_CENTER, 6)
@@ -183,7 +194,7 @@ func _build_ui_dlc() -> void:
 
 	# 左列下：帝国分裂态势总结（§5.4 新增展示项）
 	UI.panel(self, Rect2(48, 360, 380, 268), {"tint": Color(0.10, 0.075, 0.16, 0.95)})
-	var sit_title := UI.label(self, "帝国分裂态势 · IMPERIAL SCHISM", Vector2(72, 368), 336.0, 14,
+	var sit_title := UI.label(self, "帝国分裂态势", Vector2(72, 368), 336.0, 14,
 		COLOR_GOLD_HI, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	sit_title.name = "DlcSituationTitle"
 	UI.divider(self, Vector2(72, 392), 332.0, COLOR_GOLD, 0.22)
@@ -198,7 +209,7 @@ func _build_ui_dlc() -> void:
 
 	# 右下：统计明细（压缩）
 	UI.panel(self, Rect2(452, 356, 780, 272), {"tint": Color(0.12, 0.085, 0.18, 0.93)})
-	UI.label(self, "统计明细 · SCORE BREAKDOWN", Vector2(474, 364), 740.0, 15, COLOR_GOLD_HI,
+	UI.label(self, "统计明细", Vector2(474, 364), 740.0, 15, COLOR_GOLD_HI,
 		HORIZONTAL_ALIGNMENT_LEFT)
 	UI.divider(self, Vector2(474, 388), 736.0, COLOR_GOLD, 0.25)
 	_labels["terms"] = UI.label(self, "", Vector2(474, 396), 736.0, 11, COLOR_TEXT,
@@ -379,33 +390,54 @@ func _on_dlc_button(id: String) -> void:
 
 
 func _evaluate(preview: bool = false) -> void:
-	_preview = preview or _preview
-	var snapshot := _build_snapshot()
+	_preview = preview
 	var dlc_on := _dlc_on()
-	# DLC-1：触发条件追加「加冕决战胜利」（climax_won）；关闭时 extra 为空 → 原版判定
+	var replay := bool(_state.shown) and not preview
+	var archived: bool = replay and _state.get("result") is Dictionary and _state.result.has("score")
+	var snapshot: Dictionary = _state.get("snapshot", {}) if archived else _build_snapshot()
 	var trig := EGS.should_trigger(snapshot, _data, EGS.dlc_requirements(dlc_on))
+	_summary = _state.get("dlc_summary", {}) if archived else DlcSystem.climax_summary(SaveSystem.data, _dlc)
+	_result = _state.result if archived else EGS.compute(snapshot, _data)
+	var rank := String(_result.get("rating", {}).get("rank", ""))
+	var legacy_score: bool = replay and not archived and (_state.rating is String and not _state.rating.is_empty() or int(_state.score) != 0)
+	if legacy_score:
+		_result.score = int(_state.score)
+		_result.capped = false
+		rank = _state.rating if _state.rating is String and not _state.rating.is_empty() else EGS.rating_of(_result.score, _data).get("rank", "")
+		_result.rating.rank = rank
+	elif not preview and not archived and (trig.ok or replay):
+		_record_result(snapshot, rank, replay)
 	if dlc_on:
 		_labels["subtitle"].text = "通关条件：第 4 层「七选帝侯角逐」第 1 名 + 加冕决战胜利"
 	else:
-		_labels["subtitle"].text = "通关条件：国王联赛打满且名次达标"
-	_result = EGS.compute(snapshot, _data)
-	var rank := String(_result.get("rating", {}).get("rank", ""))
+		_labels["subtitle"].text = "通关条件：王者联赛打满并结算为第 1 名"
+		$PreviewButton.text = "返回首次结算" if preview and _state.shown else "预览当前评分"
 	_labels["rank"].text = rank
 	_labels["rank"].add_theme_color_override("font_color", RANK_COLOR.get(rank, COLOR_GOLD_HI))
-	_labels["score"].text = "SCORE %d%s" % [int(_result.get("score", 0)),
+	_labels["score"].text = "总分 %d%s" % [int(_result.get("score", 0)),
 		"（已封顶 9999）" if bool(_result.get("capped", false)) else ""]
 	_labels["difficulty"].text = EGS.difficulty_label(
 		String(_result.get("difficulty_mode", "Normal")), _data)
 	var d: Dictionary = _result.get("duration", {})
 	_labels["duration"].text = "联赛时长 %d 月（超出基准 %d 月）" % [
 		int(d.get("total_months", 0)), int(d.get("months_over_baseline", 0))]
-	_labels["state"].text = _state_text(trig)
-	if not trig.get("ok", false) and trig.get("reason") != "already_shown":
-		$Title.text = "终局预览  ·  尚未通关"
+	if preview:
+		$Title.text = "当前评分预览"
+		_labels["state"].text = "根据当前进度试算，不会覆盖首次结算"
+	elif replay:
+		$Title.text = "终局回顾"
+		_labels["state"].text = "旧档缺少首次记录，按回看时的进度补算" if _state.get("reconstructed", false) else "首次通关记录 · 无尽模式"
 	else:
-		$Title.text = "终局  ·  END OF THE LEAGUE"
+		$Title.text = "联赛终局" if trig.ok else "终局预览  ·  尚未通关"
+		_labels["state"].text = _state_text(trig)
 	if dlc_on:
-		_fill_dlc_panels(rank, trig)
+		_fill_dlc_panels()
+	if legacy_score:
+		_labels.state.text = "旧档只保留通关总分与评级"
+		_labels.terms.text = "旧档未记录分项得分。"
+		_labels.duration.text = "旧档未记录联赛时长"
+		_labels.difficulty.text = ""
+		return
 
 	# 明细
 	var lines: Array[String] = []
@@ -424,7 +456,7 @@ func _evaluate(preview: bool = false) -> void:
 
 ## 终局面板 DLC 区块：帝国分裂态势总结 / 定格插画占位（通牒 + TODO）/ 统计说明。
 ## 数据全部来自 DlcSystem.climax_summary（纯逻辑可单测）；本函数只做渲染与文案拼接。
-func _fill_dlc_panels(rank: String, trig: Dictionary) -> void:
+func _fill_dlc_panels() -> void:
 	var sm := _summary if not _summary.is_empty() else DlcSystem.climax_summary(SaveSystem.data, _dlc)
 	_labels["situation"].text = _situation_text(sm)
 	if _labels.has("freeze_scene"):
@@ -441,10 +473,6 @@ func _fill_dlc_panels(rank: String, trig: Dictionary) -> void:
 		_labels["notice_north"].text = "【北方 · %s】北方新教同盟 · 最后通牒\n%s\n—— %s" % [
 			String(north.get("seal_zh", "")), String(north.get("notice_zh", "")),
 			String(north.get("name_zh", ""))]
-	_labels["note"].text = "评级门槛    SSS 9900    SS 9600    S 9300    A 9000    B 8000    C 7000"
-	# 评级落库即发 M10「三十年风暴前夜」（endgame_a_rank 只认 A 级；预览不发）
-	if not _preview and bool(trig.get("ok", false)):
-		_fire_endgame_rank(rank)
 
 
 ## 「帝国分裂态势总结」多行文本（南北战备度 / 张力 / 加冕结果 / 存档锁定）。
@@ -491,17 +519,6 @@ func _fire_endgame_rank(rank: String) -> void:
 	var r := AchievementSystem.on_event(ast, ach_data, DLC_ACH_RANK, {"rank": "A"})
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
-		SaveSystem.save_game()
-		# 存档锁定标记（§5.4：提示存档锁定于内战前夜）
-		var eg: Dictionary = SaveSystem.data.get(SAVE_KEY, {})
-		eg["civil_war_lock"] = true
-		eg["civil_war_chapter"] = String((_summary.get("lock", {}) as Dictionary).get("chapter", "eve_of_civil_war"))
-		SaveSystem.data[SAVE_KEY] = eg
-		SaveSystem.save_game()
-
-
-func _extra_requirements() -> Array:
-	return EGS.dlc_requirements(_dlc_on())
 
 
 func _set_status(text: String) -> void:
@@ -512,9 +529,9 @@ func _set_status(text: String) -> void:
 func _term_detail(t: Dictionary) -> String:
 	var key := String(t.get("key", ""))
 	if key == "resources":
-		return "min(500, (gold + 680×kurestal) × 0.002)"
+		return "（金币 + 680 × 水晶）× 0.002，最高 500 分"
 	if key == "difficulty":
-		return "难度 %s" % String(_result.get("difficulty_mode", "Normal"))
+		return EGS.difficulty_label(String(_result.difficulty_mode), _data)
 	if t.get("value") != null:
 		var full = t.get("full")
 		if full != null and int(full) > 0:
@@ -547,7 +564,7 @@ func _state_text(trig: Dictionary) -> String:
 	for u in unmet:
 		match String(u):
 			"league_complete":
-				names.append("第 4 层「七选帝侯角逐」尚未夺冠" if _dlc_on() else "国王联赛尚未通关")
+				names.append("第 4 层「七选帝侯角逐」尚未夺冠" if _dlc_on() else "王者联赛尚未夺冠")
 			"total_league_passed":
 				names.append("联赛通关次数不足")
 			"climax_won":
@@ -560,10 +577,11 @@ func _state_text(trig: Dictionary) -> String:
 ## 从 SaveSystem 组装原版 EndGameControl 需要的统计项（A5：7 项输入全部到位）。
 ## 组装逻辑在系统层 EndGameSystem.build_snapshot（可 headless 单测）；场景只提供数据文件侧的计数。
 func _build_snapshot() -> Dictionary:
+	var book := AchievementSystem.apply_dlc_achievements(_load_json(ACH_PATH), _dlc)
 	var snap := EGS.build_snapshot(SaveSystem.data, _data, {
 		"total_locations": _total_locations(),
 		"known_location_ids": _location_ids(),
-		"total_achievements": _total_achievements(),
+		"achievement_codes": book.get("achievements", {}).keys(),
 		"start_year": 1,
 		"start_month": 1,
 	})
@@ -595,17 +613,6 @@ func _location_ids() -> Array:
 	return out
 
 
-## 成就总数（名人堂项分母）：data/achievements.json 的 achievements 条数（54）。
-func _total_achievements() -> int:
-	var d := _load_json("res://data/achievements.json")
-	var ach = d.get("achievements", {})
-	if ach is Dictionary:
-		return maxi(1, (ach as Dictionary).size())
-	if ach is Array:
-		return maxi(1, (ach as Array).size())
-	return 54
-
-
 func _load_json(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
@@ -615,18 +622,11 @@ func _load_json(path: String) -> Dictionary:
 
 func _on_recompute() -> void:
 	AudioBus.play_sfx(load(SFX_CLICK))
-	_preview = true
-	_evaluate(true)
+	_evaluate(not _preview or not _state.shown)
 
 
 func _on_finish() -> void:
 	AudioBus.play_sfx(load(SFX_END))
-	# 只在真正满足条件时落 EndGameResultShown；预览不写档
-	# DLC-1：判定口径与 _evaluate 一致（原版 2 条需求 + climax_won）
-	var trig := EGS.should_trigger(_build_snapshot(), _data, _extra_requirements())
-	if bool(trig.get("ok", false)):
-		_state = EGS.mark_shown(_state)
-		_save()
 	GameState.goto_menu()
 
 

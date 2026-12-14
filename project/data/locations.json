@@ -102,6 +102,7 @@
   "village_01": {
     "id": "village_01",
     "name": "Hilltown 乡",
+    "name_zh": "山丘乡",
     "name_clean": "Hilltown Hamlet",
     "type": "VILLAGE",
     "type_id": 0,
@@ -135,6 +136,7 @@
   "village_02": {
     "id": "village_02",
     "name": "Luogh 村",
+    "name_zh": "洛赫村",
     "name_clean": "Luogh Village",
     "type": "VILLAGE",
     "type_id": 0,
@@ -161,6 +163,7 @@
   "village_03": {
     "id": "village_03",
     "name": "Jainesmire",
+    "name_zh": "詹斯沼村",
     "name_clean": "Jainesmire",
     "type": "VILLAGE",
     "type_id": 0,
@@ -187,6 +190,7 @@
   "village_04": {
     "id": "village_04",
     "name": "Tevmont",
+    "name_zh": "特蒙村",
     "name_clean": "Tevmont",
     "type": "VILLAGE",
     "type_id": 0,
@@ -213,6 +217,7 @@
   "village_05": {
     "id": "village_05",
     "name": "Kettsford 村",
+    "name_zh": "凯茨福村",
     "name_clean": "Kettsford Village",
     "type": "VILLAGE",
     "type_id": 0,
@@ -239,6 +244,7 @@
   "village_06": {
     "id": "village_06",
     "name": "Bartarium",
+    "name_zh": "巴塔里村",
     "name_clean": "Bartarium",
     "type": "VILLAGE",
     "type_id": 0,
@@ -265,6 +271,7 @@
   "town_01": {
     "id": "town_01",
     "name": "Hollorim",
+    "name_zh": "霍洛林镇",
     "name_clean": "Hollorim",
     "type": "TOWN",
     "type_id": 1,
@@ -291,6 +298,7 @@
   "town_02": {
     "id": "town_02",
     "name": "Drogus",
+    "name_zh": "德罗格镇",
     "name_clean": "Drogus",
     "type": "TOWN",
     "type_id": 1,
@@ -317,6 +325,7 @@
   "town_03": {
     "id": "town_03",
     "name": "Gladery",
+    "name_zh": "格莱德镇",
     "name_clean": "Gladery",
     "type": "TOWN",
     "type_id": 1,
@@ -343,6 +352,7 @@
   "town_04": {
     "id": "town_04",
     "name": "Cheviot",
+    "name_zh": "切维奥镇",
     "name_clean": "Cheviot",
     "type": "TOWN",
     "type_id": 1,
@@ -369,6 +379,7 @@
   "city_01": {
     "id": "city_01",
     "name": "Lundene",
+    "name_zh": "伦登城",
     "name_clean": "Lundene",
     "type": "CITY",
     "type_id": 2,
@@ -395,6 +406,7 @@
   "city_02": {
     "id": "city_02",
     "name": "Jemsworth",
+    "name_zh": "杰姆斯沃思城",
     "name_clean": "Jemsworth",
     "type": "CITY",
     "type_id": 2,
@@ -421,6 +433,7 @@
   "city_03": {
     "id": "city_03",
     "name": "Aldor",
+    "name_zh": "奥尔多城",
     "name_clean": "Aldor",
     "type": "CITY",
     "type_id": 2,
@@ -447,6 +460,7 @@
   "capital_01": {
     "id": "capital_01",
     "name": "Caldemount",
+    "name_zh": "卡尔德蒙特王城",
     "name_clean": "Caldemount",
     "type": "CAPITAL",
     "type_id": 3,

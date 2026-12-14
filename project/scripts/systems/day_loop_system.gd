@@ -32,6 +32,7 @@ extends RefCounted
 
 const FACILITY_SYSTEM := preload("res://scripts/systems/upgrade_facility_system.gd")
 const TRAINING_SYSTEM := preload("res://scripts/systems/training_system.gd")
+const Party := preload("res://scripts/systems/party_system.gd")
 const QUEST_SYSTEM := preload("res://scripts/systems/quest_system.gd")
 const LEAGUE_SYSTEM := preload("res://scripts/systems/league_system.gd")
 const RECRUIT_SYSTEM := preload("res://scripts/systems/recruitment_system.gd")
@@ -217,6 +218,8 @@ static func effects_of(state: Dictionary, facility_data: Dictionary) -> Dictiona
 static func start_training(unit: Dictionary, type_index: int, tp: int,
 		state: Dictionary = {}, facility_data: Dictionary = {}) -> Dictionary:
 	var plan := training_plan(type_index, state, facility_data)
+	if type_index >= 6 and not facility_data.is_empty() and not plan.advanced_unlocked:
+		return {"ok": false, "reason": "advanced_locked", "unit": unit.duplicate(true), "tp": tp, "plan": plan}
 	if int(plan["days"]) <= 0:
 		return {"ok": false, "reason": "invalid_training_type", "unit": unit.duplicate(true), "tp": tp, "plan": plan}
 	if bool(unit.get("is_in_training", false)):
@@ -480,6 +483,35 @@ static func quest_reward_award(quest_id: String, save: Dictionary,
 		"multiplier_known": bool(out.get("multiplier_known", false))}
 
 
+static func _settle_new_month(save: Dictionary, cal: Dictionary, ctx: Dictionary, acc: Dictionary) -> Dictionary:
+	const Arena := preload("res://scripts/systems/battlethon_system.gd")
+	const Siege := preload("res://scripts/systems/siege_system.gd")
+	const Achievements := preload("res://scripts/systems/achievement_system.gd")
+	var month := Arena.month_number(cal)
+	if month <= int(save.get("last_settled_month", 1)):
+		return {}
+	var territory := Siege.monthly_report(save.get(SAVE_SIEGE_KEY, {}), save.get("locations", {}),
+		facility_effects(save, ctx))
+	var achievements := Achievements.monthly_income(Siege.achievement_state(save, Siege.achievement_table(save)))
+	var gold := int(territory.gold) + int(achievements.gold)
+	var crystals := int(territory.kurestal) + int(achievements.crystal)
+	save["gold"] = int(save.get("gold", 0)) + gold
+	save["kurestal"] = int(save.get("kurestal", 0)) + crystals
+	var full := _full_tp(save, ctx)
+	var fresh := refresh_tp_monthly(int(save.get("tp", 0)), full, true)
+	if fresh.changed:
+		save["tp"] = int(fresh.tp)
+		acc.tp_restored += int(fresh.restored)
+	acc.full_tp = full
+	acc.month_refreshes += 1
+	if save.get(Arena.SAVE_KEY) is Dictionary:
+		var session := Arena.from_save(save[Arena.SAVE_KEY])
+		save[Arena.SAVE_KEY] = Arena.to_save(Arena.check_month(session, month).state)
+	save["last_settled_month"] = month
+	return {"type": "monthly_income", "year": cal.year, "month": cal.month,
+		"gold": gold, "kurestal": crystals, "territory": territory, "achievements": achievements}
+
+
 ## 统一入口主体。返回摘要：事件 / 资源变化 / 各系统触发。
 static func advance_days(days: int, ctx: Dictionary = {}) -> Dictionary:
 	var n := maxi(0, int(days))
@@ -534,15 +566,9 @@ static func advance_days(days: int, ctx: Dictionary = {}) -> Dictionary:
 				"year_passed":
 					acc["years"] = int(acc["years"]) + 1
 		if crossed_month:
-			# 原版 TP "It will be refreshed monthly"（stringliteral 0x1614800）：
-			# 上限 = 基数 + 训练设施 MAX TP 加成（UpgradeFacilitySystem.max_tp_bonus）。
-			var full := _full_tp(save, ctx)
-			var fresh := refresh_tp_monthly(int(save.get("tp", 0)), full, true)
-			if bool(fresh.get("changed", false)):
-				save["tp"] = int(fresh["tp"])
-				acc["tp_restored"] = int(acc["tp_restored"]) + int(fresh["restored"])
-			acc["full_tp"] = full
-			acc["month_refreshes"] = int(acc["month_refreshes"]) + 1
+			var income := _settle_new_month(save, cal, ctx, acc)
+			if not income.is_empty():
+				events.append(income)
 		i += 1
 
 	# ── 写回存档（Dictionary 引用语义 == 写回 SaveSystem.data）──
@@ -722,11 +748,21 @@ static func _hook_quest(save: Dictionary, ctx: Dictionary, acc: Dictionary) -> D
 ##      重制层用它桥接等级成长（与切片模式同一 XP 基准，标 TODO）。
 ##   ② 切片模式（无 training_days_total）→ 每天 -1 TP、+xp_per_day×设施效果。
 static func _hook_training(save: Dictionary, ctx: Dictionary, acc: Dictionary) -> Dictionary:
-	var raw = save.get("player_unit", null)
-	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+	var available := Party.members(save)
+	var result := {"ok": false, "reason": "no_unit"}
+	if available.is_empty():
 		acc["training"]["skipped"] = int(acc["training"]["skipped"]) + 1
-		return {"ok": false, "reason": "no_unit"}
-	var unit: Dictionary = raw
+	for key in available:
+		var unit: Dictionary = available[key]
+		if key != "captain" and not unit.get("is_in_training", false):
+			continue
+		var outcome := _train_member(save, ctx, acc, key, unit)
+		if outcome.ok or not result.ok:
+			result = outcome
+	return result
+
+
+static func _train_member(save: Dictionary, ctx: Dictionary, acc: Dictionary, key: String, unit: Dictionary) -> Dictionary:
 	var tp := int(save.get("tp", 0))
 	var total := int(unit.get("training_days_total", 0))
 	if total == 0 and unit.has("training_type") and not unit.get("is_in_training", false):
@@ -745,8 +781,11 @@ static func _hook_training(save: Dictionary, ctx: Dictionary, acc: Dictionary) -
 			var multiplier := float(facility_effects(save, ctx).get("training_effectiveness_multiplier", 1.0))
 			var outcome := TRAINING_SYSTEM.settle_day(u, int(u.training_type), int(u.days_trained), multiplier)
 			u = outcome.unit
-			acc.training.milestones.append_array(outcome.events)
-		save["player_unit"] = u
+			for event in outcome.events:
+				event.member = key
+				acc.training.milestones.append(event)
+		Party.grow(u, level_before)
+		Party.store(save, key, u)
 		acc["training"]["days"] = int(acc["training"]["days"]) + 1
 		acc["training"]["mode"] = "bought_days"
 		acc["training"]["xp_gained"] = int(acc["training"]["xp_gained"]) + gain
@@ -768,7 +807,7 @@ static func _hook_training(save: Dictionary, ctx: Dictionary, acc: Dictionary) -
 		acc["training"]["skipped"] = int(acc["training"]["skipped"]) + 1
 		return {"ok": false, "reason": String(tr.get("reason", "train_failed")), "tp": tp}
 	var next: Dictionary = tr["state"]
-	save["player_unit"] = next
+	Party.store(save, key, next)
 	save["tp"] = int(tr["tp"])
 	acc["training"]["days"] = int(acc["training"]["days"]) + 1
 	acc["training"]["mode"] = "daily_xp"
@@ -828,33 +867,41 @@ static func _hook_league(save: Dictionary, ctx: Dictionary, day_ctx: Dictionary)
 ## 注意：原版存档键（Rec*）里没有"候选窗口剩余天数"，`from_save_dict` 每次恢复都会把窗口
 ## 重置成 7 天 → 这里用扩展键 `_window_days` 让窗口天数能逐日延续（场景 _save_state 也会带）。
 static func _hook_recruitment(save: Dictionary, ctx: Dictionary, acc: Dictionary) -> Dictionary:
-	var raw = save.get(SAVE_RECRUIT_KEY, null)
-	if not (raw is Dictionary) or (raw as Dictionary).is_empty():
+	if save.is_empty():
 		return {"ok": false, "reason": "no_recruit_state"}
-	var st := RECRUIT_SYSTEM.from_save_dict(raw)
-	if (raw as Dictionary).has("_window_days"):
-		st["window_days"] = maxi(0, int((raw as Dictionary)["_window_days"]))
+	var dlc: Dictionary = ctx.dlc if ctx.has("dlc") else RECRUIT_SYSTEM.dlc_for_save(save)
+	var options := {"dlc": dlc}
+	if RECRUIT_SYSTEM.has_dlc_heroes(dlc):
+		options.ctx = RECRUIT_SYSTEM.requirements_from_save(save, dlc)
+		if not options.ctx.leagues.is_empty():
+			var special: Dictionary = save.get("recruitment_unique", {})
+			special.leagues = options.ctx.leagues
+			save["recruitment_unique"] = special
+	var raw = save.get(SAVE_RECRUIT_KEY, null)
+	if not raw is Dictionary or raw.is_empty():
+		var waiting := RECRUIT_SYSTEM.new_state()
+		RECRUIT_SYSTEM.load_unique_state(waiting, save, dlc)
+		var progress := RECRUIT_SYSTEM.advance_unique_days(waiting, 1, options)
+		RECRUIT_SYSTEM.save_unique_state(progress.state, save)
+		return {"ok": false, "reason": "no_recruit_state"}
+	if not acc.has("recruit_calendar"):
+		acc.recruit_calendar = _calendar_from(save, ctx)
+	var calendar: Dictionary = advance_calendar(acc.recruit_calendar, 1).calendar
+	acc.recruit_calendar = calendar
+	var year := RECRUIT_SYSTEM.year_for_calendar(int(calendar.year))
+	var month := int(calendar.month)
+	var st := RECRUIT_SYSTEM.from_save_dict(raw, year, month)
+	RECRUIT_SYSTEM.load_unique_state(st, save, dlc)
 	var before_window := int(st.get("window_days", 0))
 	var rng = ctx.get("rng", null)
 	var rng_arg: RandomNumberGenerator = null
 	if rng is RandomNumberGenerator:
 		rng_arg = rng
-	var special: Dictionary = save.get("recruitment_unique", {})
-	st.unique_enabled = special.get("enabled", [])
-	st.unique_owned = special.get("owned", [])
-	st.unique_day_counts = special.get("day_counts", {})
-	var options := {"unique_enabled": st.unique_enabled, "unique_owned": st.unique_owned}
-	var result := RECRUIT_SYSTEM.advance_days(st, 1, rng_arg, -1, -1, options)
+	var result := RECRUIT_SYSTEM.advance_days(st, 1, rng_arg, year, month, options)
 	var next: Dictionary = result.state
-	special.enabled = next.unique_enabled
-	special.owned = next.unique_owned
-	special.day_counts = next.unique_day_counts
-	save["recruitment_unique"] = special
+	RECRUIT_SYSTEM.save_unique_state(next, save)
 	var candidates := (next.get("candidates", []) as Array).size()
-	var out := RECRUIT_SYSTEM.to_save_dict(next)
-	if int(next.get("window_days", 0)) > 0 or candidates > 0:
-		out["_window_days"] = int(next.get("window_days", 0))
-	save[SAVE_RECRUIT_KEY] = out
+	save[SAVE_RECRUIT_KEY] = RECRUIT_SYSTEM.to_save_dict(next, RECRUIT_SYSTEM.pool_year_for(year))
 	acc["recruitment"]["advanced"] = int(acc["recruitment"]["advanced"]) + 1
 	if bool(result.get("completed", false)):
 		acc["recruitment"]["completed"] = int(acc["recruitment"]["completed"]) + 1
@@ -872,10 +919,12 @@ static func _hook_endgame(save: Dictionary) -> Dictionary:
 	var passed := 0
 	var raw = save.get(SAVE_LEAGUE_KEY, null)
 	if raw is Dictionary:
-		complete = bool((raw as Dictionary).get("complete_one_league", false))
+		complete = LEAGUE_SYSTEM.is_final_champion(raw)
 		passed = int((raw as Dictionary).get("total_league_passed", 0))
+	var extra: bool = save.get("dlc_enabled", "") != "magna_germania" or bool(save.get("climax_won", false))
+	var shown := bool(save.get("end_game", {}).get("shown", false))
 	return {"ok": true, "league_complete": complete, "total_league_passed": passed,
-		"endgame_ready": complete and passed >= 1}
+		"endgame_ready": complete and passed >= 1 and extra and not shown}
 
 
 # ── 内部工具 ─────────────────────────────────────────────
@@ -986,9 +1035,11 @@ static func _facility_state(save: Dictionary, ctx: Dictionary) -> Dictionary:
 ## 使用 `UpgradeFacilitySystem.effects().max_tp_bonus`（那是"后级覆盖前级"的 3→6 语义，
 ## 与原版 GetMaxTP 里两次独立 `IncreaseMaxTP(3)/(6)` 的**累加**语义不同）。
 static func _full_tp(save: Dictionary, ctx: Dictionary) -> int:
+	const Siege := preload("res://scripts/systems/siege_system.gd")
 	var full := maxi(0, int(ctx.get("base_full_tp", TP_BASE_FULL)))
 	full += training_tp_bonus(save, ctx)
 	full += league_tp_bonus(save, ctx)
+	full += int(Siege.monthly_report(save.get(SAVE_SIEGE_KEY, {}), save.get("locations", {})).training_point)
 	return full
 
 

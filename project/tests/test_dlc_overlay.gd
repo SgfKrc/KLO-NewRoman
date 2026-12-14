@@ -355,7 +355,9 @@ func _test_overrides_values() -> void:
 	_eq(LeagueSystem.general_name("village", 0, league), "Osmon", "general_name 不传 dlc 时应为原版")
 
 	# 合并后的排名表自洽：4 行，非玩家 3 行的名字都取自合并后的 generals（同一份名字源）
-	var st1: Dictionary = LeagueSystem.resolve_match(st, true, merged)["state"]
+	var due := LeagueSystem.advance_day(st, merged, st.days_left)
+	var st1: Dictionary = LeagueSystem.resolve_match(due, true, merged)["state"]
+	assert(st1.current_match == 1)
 	var rows: Array = LeagueSystem.standings(st1, merged)
 	_eq(str(rows.size()), "4", "排名表 4 行")
 	var expect_rivals: Array = []
@@ -492,7 +494,7 @@ func _test_scene_overlay(ss: Node, cdb: Node) -> void:
 	assert(not cdb.load_dlc())
 	inst = await _spawn()
 	_has(_label(inst, "WindowTitle"), "乡村联赛", "DLC 关闭时窗口标题应显示原版层名")
-	_eq(_label(inst, "OpponentNameLabel"), "OSMON", "DLC 关闭时对手应为原版 OSMON")
+	_eq(_label(inst, "OpponentNameLabel"), "奥斯蒙", "DLC 关闭时对手应为原版奥斯蒙")
 	var inst_data2 = inst.get("_data")
 	assert(inst_data2 is Dictionary, "联赛场景应暴露 _data")
 	assert(not (inst_data2 as Dictionary).has("_dlc_overlay_applied"), "DLC 关闭时不应合并 Overlay")

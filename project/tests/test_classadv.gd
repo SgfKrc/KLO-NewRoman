@@ -49,6 +49,7 @@ func _run_scene_checks() -> void:
 	var old_data: Dictionary = (save_sys.data as Dictionary).duplicate(true)
 	save_sys.data = {
 		"gold": 950, "kurestal": 80, "difficulty": 0, "day": 1, "_slot": slot,
+		"upgrade_facility": {"battle": 3},
 		"player_unit": {"unit_id": "royal_knight", "tier": 2, "level": 5},
 		"classadv": {"knight": [1, 2, 0, 0, 0]},
 	}

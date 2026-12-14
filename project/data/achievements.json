@@ -619,11 +619,13 @@
    "code": "Q4",
    "group": "Q",
    "name": "Questurion",
-   "description": "Complete 100 quests.",
-   "name_zh": null,
+   "description": "完成全部 87 份故事委托。",
+   "description_en": "Complete 100 quests.",
+   "name_zh": "委托全通",
    "points": 10,
    "type": "Accumulative",
-   "goal_count": 100,
+   "goal_count": 87,
+   "original_goal_count": 100,
    "android_ach_id": "CgkIkt-e9J0YEAIQJw",
    "text_zh_mirror_matches": true,
    "_confidence": "high",
@@ -632,8 +634,8 @@
     "event": "quest_completed",
     "kind": "count",
     "inferred": true,
-    "confidence": "high（事件类型与阈值/匹配值逐字来自成就描述，描述即原版文案）",
-    "source": "achievements.json 的 description：Complete 100 quests.",
+    "confidence": "重制调整：故事委托不可重复，目标取四条任务线可完成总数。",
+    "source": "quests.json story_totals：7 + 24 + 27 + 29 = 87",
     "_note": "原版 AddAchievementCount(name,count) 的调用点未导出；本字段是本重制的事件钩子接口（AchievementSystem.on_event）"
    }
   },
@@ -1371,8 +1373,8 @@
    "city_defended": {
     "ctx": "{}",
     "call_site": "敌方围城被击退",
-    "wired": false,
-    "why": "EnemySiege 分支未实现（siege.json._todo）"
+    "wired": true,
+    "where": "scripts/systems/siege_system.gd resolve_defense"
    },
    "dungeon_completed": {
     "ctx": "{dungeon:String} dungeon1..7",
@@ -1427,7 +1429,6 @@
   "_todo": [
    "classdb（图鉴解锁）在 achievements.json 里没有对应事件：class_maxed 来自 UpgradeXxx 技能树进度，不是解锁图鉴；进阶（T1→T3）也没有独立事件 → 未接线（不编造事件名）",
    "class_maxed 的『满级』取该线技能 5/5（UpgradeXxx 存档键）；进阶到 T3 是否也算『fully upgrade』材料未确认",
-   "city_defended 需要 EnemySiege 分支（siege.json 标注未实现）",
    "C3『Capture all cities』的『all』是否等于 14 个领地或仅 3 个 city 未确认 → threshold=-1，由调用方传 all"
   ]
  }

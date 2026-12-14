@@ -453,6 +453,10 @@ func _run_async() -> void:
 
 	await _test_scene_plain(save_sys, cdb)
 	await _test_scene_dlc(save_sys, cdb)
+	await _test_cross_scene_save(save_sys, cdb)
+	for player in root.get_node("AudioBus").get_children():
+		player.stop()
+	await create_timer(0.25).timeout
 
 	save_sys.data = backup
 	save_sys.current_slot = backup_slot
@@ -502,13 +506,14 @@ func _test_scene_plain(save_sys, cdb) -> void:
 	if bar != null:
 		_check(bar.get_child_count() == 8,
 			"关闭时事件调试栏应为 8 个按钮，实际 %d" % bar.get_child_count())
-	# 关闭时列表名仍是原版英文（name_zh 为 null）
-	_check(String(_row_name(inst, "Row_B1")) != "", "关闭时应有 Row_B1 行")
-	_check(_row_name(inst, "Row_B1") == "Decathon",
-		"关闭时 B1 行名应为原版「Decathon」，实际「%s」" % _row_name(inst, "Row_B1"))
+	_check(_row_name(inst, "Row_B1") == "十战十胜", "关闭时 B1 行应显示中文名")
+	_check(_row_name(inst, "Row_L1") == "交易成交", "应复用原版中文成就名")
+	_check(inst._data.achievements.B1.name == "Decathon", "显示中文不能改写原始条目")
+	_check(_condition(inst, "Q6").contains("荣耀之刃") and _condition(inst, "R4").contains("奎恩斯福斯"),
+		"原版条件使用基础阵营和角色译名")
 	inst.queue_free()
 	await process_frame
-	print("[TEST] dlc_achievements scene_plain ok (54 条 / 2 页签 / M 行隐藏 / 原版英文名)")
+	print("[TEST] dlc_achievements scene_plain ok (54 条 / 2 页签 / M 行隐藏 / 原版中文名)")
 
 
 ## DLC 开启：64 条、3 个页签（含「魔幻神罗 M」）、M 组页 10 行、总结页 M 行可见
@@ -543,6 +548,13 @@ func _test_scene_dlc(save_sys, cdb) -> void:
 		"开启时细节列表应为 64 行，实际 %d" % inst._detail_list.get_child_count())
 	_check(_row_name(inst, "Row_M1") == "帝国自由骑士",
 		"M1 行应显示中文名「帝国自由骑士」，实际「%s」" % _row_name(inst, "Row_M1"))
+	_check(_condition(inst, "L1").contains("帝国骑士圈") and _condition(inst, "D7").contains("布拉格皇城炼金地宫"),
+		"原版成就条件应采用当前联赛和遗迹译名")
+	_check(_condition(inst, "Q6").contains("条顿骑士团") and _condition(inst, "R4").contains("铁手葛兹"),
+		"阵营和角色应优先使用扩展译名")
+	for code in M_CODES:
+		_check(_row_name(inst, "Row_" + code) == ach[code].name_zh and _condition(inst, code) == ach[code].description_zh,
+			"%s 保留扩展自带译名与描述" % code)
 	# M 组页：切到第 3 页签 → 只显示 10 行（按 order 排序，M1..M10）
 	inst._show_tab(2)
 	await process_frame
@@ -555,6 +567,9 @@ func _test_scene_dlc(save_sys, cdb) -> void:
 	var names: Array = []
 	for c in inst._detail_list.get_children():
 		names.append(String(c.name))
+		var condition := c.find_child("Condition", true, false) as Label
+		_check(condition.get_global_rect().end.y <= c.get_global_rect().end.y,
+			"%s 的扩展描述应在当前行内完整显示" % c.name)
 	_check(names.size() == 10 and String(names[0]) == "Row_M1",
 		"M 组页首行应为 Row_M1，实际 %s" % str(names))
 	if names.size() == 10:
@@ -579,11 +594,95 @@ func _test_scene_dlc(save_sys, cdb) -> void:
 	_check(inst._dlc_line.text.contains("20"), "触发 M8 后 M 组点应 +20，实际「%s」" % inst._dlc_line.text)
 	_check(bool((inst._state.get("M8", {}) as Dictionary).get("is_achieved", false)),
 		"场景 _on_event 后 _state[M8] 应为已解锁")
+	var recent := inst.find_child("RecentName0", true, false) as Label
+	_check(recent.text == ach.M8.name_zh and recent.tooltip_text.contains(ach.M8.description_zh),
+		"最近成就与列表应使用相同的扩展译文")
 	_check(String(inst._detail_stats.text).contains("1 / 10"),
 		"M 组页统计应显示 1 / 10，实际「%s」" % inst._detail_stats.text)
 	inst.queue_free()
 	await process_frame
 	print("[TEST] dlc_achievements scene_dlc ok (64 条 / 3 页签 / M 组页 10 行 / 总结页 M 行 / M8 事件链路)")
+
+
+func _condition(inst, code: String) -> String:
+	return inst._detail_list.get_node("Row_" + code).find_child("Condition", true, false).text
+
+
+func _test_cross_scene_save(save_sys, cdb) -> void:
+	var base := _load(ACH_PATH)
+	var definitions := AchievementSystem.apply_dlc_achievements(base, _load(DLC_PATH))
+	var state := AchievementSystem.new_state(definitions)
+	state = AchievementSystem.on_events(state, definitions, [
+		{"event": "league_won", "ctx": {"league": "village"}},
+		{"event": "dungeon_completed", "ctx": {"dungeon": "dungeon7"}},
+		{"event": "gutenberg_dungeon", "ctx": {"dungeon": "dungeon7"}},
+	]).state
+	state.M9.achieved_time = "2026-07-01T13:05:10"
+	state.Q4.count = 17
+	save_sys.new_game(0)
+	save_sys.data.dlc_enabled = DLC_ID
+	save_sys.data.gold = 100000
+	save_sys.data.settings.guides = false
+	save_sys.data.upgrade_facility = {"admin": 2, "quest": 1, "training": 0, "battle": 1}
+	AchievementSystem.save_state(state, save_sys.data)
+	var saved: Dictionary = save_sys.data.achievements_state
+	saved["future"] = {"count": 4, "is_achieved": false, "details": ["keep"]}
+	saved.Q4.extra = "keep"
+	_check(save_sys.save_game(), "初始 DLC 进度应落盘")
+	var original: Dictionary = _load(save_sys.slot_path(0)).achievements_state
+	_check(original.size() == 65 and original.future.count == 4 and original.future.details == ["keep"],
+		"初始档应包含 64 项成就及未知键的计数和附加数据")
+	cdb.load_dlc()
+	var recruitment = load("res://scenes/recruitment.tscn").instantiate()
+	root.add_child(recruitment)
+	recruitment._state.candidates = [{"class_key": "archer", "tier": 1, "level": 1, "salary": 1000,
+		"preview_stats": {"str": 6, "sta": 3, "int": 2, "agi": 8}}]
+	recruitment._selected = 0
+	recruitment._on_recruit()
+	recruitment._save_state()
+	recruitment.queue_free()
+	await process_frame
+	_check_progress(save_sys, original, "招募")
+	_check(save_sys.data.achievements_state.R1.count == 1, "普通招募应记一次进度")
+	var facility = load("res://scenes/upgrade_facility.tscn").instantiate()
+	root.add_child(facility)
+	_check(facility._status.tooltip_text.contains("条顿骑士团、医院骑士团")
+		and facility._status.tooltip_text.contains("训练点上限"), "设施摘要应显示中文与扩展阵营名称")
+	facility._open_facility_page()
+	facility._on_pick("quest", 1)
+	_check(facility._detail.desc.text.contains("条顿骑士团"), "任务设施详情应采用扩展阵营名称")
+	facility._on_pick("battle", 2)
+	_check(facility._detail.desc.text == "解锁职业升级。", "职业升级说明应为中文")
+	facility._on_upgrade("admin")
+	_check(facility._status.text.contains("监督") and facility._detail.upgraded.text == "已升级", "满级状态与成就通知应为中文")
+	facility.queue_free()
+	await process_frame
+	_check_progress(save_sys, original, "设施升满")
+	_check(save_sys.data.achievements_state.U1.is_achieved, "行政设施满级应解锁 U1")
+	save_sys.data.dlc_enabled = ""
+	cdb.load_dlc()
+	var achievement = load("res://scenes/achievement.tscn").instantiate()
+	root.add_child(achievement)
+	_check(achievement._state.size() == 54 and achievement._ms.max_points == 640, "关闭扩展后隐藏的成就不能参与统计")
+	achievement._on_event("quest_completed", {})
+	achievement.queue_free()
+	await process_frame
+	_check_progress(save_sys, original, "原版成就页", 18)
+	var reloaded := AchievementSystem.load_state(definitions, save_sys.data)
+	_check(reloaded.M1.is_achieved and reloaded.M9.is_achieved and reloaded.U1.is_achieved,
+		"再次启用扩展后应同时读回原版与扩展进度")
+	print("[TEST] dlc_achievements cross_scene_save ok")
+
+
+func _check_progress(save_sys, original: Dictionary, action: String, quests: int = 17) -> void:
+	save_sys.data = {}
+	_check(save_sys.load_game(0), "%s后应独立读盘" % action)
+	var saved: Dictionary = save_sys.data.achievements_state
+	_check(saved.size() == original.size(), "%s后保持全部成就" % action)
+	for code in ["M1", "M9", "D7", "future"]:
+		_check(saved.get(code) == original[code], "%s后保留 %s 的时间、计数与额外字段" % [action, code])
+	_check(saved.Q4.count == quests and not saved.Q4.is_achieved and saved.Q4.get("extra") == "keep",
+		"%s后未完成进度与扩展字段应准确" % action)
 
 
 ## 某一行 PanelContainer 的名字（取 row 内 name 标签的文本）

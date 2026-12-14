@@ -33,7 +33,11 @@ extends Control
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 const DATA_PATH := "res://data/achievements.json"
-const SAVE_KEY := "achievements_state"
+const Quests := preload("res://scripts/systems/quest_system.gd")
+const Recruitment := preload("res://scripts/systems/recruitment_system.gd")
+const TYPE_LABELS := {"One_time": "一次性", "Accumulative": "累计", "Session": "单次游玩"}
+const LEAGUE_NAMES := {"village": "乡村联赛", "city": "城市联赛", "capital": "首都联赛", "king": "王者联赛"}
+const CLASS_NAMES := {"knight": "骑士", "warrior": "勇士", "magician": "魔法师", "archer": "弓箭手", "thief": "盗贼", "all": "所有职业"}
 
 # ── 调色板（Ruffle 实拍取样：标题栏紫 #6B5382~#7D61A0 / 弹窗深灰 #2C2C2C /
 #    进度槽 #48395D / 金色 #FFBB00 / 灰字 #999999 / 激活页签浅紫）────────────
@@ -94,15 +98,17 @@ const EVENTS := [
 	{"label": "招募独特角色", "event": "unique_recruited",
 		"ctx": {"unit_id": "unique_irvine", "field": "uniqueRangerCity"}},
 	{"label": "完成任务", "event": "quest_completed", "ctx": {"quest_type": "royal"}},
-	{"label": "阵营 Honoured", "event": "faction_honoured", "ctx": {"faction": "blade"}},
+	{"label": "阵营崇敬", "event": "faction_honoured", "ctx": {"faction": "blade"}},
 	{"label": "占领领地", "event": "city_captured", "ctx": {"total": 3, "all": false}},
-	{"label": "Battlethon 连胜 10", "event": "battlethon_win_streak", "ctx": {"streak": 10}},
-	{"label": "地下城 D1 通关", "event": "dungeon_completed", "ctx": {"dungeon": "dungeon1"}},
-	{"label": "联赛 village 夺冠", "event": "league_won", "ctx": {"league": "village", "no_loss": false}},
+	{"label": "竞技场十连胜", "event": "battlethon_win_streak", "ctx": {"streak": 10}},
+	{"label": "通关首座地下城", "event": "dungeon_completed", "ctx": {"dungeon": "dungeon1"}},
+	{"label": "首级联赛夺冠", "event": "league_won", "ctx": {"league": "village", "no_loss": false}},
 ]
 
 var _data: Dictionary = {}
 var _state: Dictionary = {}
+var _dungeon_names: Dictionary = {}
+var _facility_names: Dictionary = {}
 var _tab := 0
 ## DLC-1 生效视图（ContentDB.get_dlc()；关闭时为 {}）
 var _dlc: Dictionary = {}
@@ -141,10 +147,17 @@ func _ready() -> void:
 	_dlc = _dlc_overlay()
 	_data = AchievementSystem.apply_dlc_achievements(_load_json(DATA_PATH), _dlc)
 	if _data.is_empty():
-		_show_fatal("缺少 res://data/achievements.json")
+		_show_fatal("成就数据加载失败，请检查游戏文件。")
 		return
-	_state = AchievementSystem.new_state(_data)
-	_load_progress()
+	var dungeons: Dictionary = _load_json("res://data/dungeon.json").get("dungeons", {})
+	for dungeon_id: String in dungeons:
+		_dungeon_names[dungeon_id] = dungeons[dungeon_id].get("title_zh", "地下城")
+	for relic: Dictionary in _dlc.get("relics", []):
+		if relic.has("name_zh"):
+			_dungeon_names[relic.id] = relic.name_zh
+	_facility_names = _load_json("res://data/upgrade_facility.json").get("ui", {}).get("panel_titles", {})
+	_facility_names["all"] = "所有设施"
+	_state = AchievementSystem.load_state(_data, SaveSystem.data)
 	_build_ui()
 	_refresh()
 	_show_tab(0)
@@ -174,33 +187,8 @@ func _load_json(path: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
-func _load_progress() -> void:
-	var saved = SaveSystem.data.get(SAVE_KEY, null)
-	if not (saved is Dictionary):
-		return
-	for code: String in _state.keys():
-		if not saved.has(code):
-			continue
-		var s: Dictionary = saved[code]
-		_state[code]["count"] = float(s.get("count", 0.0))
-		_state[code]["is_achieved"] = bool(s.get("is_achieved", false))
-		_state[code]["achieved_time"] = String(s.get("achieved_time", AchievementSystem.ACHIEVED_DATE_UNSET))
-
-
 func _save() -> void:
-	# 保留存档里当前视图不认识的键：DLC 开关来回切时，M 组进度不会被「关闭状态下的一次保存」抹掉
-	# （DLC 关闭时存档本来就只有原版 54 条，行为与覆写前一致）
-	var out := {}
-	var saved = SaveSystem.data.get(SAVE_KEY, null)
-	if saved is Dictionary:
-		out = (saved as Dictionary).duplicate(true)
-	for code: String in _state.keys():
-		out[code] = {
-			"count": float(_state[code]["count"]),
-			"is_achieved": bool(_state[code]["is_achieved"]),
-			"achieved_time": String(_state[code]["achieved_time"]),
-		}
-	SaveSystem.data[SAVE_KEY] = out
+	AchievementSystem.save_state(_state, SaveSystem.data)
 	SaveSystem.save_game()
 
 
@@ -219,6 +207,7 @@ func _build_ui() -> void:
 	_page_detail = Control.new()
 	_page_detail.name = "PageDetail"
 	_page_detail.size = Vector2(UI.VW, UI.VH)
+	_page_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page_detail)
 
 	_build_summary_page()
@@ -293,7 +282,7 @@ func _build_window() -> void:
 		dot.size = Vector2(3, 3)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title.add_child(dot)
-	var tl := UI.label(title, "成就 · ACHIEVEMENT", Vector2(26, 0), 700.0, 19,
+	var tl := UI.label(title, "成就 · 荣耀大厅", Vector2(26, 0), 700.0, 19,
 		Color("#FFFFFF"), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	tl.size = Vector2(700, TITLE_RECT.size.y)
 
@@ -312,7 +301,7 @@ func _build_window() -> void:
 	var th_parts: PackedStringArray = []
 	for v in AchievementSystem.rank_thresholds(mp):
 		th_parts.append(str(int(v)))
-	var dlc_note := "（DLC-1 成就 M 组已计入）" if _dlc_on() else ""
+	var dlc_note := "（已计入魔幻神罗成就）" if _dlc_on() else ""
 	help.tooltip_text = "收集成就点可提升奖章等级和每月收入。\n徽章升级所需点数为 %s%s。" % [" / ".join(th_parts), dlc_note]
 	help.pressed.connect(_on_help)
 
@@ -331,7 +320,7 @@ func _build_summary_page() -> void:
 
 	# 奖章等级
 	UI.label(_page_summary, "奖章等级", Vector2(LEVEL_X, 92), 200.0, 13, COLOR_GOLD)
-	_level_label = UI.label(_page_summary, "Lv.1 / 50", Vector2(LEVEL_X - 2, 108), 320.0, 30,
+	_level_label = UI.label(_page_summary, "1 / 50 级", Vector2(LEVEL_X - 2, 108), 320.0, 30,
 		COLOR_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	_level_label.name = "MedalLevel"
 	_points_label = UI.label(_page_summary, "成就点 0 / 640", Vector2(680, 118), 460.0, 14,
@@ -403,14 +392,14 @@ func _build_summary_page() -> void:
 	_chips["points"] = UI.stat_chip(_page_summary, Rect2(400, 448, 250, 44),
 		"成就点 0 / 0", COLOR_DONE, 16)
 	_chips["level"] = UI.stat_chip(_page_summary, Rect2(660, 448, 250, 44),
-		"奖章等级 Lv.1 / 50", COLOR_GOLD, 15)
+		"奖章等级 1 / 50 级", COLOR_GOLD, 15)
 	_chips["income"] = UI.stat_chip(_page_summary, Rect2(920, 448, 240, 44),
 		"月收入 0 金 + 0 晶", Color("#6EC1E4"), 15)
 	for k: String in _chips.keys():
 		(_chips[k] as Label).name = "Chip_" + k
 
 	_formula_label = UI.label(_page_summary,
-		"等级与收入由已得成就点推出：%s（%d 点 / 50 级）"
+		"%s（%d 点 / 50 级）"
 			% [AchievementSystem.income_formula(), AchievementSystem.max_points(_data)],
 		Vector2(140, 500), 1000.0, 13, Color(0.72, 0.68, 0.80, 0.85),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
@@ -518,7 +507,7 @@ func _build_detail_page() -> void:
 		{"text": "类型", "x": 380, "w": 120},
 		{"text": "点数", "x": 500, "w": 70},
 		{"text": "进度", "x": 570, "w": 300},
-		{"text": "操作", "x": 900, "w": 60, "align": HORIZONTAL_ALIGNMENT_RIGHT},
+		{"text": "操作" if UI.debug_enabled() else "状态", "x": 900, "w": 60, "align": HORIZONTAL_ALIGNMENT_RIGHT},
 	])
 
 	var plate := UI.panel(_page_detail, DETAIL_RECT,
@@ -558,7 +547,7 @@ func _build_tabs() -> void:
 		b.size = Vector2(tw, TAB_H)
 		b.z_index = 6
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.tooltip_text = ("DLC-1《魔幻神罗》成就 M 组：10 条 / 160 点（§5.3）"
+		b.tooltip_text = ("《魔幻神罗》扩展成就：10 项，共 160 点"
 			if i == 2 else "")
 		add_child(b)
 		_tab_buttons.append(b)
@@ -665,7 +654,7 @@ func _refresh() -> void:
 
 	# 奖章等级区（大徽章按**原版六档 rank**取图；Lv.N/50 是重制的等级推断值）
 	_medal.texture = _medal_tex(int(ms["rank"]))
-	_level_label.text = "Lv.%d / %d" % [ms.level, ms.levels]
+	_level_label.text = "%d / %d 级" % [ms.level, ms.levels]
 	_points_label.text = "成就点 %d / %d" % [ms.points, ms.max_points]
 
 	# 月收入
@@ -681,7 +670,7 @@ func _refresh() -> void:
 	# 概览 4 格
 	(_chips["unlocked"] as Label).text = "已解锁  %d / %d" % [ms.achieved, ms.total]
 	(_chips["points"] as Label).text = "成就点  %d / %d" % [ms.points, ms.max_points]
-	(_chips["level"] as Label).text = "奖章等级  Lv.%d / %d" % [ms.level, ms.levels]
+	(_chips["level"] as Label).text = "奖章等级  %d / %d 级" % [ms.level, ms.levels]
 	(_chips["income"] as Label).text = "月收入  %d 金 + %d 晶" % [inc.gold, inc.crystal]
 
 	_refresh_recent(all)
@@ -703,7 +692,7 @@ func _refresh_dlc_line(ms: Dictionary) -> void:
 	if label.is_empty():
 		label = "魔幻神罗（DLC-1）"
 	var total := int(_num_of(ms.get("max_points", 0)))
-	_dlc_line.text = "%s M 组：已解锁 %d / %d · 成就点 %d / %d · 满点 %d（原版 %d + DLC %d）" % [
+	_dlc_line.text = "%s M 组：已解锁 %d / %d · 成就点 %d / %d · 总计 %d 点（原版 %d + 扩展 %d）" % [
 		label, int(g["achieved"]), int(g["count"]), int(g["points"]), int(g["max_points"]),
 		total, total - int(g["max_points"]), int(g["max_points"])]
 
@@ -723,9 +712,9 @@ func _detail_rows(all: Array) -> Array:
 func _detail_stats_text(ms: Dictionary, rows: Array) -> String:
 	if _detail_group == AchievementSystem.DLC_GROUP:
 		var g := AchievementSystem.dlc_group_summary(_data, _state)
-		return "魔幻神罗 M 组（DLC-1 §5.3）· 已解锁 %d / %d · 成就点 %d / %d · 原版 54 条保持原样" % [
+		return "魔幻神罗 M 组 · 已解锁 %d / %d · 成就点 %d / %d" % [
 			int(g["achieved"]), int(g["count"]), int(g["points"]), int(g["max_points"])]
-	return "已解锁 %d / %d · 成就点 %d / %d · 一次性 %d · 累计 %d · 奖章等级 Lv.%d / %d" % [
+	return "已解锁 %d / %d · 成就点 %d / %d · 一次性 %d · 累计 %d · 奖章等级 %d / %d 级" % [
 		int(_num_of(ms.get("achieved", 0))), int(_num_of(ms.get("total", rows.size()))),
 		int(_num_of(ms.get("points", 0))), int(_num_of(ms.get("max_points", 0))),
 		_count_type("One_time"), _count_type("Accumulative"),
@@ -753,8 +742,9 @@ func _refresh_detail(all: Array, ms: Dictionary, keep_scroll: int) -> void:
 
 
 func _refresh_recent(all: Array) -> void:
-	for c in _recent_box.get_children():
-		c.queue_free()
+	for child in _recent_box.get_children():
+		_recent_box.remove_child(child)
+		child.queue_free()
 	var recent := AchievementSystem.recent_achievements(_data, _state, 5)
 	for i in 5:
 		var cx := 240.0 + float(i) * RECENT_STEP
@@ -785,15 +775,15 @@ func _refresh_recent(all: Array) -> void:
 			var it: Dictionary = recent[i]
 			_mk_medal(_recent_box, Rect2(cx - RECENT_R + 4, RECENT_Y - RECENT_R + 4,
 				RECENT_R * 2.0 - 8, RECENT_R * 2.0 - 8), int(it["index"]), true, 2)
-			var nm := UI.label(_recent_box, String(it["name"]),
+			var nm := UI.label(_recent_box, _display_name(it),
 				Vector2(cx - 96, RECENT_Y + RECENT_R + 6), 192.0, 13,
 				Color(1, 0.93, 0.76), HORIZONTAL_ALIGNMENT_CENTER, 2)
 			nm.name = "RecentName%d" % i
-			nm.tooltip_text = "%s\n%s\n解锁：%s" % [String(it["name"]),
-				String(it["description"]), String(it["achieved_time"])]
+			nm.mouse_filter = Control.MOUSE_FILTER_STOP
+			nm.tooltip_text = "%s\n%s\n解锁时间：%s" % [nm.text, _description(it), String(it["achieved_time"]).replace("T", " ")]
 			nm.clip_text = true
 		else:
-			var na := UI.label(_recent_box, "N/A",
+			var na := UI.label(_recent_box, "尚未解锁",
 				Vector2(cx - 96, RECENT_Y + RECENT_R + 6), 192.0, 13,
 				COLOR_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2)
 			na.name = "RecentName%d" % i
@@ -816,13 +806,48 @@ func _num_of(v) -> float:
 	return 0.0
 
 
-## 列表显示名：DLC M 组用 title_zh（设计稿只给中文名）；原版 54 条 name_zh 为 null → 原样英文名，行为不变
 func _display_name(item: Dictionary) -> String:
-	var adef: Dictionary = (_data.get("achievements", {}) as Dictionary).get(String(item["code"]), {})
-	var zh = adef.get("name_zh", null)
-	if zh != null and not String(zh).strip_edges().is_empty():
-		return String(zh).strip_edges()
-	return String(item["name"])
+	return AchievementSystem.display_name(_data.achievements.get(item.code, item))
+
+
+func _description(item: Dictionary) -> String:
+	var entry: Dictionary = _data.achievements[item.code]
+	var translated = entry.get("description_zh")
+	if translated is String and not translated.strip_edges().is_empty():
+		return translated
+	var trigger: Dictionary = entry.get("trigger", {})
+	var target := String(trigger.get("value", ""))
+	var goal := int(entry.get("goal_count", 1))
+	match trigger.get("event", ""):
+		"battlethon_win_streak":
+			return "在竞技场连胜 %d 场。" % int(trigger.threshold)
+		"city_captured":
+			return "占领全部城市。" if trigger.threshold < 0 else "占领 %d 座城市。" % int(trigger.threshold)
+		"city_defended":
+			return "累计成功守城 %d 次。" % goal
+		"dungeon_completed":
+			return "通关地下城「%s」。" % _dungeon_names.get(target, item.code)
+		"league_won":
+			var league: Dictionary = _dlc.get("league_overrides", {}).get(target, {})
+			var title: String = league.get("display_name_zh", LEAGUE_NAMES.get(target, "联赛"))
+			return "在「%s」中%s夺冠。" % [title, "以不败战绩" if trigger.get("require", {}).get("no_loss", false) else ""]
+		"quest_completed":
+			return "累计完成 %d 个任务。" % goal
+		"faction_honoured":
+			return "在全部四个阵营中达到崇敬。" if target == "all" else "在「%s」中的声望达到崇敬。" % Quests.faction_name(target, _dlc)
+		"unit_recruited":
+			return "累计招募 %d 名队员。" % goal
+		"unique_recruited":
+			if target.is_empty():
+				return "累计招募 %d 名独特角色。" % goal
+			if target == "uniqueJavelineer":
+				return "招募独特角色「%s」。" % Recruitment.hero_override("unique_katrine", _dlc).get("name_zh", "卡特琳")
+			return "招募独特角色「%s」。" % Recruitment.unique_name(target, _dlc)
+		"facility_maxed":
+			return "将%s升至满级。" % _facility_names.get(target, "设施")
+		"class_maxed":
+			return "将%s的职业技能升至满级。" % ContentDB.get_text("ui.class." + target, CLASS_NAMES.get(target, "该职业"))
+	return String(entry.get("description", ""))
 
 
 ## 细节页一行：徽章 + 编号/名称 + 类型 + 点数 + 进度条 + 计数 + 「+1」调试。
@@ -830,7 +855,7 @@ func _make_row(item: Dictionary, index: int) -> Control:
 	var done := bool(item["is_achieved"])
 	var panel := PanelContainer.new()
 	panel.name = "Row_%s" % String(item["code"])
-	panel.custom_minimum_size = Vector2(ROW_W, 34)
+	panel.custom_minimum_size = Vector2(ROW_W, 54)
 	panel.add_theme_stylebox_override("panel",
 		UI.nine_box(UI.UI_PLATE, 5,
 			Color(0.19, 0.13, 0.29, 0.90) if not done else Color(0.16, 0.26, 0.20, 0.92),
@@ -854,15 +879,15 @@ func _make_row(item: Dictionary, index: int) -> Control:
 	name_l.size = Vector2(226, 24)
 	name_l.z_index = 3
 	name_l.clip_text = true
-	# 触发规则（事件钩子）：悬停看事件名/种类/阈值 + 原版描述
-	var t := AchievementSystem.trigger_of(_data, String(item["code"]))
-	var trig_txt := "未登记触发规则"
-	if not t.is_empty():
-		trig_txt = "事件 %s（%s%s）" % [String(t.get("event", "")), String(t.get("kind", "")),
-			"" if not t.has("threshold") else "，阈值 %d" % int(t["threshold"])]
-	name_l.tooltip_text = "%s\n触发：%s\n%s" % [_display_name(item), trig_txt, String(item["description"])]
+	name_l.name = "Title"
+	name_l.mouse_filter = Control.MOUSE_FILTER_STOP
+	var description := UI.label(box, _description(item), Vector2(42, 28), 914, 13, COLOR_MUTED_WARM)
+	description.name = "Condition"
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.custom_minimum_size.y = 32 + description.get_combined_minimum_size().y
+	name_l.tooltip_text = "%s\n%s" % [name_l.text, description.text]
 
-	var type_l := UI.label(box, String(item["type"]), Vector2(374, 6), 110.0, 12,
+	var type_l := UI.label(box, TYPE_LABELS.get(item.type, "其他"), Vector2(374, 6), 110.0, 12,
 		COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	type_l.size = Vector2(110, 20)
 	type_l.z_index = 3
@@ -883,10 +908,13 @@ func _make_row(item: Dictionary, index: int) -> Control:
 	cnt_l.size = Vector2(90, 20)
 	cnt_l.z_index = 3
 
+	if not UI.debug_enabled():
+		UI.label(box, "已解锁" if done else "未解锁", Vector2(900, 6), 64, 13,
+			COLOR_DONE if done else COLOR_MUTED_WARM, HORIZONTAL_ALIGNMENT_CENTER)
+		return panel
 	var b := UI.royal_button(box, "+1", Rect2(912, 3, 52, 24),
 		"primary" if not done else "royal", 13)
-	b.visible = UI.debug_enabled()
-	b.tooltip_text = "调试：手动 +1（正式流程由事件钩子 on_event 触发）"
+	b.tooltip_text = "调试：手动增加一次进度"
 	b.pressed.connect(_on_add.bind(String(item["code"])))
 	return panel
 
@@ -903,17 +931,20 @@ func _on_event(event_name: String, ctx: Dictionary) -> void:
 	_refresh()
 	var unlocked: Array = r.get("unlocked", [])
 	if not unlocked.is_empty():
-		_status.text = "事件 %s 解锁：%s" % [event_name, ", ".join(unlocked)]
+		var names: PackedStringArray = []
+		for code: String in unlocked:
+			names.append(_display_name(_data.achievements[code]))
+		_status.text = "解锁成就：" + "、".join(names)
 		_play_unlock_sfx()
 		return
 	var advanced: Array = r.get("advanced", [])
 	if not advanced.is_empty():
 		var parts: PackedStringArray = []
 		for a: Dictionary in advanced:
-			parts.append("%s %d/%d" % [String(a["code"]), int(a["count"]), int(a["goal"])])
-		_status.text = "事件 %s → %s" % [event_name, ", ".join(parts)]
+			parts.append("%s %d/%d" % [_display_name(_data.achievements[a.code]), int(a.count), int(a.goal)])
+		_status.text = "成就进度：" + "、".join(parts)
 	else:
-		_status.text = "事件 %s：没有成就命中（该事件在对应系统接线前只做演示）" % event_name
+		_status.text = "本次没有新的成就进度。"
 
 
 func _on_add(code: String) -> void:

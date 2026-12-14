@@ -19,6 +19,7 @@ extends Control
 ## 文案优先级：data/dlc_magna_germania.json 的 relics[6] 可选中文键 > 本文件常量（设计稿原文）。
 
 const UI := preload("res://scripts/ui/klo_ui.gd")
+const QuestSystem := preload("res://scripts/systems/quest_system.gd")
 const DungeonSystem := preload("res://scripts/systems/dungeon_system.gd")
 const DlcSystem := preload("res://scripts/systems/dlc_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
@@ -43,7 +44,7 @@ const DLC7_BOSS_DESC := "暗影摄政克雷格"
 const DLC7_BOSS_DEFEAT_SPEECH := "克雷格被击溃时撞开彩窗，从布拉格皇城的塔楼破窗坠落——「掷出窗外」在魔幻神罗重演。御林铁卫这才醒悟：他们被告知你是来刺杀皇帝的刺客，而真正伪造遗诏的人一直坐在御座后面。\n护送老皇帝离开地宫的路上，街市已传遍谣言：「大选帝侯篡位，皇帝已死，遗诏被烧」——那是克雷格坠落前就撒出去的。等你走出地宫，南北两道以太光柱已撕裂天空。"
 const DLC7_DESC := "皇帝遗诏在布拉格地宫现世。国教与新教代表在地宫门口对峙，而你受诏突入六层：前五层是五位金玺御林铁卫，他们守着最深处那道门。\n可披着皇帝披风坐在御座后面的，是暗影摄政克雷格：他囚禁了老皇帝、伪造了遗诏，并把「大选帝侯弑君」的谣言撒向整个帝国。"
 const DLC7_STORY_LOCK := "加冕大选帝侯后开启"
-const DLC7_ACH_DISPLAY := "D7（Truth And Dare）· DLC M9「布拉格掷出窗外」"
+const DLC7_ACH_DISPLAY := "D7「真相与勇气」、M9「布拉格掷出窗外」"
 
 const COLOR_BG := Color("#141018")
 const COLOR_PANEL := Color("#241D2E")
@@ -72,6 +73,7 @@ var _data: Dictionary = {}
 var _state: Dictionary = {}
 ## DLC-1 覆盖层（未启用为空字典 → 所有显示保持原版）
 var _dlc: Dictionary = {}
+var _tiers: Dictionary = {}
 var _current: String = "dungeon1"
 var _labels: Dictionary = {}
 var _status: Label
@@ -91,6 +93,7 @@ func _ready() -> void:
 	_dlc = _dlc_overlay()
 	_data = _apply_dlc_overlay(_data, _dlc)
 	_state = _load_state()
+	_tiers = QuestSystem.reputation_tiers(GameState._quest_state())
 	var result := GameState.last_battle_result
 	if result.get("source") == "dungeon":
 		_current = String(result.get("meta", {}).get("dungeon_id", _current))
@@ -156,7 +159,7 @@ func _apply_dlc_overlay(data: Dictionary, dlc: Dictionary) -> Dictionary:
 
 	d7["dungeon_desc"] = String(relic.get("desc_zh", DLC7_DESC))
 	d7["boss_defeat_speech"] = String(relic.get("boss_defeat_speech_zh", DLC7_BOSS_DEFEAT_SPEECH))
-	d7["dlc_story_lock_zh"] = String(relic.get("gate_story_lock_zh", DLC7_STORY_LOCK))
+	d7["dlc_story_lock_zh"] = String(relic.get("gate_story_lock_zh", DLC7_STORY_LOCK)).get_slice("（§", 0)
 	d7["achievement_display_zh"] = DLC7_ACH_DISPLAY
 	d7["dlc_applied"] = true
 	return out
@@ -216,7 +219,7 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "地下城 · 帝国七大遗迹" if not _dlc.is_empty() \
-		else "地下城 · DUNGEONS"
+		else "地下城探险"
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", COLOR_GOLD)
 	root.add_child(title)
@@ -277,8 +280,8 @@ func _build_ui() -> void:
 	_battle.name = "BattleButton"
 	UI.style_button(_battle, "action", 18)
 	if UI.debug_enabled():
-		_add_button(row, "解锁全部 7 层", _on_unlock_all)
-		_add_button(row, "回到初始档", _on_reset)
+		_add_button(row, "解锁可用层", _on_unlock_all)
+		_add_button(row, "重置地下城", _on_reset)
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(space)
@@ -349,6 +352,17 @@ func _select(id: String) -> void:
 	_refresh()
 
 
+func _gate_message(id: String) -> String:
+	var info := DungeonSystem.info_of(_data, id)
+	if _story_locked(info):
+		return "剧情锁未达成，%s" % info.dlc_story_lock_zh
+	var gate := DungeonSystem.reputation_ok(_data, id, _tiers)
+	var missing: PackedStringArray = []
+	for block: Dictionary in gate.blocked:
+		missing.append("%s需达到%s" % [QuestSystem.faction_name(block.line, _dlc), QuestSystem.TIER_NAMES[block.need]])
+	return "、".join(missing)
+
+
 func _refresh() -> void:
 	var info := DungeonSystem.info_of(_data, _current)
 	if info.is_empty():
@@ -363,46 +377,52 @@ func _refresh() -> void:
 		var d := DungeonSystem.info_of(_data, id)
 		var p := DungeonSystem.progress_of(_state, id)
 		var st := ""
-		if p < 0:
-			st = "未解锁"
+		var blocked := _gate_message(id)
+		if not blocked.is_empty() and not DungeonSystem.is_completed(_state, id, _data):
+			st = "剧情锁" if _story_locked(d) else "声望不足"
+		elif p < 0:
+			st = "可解锁"
 		elif p == DungeonSystem.room_number(_data, id):
 			st = "已通关"
 		else:
 			st = "房间 %d/%d" % [p, DungeonSystem.room_number(_data, id)]
 		var b: Button = _list_buttons[id]
-		b.text = "%d. %s  [%s]" % [idx, String(d.get("title", "")), st]
-		b.tooltip_text = b.text
+		b.text = "%d. %s  [%s]" % [idx, DungeonSystem.text(d, "title"), st]
+		b.tooltip_text = b.text if blocked.is_empty() else blocked
 		UI.style_button(b, "action" if id == _current else "plain", 15)
-	_unlock.disabled = prog >= 0 or _story_locked(info)
-	_battle.disabled = not DungeonSystem.is_available(_state, _current, _data) or _story_locked(info)
-	_labels["title"].text = String(info.get("title", ""))
-	_labels["boss"].text = "守关首领  ·  %s" % String(info.get("boss_desc", ""))
+	var lock := _gate_message(_current)
+	_unlock.disabled = prog >= 0 or not lock.is_empty()
+	_battle.disabled = not DungeonSystem.is_available(_state, _current, _data, _tiers) or _story_locked(info)
+	_unlock.tooltip_text = lock
+	_battle.tooltip_text = lock
+	_labels["title"].text = DungeonSystem.text(info, "title")
+	_labels["boss"].text = "守关首领  ·  %s" % DungeonSystem.text(info, "boss_desc")
 	var dif := int(info.get("difficulty", 0))
 	_labels["difficulty"].text = "难度：%s（%d）" % ["★".repeat(dif) + "☆".repeat(maxi(0, 5 - dif)), dif]
 	_labels["progress"].text = "房间进度：%d / %d%s" % [maxi(0, prog), rooms,
 		"（已通关）" if DungeonSystem.is_completed(_state, _current, _data) else ""]
 	_labels["match"].text = "当前房间  ·  %s" % DungeonSystem.match_desc(_data, _current, maxi(1, prog + 1))
-	_labels["speech"].text = "首领的遗言  ·  %s" % String(info.get("boss_defeat_speech", ""))
+	_labels["speech"].text = "战后故事  ·  %s" % DungeonSystem.text(info, "boss_defeat_speech")
 	var req: Dictionary = info.get("quest_requirement", {})
-	var req_names: Dictionary = info.get("quest_requirement_names", {})
 	var gate_parts: PackedStringArray = []
 	for line: String in ["golden", "blade", "royal", "shadow"]:
 		var need := int(req.get(line, -1))
 		if need >= 0:
-			gate_parts.append("%s ≥ %s" % [line, String(req_names.get(line, str(need)))])
+			gate_parts.append("%s需%s（当前%s）" % [QuestSystem.faction_name(line, _dlc),
+				QuestSystem.TIER_NAMES[need], QuestSystem.TIER_NAMES[int(_tiers[line])]])
 	var story_lock := String(info.get("dlc_story_lock_zh", ""))
 	if story_lock.is_empty():
-		_labels["gate"].text = "声望门槛：%s" % ("无" if gate_parts.is_empty() else " · ".join(gate_parts))
+		_labels["gate"].text = "声望门槛：%s" % ("无" if gate_parts.is_empty() else "\n".join(gate_parts))
 	else:
 		_labels["gate"].text = "声望门槛：剧情锁 —— %s（%s）· 声望 %s" % [
 			story_lock, "未达成：需先赢下加冕决战" if _story_locked(info) else "已达成：加冕大选帝侯",
-			"无" if gate_parts.is_empty() else " · ".join(gate_parts)]
+			"无" if gate_parts.is_empty() else "\n".join(gate_parts)]
 	var ach = info.get("achievement_code", null)
 	var ach_display := String(info.get("achievement_display_zh", ""))
 	if ach_display.is_empty():
-		ach_display = String(ach) if ach != null else "无"
+		ach_display = AchievementSystem.display_name({"code": ach}) if ach != null else "无"
 	_labels["achievement"].text = "关联成就：%s" % ach_display
-	_labels["desc"].text = String(info.get("dungeon_desc", ""))
+	_labels["desc"].text = DungeonSystem.text(info, "dungeon_desc")
 	_labels["speech"].visible = DungeonSystem.is_completed(_state, _current, _data)
 	_labels["rule"].text = "探险会记录通关进度，不额外发放金币。"
 	var bg_name := String(info.get("battle_scene_background_name", ""))
@@ -417,61 +437,66 @@ func _set_status(text: String) -> void:
 
 func _on_unlock() -> void:
 	var info := DungeonSystem.info_of(_data, _current)
-	if _story_locked(info):
-		_set_status("无法解锁：%s 为剧情锁 —— %s（需先赢下加冕决战）" % [
-			String(info.get("title", _current)), String(info.get("dlc_story_lock_zh", ""))])
+	var lock := _gate_message(_current)
+	if not lock.is_empty():
+		_set_status("无法解锁：" + lock)
 		return
-	var r := DungeonSystem.unlock(_state, _current, _data)
-	if not bool(r["ok"]):
-		_set_status("解锁失败：%s" % String(r.get("reason", "")))
+	var result := DungeonSystem.unlock(_state, _current, _data, _tiers)
+	if not result.ok:
+		_set_status("该地下城暂时无法解锁。")
 		return
-	_state = r["state"]
+	_state = result.state
 	_save()
 	_refresh()
-	_set_status("%s 已解锁" % String(info.get("title", "")))
+	_set_status("%s 已解锁" % DungeonSystem.text(info, "title"))
 
 
 ## 进入真实战斗（A1）：敌方编成按层难度 + 房间序生成（BOSS 房 5 体），
 ## 战斗结束由 GameState.apply_battle_result 回调 DungeonSystem.resolve_room 并写存档。
 func _on_battle() -> void:
 	var info := DungeonSystem.info_of(_data, _current)
-	if _story_locked(info):
-		_set_status("无法出战：%s 为剧情锁 —— %s（需先赢下加冕决战）" % [
-			String(info.get("title", _current)), String(info.get("dlc_story_lock_zh", ""))])
+	var lock := _gate_message(_current)
+	if not lock.is_empty():
+		_set_status("无法出战：" + lock)
 		return
-	if not DungeonSystem.is_available(_state, _current, _data):
-		_set_status("无法出战：%s 未解锁或已通关（先「解锁本层」）" % _current)
+	if not DungeonSystem.is_available(_state, _current, _data, _tiers):
+		_set_status("该层已通关。" if DungeonSystem.is_completed(_state, _current, _data) else "请先解锁本层。")
 		return
 	var prog := DungeonSystem.progress_of(_state, _current)
 	var ctx := GameState.build_battle_context("dungeon", {
 		"dungeon_id": _current,
 		"room": maxi(1, prog + 1),
+		"label": "地下城 · %s 第 %d 室" % [DungeonSystem.text(info, "title"), prog + 1],
+		"detail": "首领战" if prog + 1 == int(info.room_number) else "守卫战",
 		"return_scene": "res://scenes/dungeon.tscn"})
 	if (ctx.get("enemies", []) as Array).is_empty():
-		_set_status("无法进入战斗：敌军编成缺失（%s）" % _current)
+		_set_status("「%s」的守卫资料缺失，无法进入战斗。" % DungeonSystem.text(info, "title"))
 		return
 	GameState.goto_battle_with(ctx)
 
 
 ## 调试用快速结算（F1 胜 / F2 负）：直接走系统 resolve，供截图与手测。
 func _resolve(won: bool) -> void:
+	var lock := _gate_message(_current)
+	if not lock.is_empty():
+		_set_status("无法出战：" + lock)
+		return
 	var r := DungeonSystem.resolve_room(_state, _current, won, _data)
 	if not bool(r["ok"]):
-		_set_status("无法开打：%s" % String(r.get("reason", "")))
+		_set_status("本层未解锁或已通关。")
 		return
 	_state = r["state"]
 	_save()
 	_refresh()
 	var unlocked := _fire_achievements()
-	var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)
+	var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)
 	if won:
 		if bool(r["just_completed"]):
-			_set_status("通关 %s！原版无独立奖励（只写 PlayerExploreDungeon 标志）%s" % [String(
-				DungeonSystem.info_of(_data, _current).get("title", "")), ach_note])
+			_set_status("通关 %s！%s" % [DungeonSystem.text(DungeonSystem.info_of(_data, _current), "title"), ach_note])
 		else:
 			_set_status("胜利：房间 %d / %d%s" % [int(r["progress"]), int(r["room_number"]), ach_note])
 	else:
-		_set_status("失败：进度不变（IncreDungeonProgressCount 只在胜利时调用）%s" % ach_note)
+		_set_status("挑战失败，保留当前进度。%s" % ach_note)
 
 
 ## 成就事件钩子（AddAchievementCount 语义）：每个已通关层 → dungeon_completed{dungeon}。
@@ -500,22 +525,23 @@ func _fire_achievements() -> Array:
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
 		SaveSystem.save_game()
-	return r["unlocked"]
+	return AchievementSystem.display_names(ach_data, r.unlocked)
 
 
 func _on_unlock_all() -> void:
 	for id: String in DungeonSystem.dungeon_ids(_data):
-		_state = DungeonSystem.unlock(_state, id, _data)["state"]
+		if _gate_message(id).is_empty():
+			_state = DungeonSystem.unlock(_state, id, _data, _tiers).state
 	_save()
 	_refresh()
-	_set_status("7 层全部解锁（调试用）")
+	_set_status("已解锁所有符合条件的地下城。")
 
 
 func _on_reset() -> void:
 	_state = DungeonSystem.new_state()
 	_save()
 	_refresh()
-	_set_status("已恢复到全新档（全 -1，与存档样本一致）")
+	_set_status("已重置地下城进度。")
 
 
 func _on_back() -> void:

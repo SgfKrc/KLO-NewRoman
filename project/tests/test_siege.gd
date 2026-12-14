@@ -64,6 +64,15 @@ func _test_cost_formula() -> void:
 	assert(cost2 == expect2, "组合费用应为 %d，实际 %d" % [expect2, cost2])
 	# 空队伍只付基础价
 	assert(SiegeSystem.siege_cost([], 1, data) == 300)
+	var party := [{"tier": 1, "level": 1}, {"tier": 1, "level": 1}, {"tier": 1, "level": 1}]
+	var opened := {"state": "AVAILABLE"}
+	assert(SiegeSystem.siege_cost(party, 0, data) == 430)
+	assert(SiegeSystem.can_siege("village_02", opened, data, 343, party, 0.8).required_gold == 344)
+	assert(SiegeSystem.start_siege("village_02", opened, data, 1, party, 344, true, 0.8).cost == 344)
+	assert(SiegeSystem.start_siege("village_02", opened, data, 1, [], 80, true, 0.8).cost == 80)
+	assert(SiegeSystem.victory_loot("town_01", data, 1.2) == {"gold": 1200, "kurestal": 6})
+	assert(SiegeSystem.victory_loot("city_01", data, 1.2) == {"gold": 2400, "kurestal": 12})
+	assert(SiegeSystem.victory_loot("capital_01", data, 1.2) == {"gold": 6000, "kurestal": 24})
 	print("[TEST] siege cost_formula ok (T2Lv3@乡镇=%d)" % cost)
 
 
@@ -100,8 +109,8 @@ func _test_state_machine() -> void:
 	assert(bool(done["ok"]))
 	assert(bool(done["captured"]))
 	assert(String(done["next_state"]) == "SIEGED")
-	assert(bool(done["reward_missing"]), "围城奖励材料未导出，应显式标记")
-	assert((done["reward"] as Dictionary).is_empty(), "不得编造奖励数值")
+	assert(not bool(done["reward_missing"]))
+	assert(done.reward == {"gold": 500, "kurestal": 0}, "乡镇首胜按原版战报发放")
 	assert(not SiegeSystem.can_siege(pid, done["state"], data, 9999)["ok"], "已占领不应再围城")
 
 	# 失败 → 回到 AVAILABLE，可再打
@@ -111,6 +120,7 @@ func _test_state_machine() -> void:
 	var lost := SiegeSystem.resolve_siege(pid, st2, data, false, 99)
 	assert(String(lost["next_state"]) == "AVAILABLE")
 	assert(not bool(lost["captured"]))
+	assert(lost.reward.is_empty())
 	print("[TEST] siege state_machine ok (required_days=%d)" % int(p["required_days"]))
 
 
@@ -162,7 +172,7 @@ func _test_serialize_roundtrip() -> void:
 	assert(bool(hilltown.get("captured", false)), "Hilltown 应反序列化为已占领")
 	var report := SiegeSystem.monthly_report(pts)
 	assert(int(report["captured_count"]) == 1)
-	assert(report["gold"] == null, "月度产出汇总数值未导出，应为 null（单领地 yield 走 monthly_yield）")
+	assert(report.gold == 400 and report.kurestal == 2 and report.training_point == 1)
 	print("[TEST] siege serialize_roundtrip ok (%d 点)" % back.size())
 
 
@@ -239,6 +249,7 @@ func _ui_smoke() -> void:
 		if String(c.name).begins_with("Card_"):
 			cards += 1
 	_uc(cards == 14, "应有 14 张领地卡，实际 %d" % cards)
+	_uc(inst.get_node("Header/Title").text == "围城", "围城标题只显示中文")
 	for n: String in ["Status", "DayButton", "EventButton", "Back", "Header"]:
 		_uc(inst.find_child(n, true, false) != null, "围城界面缺少节点 %s" % n)
 
@@ -247,7 +258,7 @@ func _ui_smoke() -> void:
 	_uc(dlg != null, "弹窗节点 Dialog 缺失")
 	_uc(dlg != null and dlg.visible, "有可围城领地时应自动打开弹窗")
 	# 3) 弹窗内容 = 原版单领地形态
-	_uc(_text_of(inst, "DlgName") == "HILLTOWN", "领地名应为 HILLTOWN，实际 %s" % _text_of(inst, "DlgName"))
+	_uc(_text_of(inst, "DlgName") == "山丘乡", "领地名应为山丘乡，实际 %s" % _text_of(inst, "DlgName"))
 	_uc(_text_of(inst, "DlgDays") == "3 DAYS", "需要时间应为 3 DAYS，实际 %s" % _text_of(inst, "DlgDays"))
 	_uc(_text_of(inst, "DlgCost") == "-210", "攻城开销应为 -210，实际 %s" % _text_of(inst, "DlgCost"))
 	_uc(_text_of(inst, "DlgRole") == "ATTACKER", "角色应为 ATTACKER")
@@ -277,7 +288,7 @@ func _ui_smoke() -> void:
 	# 5) 换领地：城堡（未开放 / 难度 5 / 6 天 / 费用 1610）
 	inst._open_dialog("capital_01")
 	await process_frame
-	_uc(_text_of(inst, "DlgName") == "CALDEMOUNT", "切换后应显示 CALDEMOUNT，实际 %s" % _text_of(inst, "DlgName"))
+	_uc(_text_of(inst, "DlgName") == "卡尔德蒙特王城", "切换后应显示卡尔德蒙特王城，实际 %s" % _text_of(inst, "DlgName"))
 	_uc(_text_of(inst, "DlgDays") == "6 DAYS", "城堡需要时间应为 6 DAYS")
 	_uc(_text_of(inst, "DlgCost") == "-1610", "城堡费用应为 -1610（1500+110）")
 	lit = 0
@@ -294,7 +305,7 @@ func _ui_smoke() -> void:
 	# 6) 围攻中：按钮变「围攻中 · 第 N 天可结算」并禁用
 	inst._open_dialog("town_01")
 	await process_frame
-	_uc(_text_of(inst, "DlgName") == "HOLLORIM", "城镇围城态应显示 HOLLORIM")
+	_uc(_text_of(inst, "DlgName") == "霍洛林镇", "城镇围城态应显示霍洛林镇")
 	fight = inst.find_child("DlgChallenge", true, false)
 	_uc(fight != null and (fight as Button).disabled and (fight as Button).text.contains("围攻中"),
 		"围攻中未到期应禁用并提示天数，实际 %s" % ((fight as Button).text if fight else "缺失"))
@@ -311,7 +322,7 @@ func _ui_smoke() -> void:
 		await process_frame
 		dlg = inst.find_child("Dialog", true, false)
 		_uc(dlg != null and dlg.visible, "点列表卡应打开弹窗")
-		_uc(_text_of(inst, "DlgName") == "LUOGH", "点第二张卡应显示 LUOGH，实际 %s" % _text_of(inst, "DlgName"))
+		_uc(_text_of(inst, "DlgName") == "洛赫村", "点第二张卡应显示洛赫村，实际 %s" % _text_of(inst, "DlgName"))
 	# 8) 点遮罩关闭
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -320,6 +331,7 @@ func _ui_smoke() -> void:
 	await process_frame
 	dlg = inst.find_child("Dialog", true, false)
 	_uc(dlg != null and not dlg.visible, "点遮罩应关闭弹窗")
+	await _test_siege_economy(inst, ss)
 
 	if _ui_fails > 0:
 		print("[TEST] siege ui FAILED (%d)" % _ui_fails)
@@ -331,6 +343,62 @@ func _ui_smoke() -> void:
 	inst.queue_free()
 	await process_frame
 	quit()
+
+
+func _test_siege_economy(inst, save) -> void:
+	var game = root.get_node("GameState")
+	save.data = {"gold": 343, "kurestal": 50, "day": 1, "dlc_enabled": "magna_germania",
+		"imperial_tension": -2, "upgrade_facility": {"admin": 3, "battle": 3},
+		"recruitment_roster": [{"unit_id": "warrior"}, {"unit_id": "warrior"}, {"unit_id": "archer"}],
+		"locations": {"town_01": {"liberated": true}}, "siege_points": {"village_01": {"captured": true},
+			"village_02": {"state": "AVAILABLE"}, "capital_01": {"state": "AVAILABLE"}}}
+	inst._points = inst._load_points()
+	inst._refresh()
+	inst._open_dialog("village_02")
+	_uc(inst._cards.village_02.cost.text == "344 金" and _text_of(inst, "DlgCost") == "-344", "实际三人队伍折后报价为 344 金")
+	_uc(inst._dlg_action.disabled and inst._dlg_action.text.contains("344"), "差一金时禁用按钮并提示实付金额")
+	_uc(_text_of(inst, "DlgYieldGold") == "+480" and _text_of(inst, "DlgYieldCrystal") == "+4", "行政设施收益预览")
+	_uc(_text_of(inst, "DlgLoot").contains("600 金") and _text_of(inst, "DlgLoot").contains("+2"), "显示战利品与张力预览")
+	_uc(save.data.imperial_tension == -2 and inst._points.town_01.captured, "预览不改变张力，旧档解放领地不可再次攻占")
+	save.data.gold = 344
+	inst._refresh()
+	_uc(not inst._dlg_action.disabled and inst._dlg_action.text.contains("-344"), "恰好够钱即可围攻")
+	inst._dlg_action.pressed.emit()
+	_uc(save.data.gold == 0 and save.data.siege_points.village_02.cost == 344, "实际扣款和报价一致")
+	save.data.day = 4
+	game.battle_context = game.build_battle_context("siege", {"pid": "village_02"})
+	var result: Dictionary = game.apply_battle_result(true)
+	_uc(result.rewards.gold == 600 and save.data.gold == 600 and save.data.kurestal == 50, "战斗设施加成只发一次")
+	_uc(save.data.imperial_tension == 0, "北方围城胜利张力 -2 → 0")
+	_uc(save.load_game(), "正式围城胜利读档")
+	_uc(save.data.get("achievements_state", {}).get("C1", {}).get("is_achieved", false), "正式攻占三处立即触发 C1")
+	var returned = load("res://scenes/siege.tscn").instantiate()
+	root.add_child(returned)
+	_uc(returned._status.text.contains("成就解锁") and game.last_battle_result.is_empty(), "回场显示一次结算提示")
+	_uc(save.data.gold == 600 and save.data.imperial_tension == 0, "回场不重复结算")
+	returned.queue_free()
+	await process_frame
+	inst._points = inst._load_points()
+	save.data.gold = 2000
+	inst._open_dialog("capital_01")
+	_uc(_text_of(inst, "DlgCost") == "-1464", "城堡按 1830 金打八折")
+	inst._dlg_action.pressed.emit()
+	var accept = inst.find_child("Accept", true, false)
+	_uc(accept is Button and save.data.gold == 2000, "大额开销确认前不扣款")
+	if accept is Button:
+		save.data.recruitment_roster[0].level = 2
+		accept.pressed.emit()
+		await process_frame
+		_uc(save.data.gold == 2000 and _text_of(inst, "DlgCost") == "-1704", "确认前队伍变化时重新报价")
+		inst._dlg_action.pressed.emit()
+		accept = inst.find_child("Accept", true, false)
+		_uc(accept is Button, "新报价需再次确认")
+		if accept is Button:
+			accept.pressed.emit()
+			_uc(save.data.gold == 296, "确认后只扣新报价")
+			save.data.day = 10
+			inst._quick_resolve(true)
+			_uc(save.data.gold == 6296 and save.data.kurestal == 74 and save.data.imperial_tension == -2, "快速胜利与正式结算共用战利品及张力")
 
 
 func _text_of(inst: Node, node_name: String) -> String:

@@ -19,6 +19,7 @@ extends Control
 
 const UFS := preload("res://scripts/systems/upgrade_facility_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
+const Quests := preload("res://scripts/systems/quest_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 const ACH_PATH := "res://data/achievements.json"
 
@@ -85,7 +86,7 @@ func _ready() -> void:
 		SaveSystem.load_game()
 	_data = UFS.load_data()
 	if _data.is_empty():
-		_show_fatal("缺少 res://data/upgrade_facility.json")
+		_show_fatal("设施数据加载失败，请检查游戏文件。")
 		return
 	_state = _load_state()
 	_gold = int(SaveSystem.data.get("gold", 0))
@@ -191,7 +192,7 @@ func _refresh_select_effects() -> void:
 	var e := UFS.effects(_state, _data)
 	var bits: Array[String] = []
 	if int(e["max_tp_bonus"]) > 0:
-		bits.append("MAX TP +%d" % int(e["max_tp_bonus"]))
+		bits.append("训练点上限 +%d" % int(e["max_tp_bonus"]))
 	if int(e["territory_income_bonus_pct"]) > 0:
 		bits.append("领地收入 +%d%%" % int(e["territory_income_bonus_pct"]))
 	if float(e["siege_loot_multiplier"]) > 1.0:
@@ -201,9 +202,12 @@ func _refresh_select_effects() -> void:
 	if float(e["training_effectiveness_multiplier"]) > 1.0:
 		bits.append("训练效果 ×%.1f" % float(e["training_effectiveness_multiplier"]))
 	if not (e["recruit_places"] as Array).is_empty():
-		bits.append("可招募地点: " + _places_zh(e["recruit_places"]))
+		bits.append("招募地点：" + _places_zh(e["recruit_places"]))
 	if not (e["quest_factions"] as Array).is_empty():
-		bits.append("任务线: " + ", ".join(e["quest_factions"]))
+		var factions: PackedStringArray = []
+		for faction: String in e.quest_factions:
+			factions.append(Quests.faction_name(faction, ContentDB.get_dlc()))
+		bits.append("任务线：" + "、".join(factions))
 	if bool(e["unlock_class_upgrades"]):
 		bits.append("职业升级已解锁")
 	if bool(e["unlock_final_class_advancements"]):
@@ -286,8 +290,7 @@ func _build_unit_card(rect: Rect2) -> void:
 		UI.label(_page, "职业进阶", rect.position + Vector2(26, 381), 426.0, 32,
 			Color(0.80, 0.78, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 3)
 	else:
-		# 原版 locked 卡：三行「需要升级 / 作战总部 / 高级职业」
-		var lines := _ui_arr("unit_card_locked", ["需要升级", "作战总部", "高级职业"])
+		var lines := ["需要升级", UFS.panel_title(_data, "battle"), "达到 1 级后开放"]
 		var ys := [344.0, 372.0, 402.0]
 		var colors := [Color(0.74, 0.73, 0.78), COLOR_TEXT, COLOR_GOLD_HI]
 		var sizes := [17, 20, 22]
@@ -305,7 +308,7 @@ func _on_unit_card(unlocked: bool) -> void:
 		GameState.goto_scene("res://scenes/classadv.tscn")
 	else:
 		var lv := UFS.level_of(_state, "battle")
-		_status.text = "需要升级 作战总部（战斗总部 Lv.1，当前 Lv.%d）与 高级职业 后才能升级部队。" % lv
+		_status.text = "将战斗总部升至 1 级即可进入职业进阶，当前为 %d 级。" % lv
 
 
 ## 整块透明点击区（卡/按钮的命中面）；不挡子节点绘制。
@@ -554,18 +557,11 @@ func _build_detail_panel() -> void:
 	btn.add_child(price)
 	_detail["price"] = price
 
-	# 「已升级」黑条（原版 upgraded_label 图，已达成时替代按钮）
-	var up := TextureRect.new()
+	var up := UI.label(_page, "已升级", Vector2(px + 48, py + 386), 205, 22, COLOR_OK, HORIZONTAL_ALIGNMENT_CENTER)
 	up.name = "Upgraded"
-	up.texture = UI.sprite_from(ATLAS, "ui_upgfac_upgraded_label")
-	up.position = Vector2(px + 48.0, py + 386.0)
-	up.size = Vector2(205, 49)
-	up.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	up.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	up.modulate = Color.WHITE
+	up.size.y = 49
+	up.add_theme_stylebox_override("normal", _solid_style(STRIP_DARK, 6))
 	up.visible = false
-	up.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_page.add_child(up)
 	_detail["upgraded"] = up
 
 	_detail["btn"] = btn
@@ -601,6 +597,16 @@ func _refresh_facility() -> void:
 	_refresh_detail()
 
 
+func _effect_text(item: Dictionary) -> String:
+	var effect: Dictionary = item.get("effect", {})
+	match effect.get("kind", ""):
+		"unlock_quest_faction":
+			return "解锁「%s」任务线。" % Quests.faction_name(effect.faction, ContentDB.get_dlc())
+		"unlock_class_upgrades":
+			return "解锁职业升级。"
+	return item.get("description_zh", "")
+
+
 func _refresh_detail() -> void:
 	if _detail.is_empty():
 		return
@@ -616,21 +622,21 @@ func _refresh_detail() -> void:
 	else:
 		(_detail["icon"] as TextureRect).texture = null
 	(_detail["name"] as Label).text = UFS.panel_title(_data, _sel_cat)
-	(_detail["tier"] as Label).text = "Lv.%d · %s" % [_sel_tier, String(it.get("title_zh", ""))]
-	(_detail["desc"] as Label).text = String(it.get("description_zh", ""))
+	(_detail["tier"] as Label).text = "%d 级 · %s" % [_sel_tier, String(it.get("title_zh", ""))]
+	(_detail["desc"] as Label).text = _effect_text(it)
 	(_detail["desc"] as Label).add_theme_color_override("font_color", COLOR_TEXT)
 
 	var btn: Button = _detail["btn"]
 	var plate: TextureRect = _detail["plate"]
 	var caption: Label = _detail["caption"]
 	var price: Label = _detail["price"]
-	var up: TextureRect = _detail["upgraded"]
+	var up: Label = _detail["upgraded"]
 
 	if st == UFS.TIER_UPGRADED:
 		# 已达成：原版隐藏按钮、显示「已升级」
 		btn.visible = false
 		up.visible = true
-		(_detail["tag"] as Label).text = "已升级（该档效果已生效）"
+		(_detail["tag"] as Label).text = "本级效果已生效"
 		(_detail["tag"] as Label).add_theme_color_override("font_color", COLOR_OK)
 		return
 
@@ -638,7 +644,7 @@ func _refresh_detail() -> void:
 	if st == UFS.TIER_LOCKED:
 		# 未解锁：原版同样隐藏按钮
 		btn.visible = false
-		(_detail["tag"] as Label).text = "需要先升级到 Lv.%d" % (_sel_tier - 1)
+		(_detail["tag"] as Label).text = "需要先升到 %d 级" % (_sel_tier - 1)
 		(_detail["tag"] as Label).add_theme_color_override("font_color", COLOR_DIM)
 		return
 
@@ -656,7 +662,7 @@ func _refresh_detail() -> void:
 	price.add_theme_color_override("font_color",
 		Color("#FFE7B0") if afford else Color(0.80, 0.80, 0.80))
 	if afford:
-		(_detail["tag"] as Label).text = "花费 %d 金币后可升级到 Lv.%d" % [cost, _sel_tier]
+		(_detail["tag"] as Label).text = "花费 %d 金币可升至 %d 级" % [cost, _sel_tier]
 		(_detail["tag"] as Label).add_theme_color_override("font_color", COLOR_GOLD_HI)
 	else:
 		(_detail["tag"] as Label).text = "金币不足（还差 %d）" % maxi(0, cost - _gold)
@@ -707,22 +713,22 @@ func _on_upgrade(cid: String = "", tier: int = -1) -> void:
 				msg = "%s 已满级（4/4）" % UFS.panel_title(_data, cid)
 			"not_enough_gold":
 				msg = UI.insufficient(UFS.next_cost(_state, _data, cid), _gold)
-			_:
-				msg = "无法升级: %s" % reason
+			"unknown_category", "no_category_data":
+				msg = "未找到该设施的升级信息。"
 		_set_status(msg)
 		return
 	_state = r["state"]
 	_gold = int(r["gold"])
-	_save()
 	_sel_cat = cid
 	_sel_tier = clampi(UFS.level_of(_state, cid), 1, 4)
 	if tier >= 1:
 		_sel_tier = clampi(tier, 1, 4)
 	var it: Dictionary = r.get("item", {})
-	var unlocked := _fire_achievements()
-	_set_status("已升级 %s → Lv.%d「%s」，花费 %d 金币%s" % [
+	var unlocked := _fire_achievements(false)
+	_save()
+	_set_status("%s已升至 %d 级「%s」，花费 %d 金币%s" % [
 		UFS.panel_title(_data, cid), int(r["level"]), String(it.get("title_zh", "")),
-		int(r["cost"]), "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
+		int(r["cost"]), "" if unlocked.is_empty() else "　成就解锁：%s" % "、".join(unlocked)])
 	if _stage == STAGE_FACILITY:
 		_refresh_facility()
 	else:
@@ -831,7 +837,7 @@ func _build_hint(text: String) -> void:
 ## 四条线全满 → facility_maxed{facility:"all"}（U5 Well Adorned）。
 ## 原版 Upgrade() 末尾调 CheckAchievementUnlock()（见 upgrade_facility_system.gd 的 achievement_check 标记）。
 # ════════════════════════════════════════════════════════════════
-func _fire_achievements() -> Array:
+func _fire_achievements(persist: bool = true) -> Array:
 	var ach_data := _load_json(ACH_PATH)
 	if ach_data.is_empty():
 		return []
@@ -847,8 +853,9 @@ func _fire_achievements() -> Array:
 	var r := AchievementSystem.on_events(ast, ach_data, events)
 	if not (r["advanced"] as Array).is_empty():
 		AchievementSystem.save_state(r["state"], SaveSystem.data)
-		SaveSystem.save_game()
-	return r["unlocked"]
+		if persist:
+			SaveSystem.save_game()
+	return AchievementSystem.display_names(ach_data, r.unlocked)
 
 
 func _load_json(path: String) -> Dictionary:
@@ -868,14 +875,6 @@ func _ui_str(key: String, fallback: String = "") -> String:
 	if not (ui is Dictionary):
 		return fallback
 	return String((ui as Dictionary).get(key, fallback))
-
-
-func _ui_arr(key: String, fallback: Array = []) -> Array:
-	var ui: Variant = _data.get("ui", {})
-	if not (ui is Dictionary):
-		return fallback
-	var v: Variant = (ui as Dictionary).get(key, fallback)
-	return v if v is Array else fallback
 
 
 ## 招募地点英文 id → 中文（RecruitmentPlace 语义，UI 展示用）

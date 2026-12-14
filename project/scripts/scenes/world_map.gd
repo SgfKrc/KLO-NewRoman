@@ -16,6 +16,8 @@ extends Control
 ## DLC 关闭 → 覆写表为空 → 逐字回落原版 name（行为与引入覆写前完全一致）。
 
 const EGS := preload("res://scripts/systems/end_game_system.gd")
+const Siege := preload("res://scripts/systems/siege_system.gd")
+const Days := preload("res://scripts/systems/day_loop_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
 const TYPE_ZH := {
@@ -70,7 +72,7 @@ func _build() -> void:
 	UI.stage_lighting(self)
 
 	# 顶部标题栏
-	var head := UI.header_bar(self, "世界地图 · WORLD MAP",
+	var head := UI.header_bar(self, "世界地图",
 		"解放领地需要 金币；领地按类型定价（乡镇 100 / 城镇 300 / 城市 600 / 城堡 1500）。",
 		Color("#3C5A48"), 66.0)
 	head.name = "Header"
@@ -94,7 +96,10 @@ func _build() -> void:
 	scroll.add_child(_grid)
 
 	# 底部状态条
-	_status = UI.status_bar(self, "点击领地卡片即可支付 金币 解放", Rect2(40, 640, 900, 48))
+	var hint := "点击卡片支付金币解放领地，下月起获得收益。付费解放没有围城战利品。"
+	if ContentDB.is_dlc_enabled():
+		hint = "付费解放与围城同样影响张力。北方增加，南方降低，自由领地不变。下月起获得收益。"
+	_status = UI.status_bar(self, hint, Rect2(40, 640, 900, 48))
 	_status.name = "Status"
 
 	var back := UI.royal_button(self, "返回王座厅", Rect2(966, 640, 220, 48), "royal", 18)
@@ -134,6 +139,8 @@ func _refresh() -> void:
 		b.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.09, 0.9))
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.tooltip_text = _loc_tooltip(id, title, display_type)
+		if not liberated:
+			b.tooltip_text += Siege.tension_hint(loc, SaveSystem.data, ContentDB.get_dlc())
 		if liberated:
 			var via := EGS.location_source(SaveSystem.data, id)
 			var suffix := "已解放" if via != "siege_points" else "已攻占"
@@ -161,7 +168,7 @@ func _loc_override(id: String) -> Dictionary:
 ## 卡片主名：DLC 开启取 display_name_zh（全名），关闭回落 locations.json 的 name。
 func _loc_title(id: String, loc: Dictionary) -> String:
 	var zh := String(_loc_override(id).get("display_name_zh", ""))
-	return zh if not zh.is_empty() else String(loc.get("name", id))
+	return zh if not zh.is_empty() else String(loc.get("name_zh", loc.get("name", id)))
 
 
 ## 卡片 tooltip：DLC 开启补「短名（西文名）」一行；关闭时与旧版一致（空 tooltip）。
@@ -200,6 +207,9 @@ func _style_card(b: Button, tint: Color, fg: Color) -> void:
 
 func _on_liberate(id: String, confirmed := false) -> void:
 	var loc := ContentDB.get_location(id)
+	if not TYPE_ORDER.has(loc.get("type", "")):
+		_status.text = "无法解放未知领地。"
+		return
 	if EGS.location_liberated(SaveSystem.data, id):
 		_status.text = "已解放"
 		return
@@ -209,7 +219,8 @@ func _on_liberate(id: String, confirmed := false) -> void:
 		_status.text = UI.insufficient(price, gold)
 		return
 	if price >= 1000 and not confirmed:
-		UI.confirm(self, "解放领地", "花费 %d 金币解放%s，余额将为 %d 金币。" % [price, _loc_title(id, loc), gold - price], "确认解放", _on_liberate.bind(id, true))
+		var prompt := "花费 %d 金币解放%s，余额将为 %d 金币。" % [price, _loc_title(id, loc), gold - price]
+		UI.confirm(self, "解放领地", prompt + Siege.tension_hint(loc, SaveSystem.data, ContentDB.get_dlc()), "确认解放", _on_liberate.bind(id, true))
 		return
 	SaveSystem.data["gold"] = gold - price
 	# 唯一事实源：locations[id].liberated（围城攻占走同一个键）
@@ -218,8 +229,16 @@ func _on_liberate(id: String, confirmed := false) -> void:
 	entry["day"] = int(SaveSystem.data.get("day", 1))
 	# 战绩镜像：让围城界面看到同一状态（siege_points 保留为战绩记录，不参与"已解放"判定）
 	EGS.mirror_siege_capture(SaveSystem.data, id, "map")
+	var tension := ContentDB.record_territory_tension(null, String(loc.get("bloc", "")))
+	var ids := _ordered_location_ids()
+	var achievements := Siege.capture_achievements(SaveSystem.data, EGS.territory_summary(SaveSystem.data, ids.size(), ids))
 	SaveSystem.save_game()
-	_status.text = "解放 %s（- %d 金币）" % [_loc_title(id, loc), price]
+	var income := Siege.monthly_yield(id, {}, ContentDB.locations, Days.facility_effects(SaveSystem.data))
+	_status.text = "解放%s（-%d 金）　下月起每月 +%d 金 / +%d 晶 / +%d 训练点" % [
+		_loc_title(id, loc), price, income.gold, income.kurestal, income.training_point]
+	if tension.ok:
+		_status.text += "　张力 %+d" % int(tension.applied)
+	_status.text += achievements
 	_refresh()
 
 

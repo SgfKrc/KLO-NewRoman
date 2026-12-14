@@ -109,6 +109,8 @@
  "quests": {
   "royal_01": {
    "id": "royal_01",
+   "title_zh": "巡守边境",
+   "description_zh": "为了稳妥起见，我们派了巡逻队四处查探可疑动静。可要巡查的地方实在太多，能来搭把手吗？",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 1,
@@ -136,6 +138,8 @@
   },
   "royal_02": {
    "id": "royal_02",
+   "title_zh": "继续搜寻",
+   "description_zh": "线人说，奥尔多山西麓聚集了异乎寻常的暗法师。你看起来值得信赖，能替我去那一带探探情况吗？",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 2,
@@ -163,6 +167,8 @@
   },
   "royal_03": {
    "id": "royal_03",
+   "title_zh": "千万别喝",
+   "description_zh": "你从洞穴带回来的那瓶神秘液体引起了我的兴趣。要弄清它究竟是什么，还得再取些样品。愿意再跑一趟吗？",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 3,
@@ -190,6 +196,8 @@
   },
   "royal_04": {
    "id": "royal_04",
+   "title_zh": "黑暗仪式",
+   "description_zh": "那是赤龙血的精华！古老的黑暗仪式用它来操控人心。有人在暗中谋划什么，我们绝不能让仪式完成！",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 4,
@@ -217,6 +225,8 @@
   },
   "royal_05": {
    "id": "royal_05",
+   "title_zh": "追踪巢穴",
+   "description_zh": "深夜里总有些神秘人进出城堡。跟紧他们，或许就能找到线索。但愿城堡里的人都平安无事！",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 5,
@@ -244,6 +254,8 @@
   },
   "royal_06": {
    "id": "royal_06",
+   "title_zh": "晚了一步",
+   "description_zh": "听说你找到了他们的藏身处。可惜我们还是晚了一步，药水已经配好了，对吧？把参与此事的人都抓回来，绝不能让这种邪术再度为祸！",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 6,
@@ -271,6 +283,9 @@
   },
   "royal_07": {
    "id": "royal_07",
+   "title_zh": "王城最后的委托",
+   "description_zh": "皇家卫队再次召集人手。前往王城，协助卫队完成最后的清查，保护城中百姓。",
+   "_inferred_zh": "原文缺失，标题与描述为重制补写",
    "quest_type": "royal",
    "quest_type_id": 0,
    "index_in_type": 7,
@@ -298,6 +313,8 @@
   },
   "golden_01": {
    "id": "golden_01",
+   "title_zh": "闪光的都是金子",
+   "description_zh": "我们一直想开采几座金矿，可强盗没少来捣乱。只要你帮忙看守矿场，我们就把其中一座交给你经营，收益归你。",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 1,
@@ -325,6 +342,8 @@
   },
   "golden_02": {
    "id": "golden_02",
+   "title_zh": "寻宝奇兵",
+   "description_zh": "听说有个洞里堆满了财宝！那是位刚过世的富商留下的。商会总部也该翻修一下了！",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 2,
@@ -352,6 +371,8 @@
   },
   "golden_03": {
    "id": "golden_03",
+   "title_zh": "遗失的货物",
+   "description_zh": "一批重要的货物在路上失踪了。商队最后一次捎来消息时，正途经德罗格斯山谷。能把货找回来吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 3,
@@ -379,6 +400,8 @@
   },
   "golden_04": {
    "id": "golden_04",
+   "title_zh": "货要完好",
+   "description_zh": "最近有一伙强盗一直尾随我们的商队。大家都担心这批货的安全，能请你把它完好无损地护送到这里吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 4,
@@ -406,6 +429,8 @@
   },
   "golden_05": {
    "id": "golden_05",
+   "title_zh": "穿越幽暗森林",
+   "description_zh": "一批即将交付的货物必须穿过幽暗森林。对方不敢独自走这段路，要求增派护卫。你愿意去吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 5,
@@ -433,6 +458,8 @@
   },
   "golden_06": {
    "id": "golden_06",
+   "title_zh": "码头风波",
+   "description_zh": "我们的货船刚抵达杰姆斯沃思港。近来有一伙劫匪在那儿闹事，能把货物安全运来吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 6,
@@ -460,6 +487,8 @@
   },
   "golden_07": {
    "id": "golden_07",
+   "title_zh": "有借有还",
+   "description_zh": "一批要紧的货被劫了！目击者说是臭名昭著的四十大盗干的。能替我们把它夺回来吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 7,
@@ -487,6 +516,8 @@
   },
   "golden_08": {
    "id": "golden_08",
+   "title_zh": "下不为例",
+   "description_zh": "自从你从四十大盗手里夺回货物，他们就一直威胁我们。下一批是笔大买卖，能请你全程照看吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 8,
@@ -514,6 +545,8 @@
   },
   "golden_09": {
    "id": "golden_09",
+   "title_zh": "一路护送",
+   "description_zh": "有件重要包裹要送到邻区的镇长手里。盯着它的人可不少，务必安全送达。你愿意帮忙吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 9,
@@ -541,6 +574,8 @@
   },
   "golden_10": {
    "id": "golden_10",
+   "title_zh": "该收网了",
+   "description_zh": "商会会长决定彻底铲除四十大盗。我们已经摸到几处藏身地的线索，要去看看吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 10,
@@ -568,6 +603,8 @@
   },
   "golden_11": {
    "id": "golden_11",
+   "title_zh": "一鼓作气",
+   "description_zh": "大家正为捣毁四十大盗的据点欢呼，可那只是他们的一处分巢。还有几处也得端掉，线索已经有了，继续吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 11,
@@ -595,6 +632,8 @@
   },
   "golden_12": {
    "id": "golden_12",
+   "title_zh": "四十减二",
+   "description_zh": "已经端掉两处据点了。不少人也加入了追捕，只要抓住首领就能收工。在那之前，想再去查一处吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 12,
@@ -622,6 +661,8 @@
   },
   "golden_13": {
    "id": "golden_13",
+   "title_zh": "大盗之首",
+   "description_zh": "四十大盗终于散了！可惜首领当时不在。商会向你致以最深的谢意。日后若能把他带来，我们定有重酬。",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 13,
@@ -649,6 +690,8 @@
   },
   "golden_14": {
    "id": "golden_14",
+   "title_zh": "商旅生涯",
+   "description_zh": "有笔买卖就要启程了，商队还缺一名护卫。",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 14,
@@ -676,6 +719,8 @@
   },
   "golden_15": {
    "id": "golden_15",
+   "title_zh": "随行护卫",
+   "description_zh": "这年头，想找个愿意跟商队上路的护卫真难。你能陪我们走一趟吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 15,
@@ -703,6 +748,8 @@
   },
   "golden_16": {
    "id": "golden_16",
+   "title_zh": "正是时候",
+   "description_zh": "我们的一间仓库刚被洗劫！请帮忙把货物追回来！",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 16,
@@ -730,6 +777,8 @@
   },
   "golden_17": {
    "id": "golden_17",
+   "title_zh": "良机难得",
+   "description_zh": "今天仓库大甩卖，能来照看一下，保护在场的商人吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 17,
@@ -757,6 +806,8 @@
   },
   "golden_18": {
    "id": "golden_18",
+   "title_zh": "斩草除根",
+   "description_zh": "一伙小偷三天两头骚扰商贩。能帮我们彻底解决这个麻烦吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 18,
@@ -784,6 +835,8 @@
   },
   "golden_19": {
    "id": "golden_19",
+   "title_zh": "临时守护",
+   "description_zh": "今天有件贵重物品要运到另一座城出售，约好的护卫却来不了。能请你顶上吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 19,
@@ -811,6 +864,8 @@
   },
   "golden_20": {
    "id": "golden_20",
+   "title_zh": "守夜人",
+   "description_zh": "愿意熬个通宵吗？刚送到一箱贵重货物，买家明早才来，今晚得有人看守。",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 20,
@@ -838,6 +893,8 @@
   },
   "golden_21": {
    "id": "golden_21",
+   "title_zh": "糖与香料",
+   "description_zh": "我们贩卖的香料引来的可不止老鼠，还有盯着货物的小偷！",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 21,
@@ -865,6 +922,8 @@
   },
   "golden_22": {
    "id": "golden_22",
+   "title_zh": "集市慧眼",
+   "description_zh": "今天晚些时候商贸集市就要开张了。我们需要一双好眼睛，替大家看住那些珍品。",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 22,
@@ -892,6 +951,8 @@
   },
   "golden_23": {
    "id": "golden_23",
+   "title_zh": "会长要事",
+   "description_zh": "首席商人今晚要去取一件要紧的东西。只要把人和货都平安护送回来，酬劳少不了你的。",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 23,
@@ -919,6 +980,8 @@
   },
   "golden_24": {
    "id": "golden_24",
+   "title_zh": "海上来货",
+   "description_zh": "今晚有件包裹会送到港口。能替我们去取一趟吗？",
    "quest_type": "golden",
    "quest_type_id": 1,
    "index_in_type": 24,
@@ -946,6 +1009,8 @@
   },
   "blade_01": {
    "id": "blade_01",
+   "title_zh": "利刃的荣耀",
+   "description_zh": "每年我们都会接受对手公会的挑战，到险峻的高地上比一比，看哪家的战士更胜一筹。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 1,
@@ -973,6 +1038,8 @@
   },
   "blade_02": {
    "id": "blade_02",
+   "title_zh": "淘金热",
+   "description_zh": "成群的强盗在黄金谷骚扰矿工。矿场来信求援，还许下了丰厚的酬劳。我说的丰厚，是指那种金灿灿的酬劳。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 2,
@@ -1000,6 +1067,8 @@
   },
   "blade_03": {
    "id": "blade_03",
+   "title_zh": "神秘的踪迹",
+   "description_zh": "首席法师感应到奥尔多山西麓有股黑暗力量。愿意去查个究竟吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 3,
@@ -1027,6 +1096,8 @@
   },
   "blade_04": {
    "id": "blade_04",
+   "title_zh": "大坏狼",
+   "description_zh": "附近最大的一家农场最近屡遭巨狼袭击，特来求助。我们最好的猎人正好出门办事，你想试试驱赶野兽吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 4,
@@ -1054,6 +1125,8 @@
   },
   "blade_05": {
    "id": "blade_05",
+   "title_zh": "寻找迷途者",
+   "description_zh": "听说你在农场干得漂亮，农场主从那以后没少给我们送好吃的。几位学者前些天进了幽暗森林，至今下落不明。想去找找他们吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 5,
@@ -1081,6 +1154,8 @@
   },
   "blade_06": {
    "id": "blade_06",
+   "title_zh": "直上塔顶",
+   "description_zh": "准备好再接个活了吗？听说沿着这条路走，有位姑娘正等人搭救。她被困在高塔上，唯一的出口让一群恶棍堵住了。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 6,
@@ -1108,6 +1183,8 @@
   },
   "blade_07": {
    "id": "blade_07",
+   "title_zh": "危桥",
+   "description_zh": "一只巨魔把人来人往的沃尔德伦大桥当成了新家，害得旅客都不敢过桥。你能让它讲点道理吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 7,
@@ -1135,6 +1212,8 @@
   },
   "blade_08": {
    "id": "blade_08",
+   "title_zh": "别打盹",
+   "description_zh": "库雷斯塔孤儿院的一群孩子被绑架了！绑匪还没走远，赶紧派人去追，快！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 8,
@@ -1162,6 +1241,8 @@
   },
   "blade_09": {
    "id": "blade_09",
+   "title_zh": "邪术止步",
+   "description_zh": "一群信奉邪教的暗法师在霍特福德山谷四处作乱，沿途景象惨不忍睹。当地人求我们把他们赶走。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 9,
@@ -1189,6 +1270,8 @@
   },
   "blade_10": {
    "id": "blade_10",
+   "title_zh": "狂野西境",
+   "description_zh": "斯特拉格诺德镇以西的村落正受野兽侵扰。去把那些猛兽赶出居民区。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 10,
@@ -1216,6 +1299,8 @@
   },
   "blade_11": {
    "id": "blade_11",
+   "title_zh": "护送出海",
+   "description_zh": "镇长要到塞尔皮纳港参加开港典礼。那条路向来不太平，请护送他平安抵达。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 11,
@@ -1243,6 +1328,8 @@
   },
   "blade_12": {
    "id": "blade_12",
+   "title_zh": "战火燎原",
+   "description_zh": "格莱德里平原被大火烧去了大半。听说当地两个农耕家族闹翻了，争斗中引发了火灾。趁平原还没烧光，快去阻止他们！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 12,
@@ -1270,6 +1357,8 @@
   },
   "blade_13": {
    "id": "blade_13",
+   "title_zh": "皮毛与弹雨",
+   "description_zh": "黄金谷乱成一团。为了寻找更富的矿脉，矿工们正侵占原住民的领地。当地人请我们拦住这群贪心的家伙。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 13,
@@ -1297,6 +1386,9 @@
   },
   "blade_14": {
    "id": "blade_14",
+   "title_zh": "佣兵比武大会",
+   "description_zh": "我们决定参加当地佣兵举办的比武大会。能否请你代表我们皇家之刃出战，为公会争光？",
+   "_inferred_zh": "原文缺标题，按委托描述补写",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 14,
@@ -1324,6 +1416,8 @@
   },
   "blade_15": {
    "id": "blade_15",
+   "title_zh": "敲敲脑袋",
+   "description_zh": "城郊有几个惹事的家伙，专门骚扰过路人。你能教教他们什么叫礼貌吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 15,
@@ -1351,6 +1445,8 @@
   },
   "blade_16": {
    "id": "blade_16",
+   "title_zh": "少年遇险",
+   "description_zh": "几个出去冒险的孩子迟迟没回来，父母担心他们遇上了麻烦。最近那帮横行霸道的地痞可正四处游荡呢。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 16,
@@ -1378,6 +1474,8 @@
   },
   "blade_17": {
    "id": "blade_17",
+   "title_zh": "寻宝竞赛",
+   "description_zh": "我们要去附近的山里寻宝。算你一份吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 17,
@@ -1405,6 +1503,8 @@
   },
   "blade_18": {
    "id": "blade_18",
+   "title_zh": "巨魔又来了",
+   "description_zh": "巨魔又来袭击山丘村了。愿意去帮村民一把吗？",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 18,
@@ -1432,6 +1532,8 @@
   },
   "blade_19": {
    "id": "blade_19",
+   "title_zh": "苦难之塔",
+   "description_zh": "邪教徒在洛格山上建了一座招来邪祟的高塔。趁他们还没酿成更大的祸事，快去阻止他们！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 19,
@@ -1459,6 +1561,8 @@
   },
   "blade_20": {
    "id": "blade_20",
+   "title_zh": "城中喧嚣",
+   "description_zh": "城里爆发了骚乱，好些街区已经遭殃。请尽快平息事态，免得损失继续扩大！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 20,
@@ -1486,6 +1590,8 @@
   },
   "blade_21": {
    "id": "blade_21",
+   "title_zh": "倒胃口",
+   "description_zh": "好几个地方都传来食人族袭击的消息。请到事发地点看看，千万别让谁成了他们的晚餐！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 21,
@@ -1513,6 +1619,8 @@
   },
   "blade_22": {
    "id": "blade_22",
+   "title_zh": "亡者的礼数",
+   "description_zh": "詹德里克斯教团又想复活那个邪恶的死灵法师了。别让他重返人间作恶，快去打断复活仪式！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 22,
@@ -1540,6 +1648,8 @@
   },
   "blade_23": {
    "id": "blade_23",
+   "title_zh": "上岸的鱼",
+   "description_zh": "一群海盗似乎忘了自己该待在海上，三天两头来市集捣乱。去恢复秩序，把这些海上好汉送回老本行吧。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 23,
@@ -1567,6 +1677,8 @@
   },
   "blade_24": {
    "id": "blade_24",
+   "title_zh": "谁来献祭",
+   "description_zh": "又有一位姑娘被邪教徒绑走，要献给他们崇拜的恶魔。请把她平安带回来！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 24,
@@ -1594,6 +1706,8 @@
   },
   "blade_25": {
    "id": "blade_25",
+   "title_zh": "沼泽怪物",
+   "description_zh": "又有农户报信，说沼泽里爬出来的怪物吃掉了他们的牲畜。该去清理一番了！",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 25,
@@ -1621,6 +1735,8 @@
   },
   "blade_26": {
    "id": "blade_26",
+   "title_zh": "只剩骨头",
+   "description_zh": "有人在墓地看见骷髅四处乱窜，吓坏了夜里出门的人。村民们请我们帮忙。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 26,
@@ -1648,6 +1764,8 @@
   },
   "blade_27": {
    "id": "blade_27",
+   "title_zh": "为了大局",
+   "description_zh": "听说西边的山谷里埋着一件威力惊人的神器。我虽半信半疑，可与其让心怀不轨的人抢先拿到，还是咱们先去找找吧。",
    "quest_type": "blade",
    "quest_type_id": 2,
    "index_in_type": 27,
@@ -1675,6 +1793,8 @@
   },
   "shadow_01": {
    "id": "shadow_01",
+   "title_zh": "爱丽丝迷宫",
+   "description_zh": "「爱丽丝迷宫」是一场穿越洞穴的竞赛。洞里遍布致命陷阱，活着走出来的人既能赢得敬意，也能带走金币。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 1,
@@ -1702,6 +1822,8 @@
   },
   "shadow_02": {
    "id": "shadow_02",
+   "title_zh": "水晶森林",
+   "description_zh": "水晶森林接连发生绑架案，连我们一位成员的家人都遭了殃。这事越来越不像话了，得去阻止他们！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 2,
@@ -1729,6 +1851,8 @@
   },
   "shadow_03": {
    "id": "shadow_03",
+   "title_zh": "被夺的传家宝",
+   "description_zh": "你擅长暗中行事吗？一位公爵强占了别人的传家宝，我们得帮人拿回来。仿品已经备好，能去掉个包吗？当心公爵的守卫。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 3,
@@ -1756,6 +1880,8 @@
   },
   "shadow_04": {
    "id": "shadow_04",
+   "title_zh": "珍贵的回忆",
+   "description_zh": "格莱德里镇刚遭洗劫，一名男子珍藏的妻子纪念品也被抢了。他想把它找回来。线索都在这儿，愿意去追吗？",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 4,
@@ -1783,6 +1909,8 @@
   },
   "shadow_05": {
    "id": "shadow_05",
+   "title_zh": "两顶王冠",
+   "description_zh": "一位客户把王冠卖给了镇长，事后才发现交出去的是仿品。请悄悄把真品换进去。还有别人盯着王冠，说不准你会碰上同行。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 5,
@@ -1810,6 +1938,8 @@
   },
   "shadow_06": {
    "id": "shadow_06",
+   "title_zh": "够得上忍者吗",
+   "description_zh": "有种草药只长在卡尔德山洞里，可最近一条龙在那里安了家，谁也不敢再去采药。医师们急着用，想办法带些回来吧。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 6,
@@ -1837,6 +1967,8 @@
   },
   "shadow_07": {
    "id": "shadow_07",
+   "title_zh": "幽林卷轴",
+   "description_zh": "几个笨贼把库雷斯塔卷轴带进幽暗森林，竟然还弄丢了。找回卷轴能领一大笔赏金，快去吧！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 7,
@@ -1864,6 +1996,8 @@
   },
   "shadow_08": {
    "id": "shadow_08",
+   "title_zh": "闪闪小水晶",
+   "description_zh": "库夫明部落有座长满水晶的湖，可他们不太乐意与人分享。有人想要一枚晶芽。我怀疑它离开部落就长不活，不过还是满足他吧。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 8,
@@ -1891,6 +2025,8 @@
   },
   "shadow_09": {
    "id": "shadow_09",
+   "title_zh": "有去无回",
+   "description_zh": "有人一再托我们去迷雾路找一批遗失的货物。去那儿的人大多没再回来。你要肯去，我们重重有赏。当然，得等你回来才行。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 9,
@@ -1918,6 +2054,8 @@
   },
   "shadow_10": {
    "id": "shadow_10",
+   "title_zh": "一报还一报",
+   "description_zh": "灰棘帮近来连连得手。换作平时我们才懒得管，可他们竟敢写信来挖苦我们。想不想一起去把他们偷的东西再偷回来？",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 10,
@@ -1945,6 +2083,8 @@
   },
   "shadow_11": {
    "id": "shadow_11",
+   "title_zh": "雕像不会走",
+   "description_zh": "听说灰棘帮今晚要偷走库雷斯塔喷泉中央的国王雕像。咱们当一回好市民，让陛下好好待在原地，怎么样？",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 11,
@@ -1972,6 +2112,9 @@
   },
   "shadow_12": {
    "id": "shadow_12",
+   "title_zh": "修剪蔷薇",
+   "description_zh": "灰棘帮还没死心。去查清他们下一次埋伏的地点，给这丛扎手的荆棘修修枝吧。",
+   "_inferred_zh": "原文缺描述，按相邻委托补写",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 12,
@@ -1999,6 +2142,8 @@
   },
   "shadow_13": {
    "id": "shadow_13",
+   "title_zh": "斩断荆棘",
+   "description_zh": "互相埋伏了整整一周，这种小孩子的把戏毫无进展。直接去灰棘帮总部，做个了断吧。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 13,
@@ -2026,6 +2171,8 @@
   },
   "shadow_14": {
    "id": "shadow_14",
+   "title_zh": "夜色正好",
+   "description_zh": "灰棘帮的事就此告一段落，他们已经消失在夜色里了。这周我们要去寻宝，想来分点亮闪闪的财宝吗？位置都给你留好了！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 14,
@@ -2053,6 +2200,8 @@
   },
   "shadow_15": {
    "id": "shadow_15",
+   "title_zh": "以眼还眼",
+   "description_zh": "梅迪夫镇长的老花镜镶满了宝石，难怪总被偷。他的仆人们烦透了，我倒巴不得多丢几回，找回来可有钱拿！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 15,
@@ -2080,6 +2229,8 @@
   },
   "shadow_16": {
    "id": "shadow_16",
+   "title_zh": "爱猫成痴",
+   "description_zh": "米妮奥塔夫人又丢了一只猫。大家都知道是被人抱走的。那些偷猫贼可真执着，想必特别喜欢她家的猫。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 16,
@@ -2107,6 +2258,8 @@
   },
   "shadow_17": {
    "id": "shadow_17",
+   "title_zh": "甜食贼",
+   "description_zh": "布里斯蒂的面包店这周丢了不少东西。依我看，她该雇个守卫了。眼下嘛，先去抓住那个嘴馋又不付钱的家伙。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 17,
@@ -2134,6 +2287,8 @@
   },
   "shadow_18": {
    "id": "shadow_18",
+   "title_zh": "离奇消失",
+   "description_zh": "每逢奇人秀来镇上，总有一座地标凭空消失。这手法确实了得，可我不喜欢有人拿镇上的建筑开玩笑。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 18,
@@ -2161,6 +2316,8 @@
   },
   "shadow_19": {
    "id": "shadow_19",
+   "title_zh": "以牙还牙",
+   "description_zh": "孩子们哭着说掉下来的牙齿没了，枕头底下却没找到钱。我可不信什么牙仙子，也看不惯有人欺负孩子！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 19,
@@ -2188,6 +2345,8 @@
   },
   "shadow_20": {
    "id": "shadow_20",
+   "title_zh": "快马难求",
+   "description_zh": "有人的马被飞骑帮偷了，他想从那帮人手里顺走几匹最好的马。这主意不算高明，不过他肯付钱！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 20,
@@ -2215,6 +2374,8 @@
   },
   "shadow_21": {
    "id": "shadow_21",
+   "title_zh": "抢领悬赏",
+   "description_zh": "附近的林子里出现了一名悬赏在逃的通缉犯。去把他从赏金猎人手里截下来，咱们自己领赏。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 21,
@@ -2242,6 +2403,8 @@
   },
   "shadow_22": {
    "id": "shadow_22",
+   "title_zh": "浪下藏金",
+   "description_zh": "水下洞穴的入口每周开启一次。只要能闯过守卫那一关，成堆的财宝就在等着我们！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 22,
@@ -2269,6 +2432,8 @@
   },
   "shadow_23": {
    "id": "shadow_23",
+   "title_zh": "雨夜突袭",
+   "description_zh": "有些差事就得挑雨天做，守卫连抵抗都懒得费劲。想一起去吗？瞧，天上的云越来越黑了。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 23,
@@ -2296,6 +2461,8 @@
   },
   "shadow_24": {
    "id": "shadow_24",
+   "title_zh": "彩虹尽头",
+   "description_zh": "我们又要去彩虹尽头取一罐金子了。那些小精灵战士可不会轻易放我们过去。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 24,
@@ -2323,6 +2490,8 @@
   },
   "shadow_25": {
    "id": "shadow_25",
+   "title_zh": "金色田野",
+   "description_zh": "走私贩常把违禁品藏在玉米地里。我们刚收到消息，又到了一批货。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 25,
@@ -2350,6 +2519,8 @@
   },
   "shadow_26": {
    "id": "shadow_26",
+   "title_zh": "珍稀美味",
+   "description_zh": "蓝鹰蛋供不应求，偏偏有个部落总把筑巢地当成自家地盘。替我们弄几枚蛋来，好吗？",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 26,
@@ -2377,6 +2548,8 @@
   },
   "shadow_27": {
    "id": "shadow_27",
+   "title_zh": "黏人买卖",
+   "description_zh": "城外有个爱囤东西的家伙，把赃物全藏在一间布满蛛网的屋子里。当然，里面还有蜘蛛。我们要取走其中一件藏品，准备好跟蛛网打交道吧！",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 27,
@@ -2404,6 +2577,8 @@
   },
   "shadow_28": {
    "id": "shadow_28",
+   "title_zh": "劫富济贫",
+   "description_zh": "听过劫富济贫的故事吗？我们也干这一行。下一个目标是个坑蒙拐骗的税吏。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 28,
@@ -2431,6 +2606,8 @@
   },
   "shadow_29": {
    "id": "shadow_29",
+   "title_zh": "闪耀的石像",
+   "description_zh": "奥尔多山顶有只怪物，光凭目光就能把人变成石头。说来也巧，山上偏偏长着能治好腿疾的草药。采回来就能赚上好几袋金币。",
    "quest_type": "shadow",
    "quest_type_id": 3,
    "index_in_type": 29,

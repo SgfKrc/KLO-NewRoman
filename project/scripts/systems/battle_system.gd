@@ -461,7 +461,11 @@ class Battle extends RefCounted:
 	# ── 击退 ──
 
 	func _apply_knockback(attacker: Dictionary, target: Dictionary) -> void:
+		if _chance(target, "steady"):
+			return
 		var kb := float(attacker["kb_power"]) - float(target["kb_reduction"])
+		if _chance(attacker, "push"):
+			kb *= 2.0
 		kb += float(rng.randi_range(-BattleSystem.KB_RANDOM_RANGE, BattleSystem.KB_RANDOM_RANGE))
 		kb = maxf(0.0, kb)
 		if kb <= 0.0:
@@ -542,7 +546,7 @@ class Battle extends RefCounted:
 			if damage_override >= 0.0:
 				damage = damage_override
 			else:
-				damage = maxf(1.0, atk_val - float(target["def"]))
+				damage = _hit_damage(attacker, target, atk_val)
 				if crit:
 					damage *= float(attacker["crit_dmg"])
 			target["hp"] = maxf(0.0, float(target["hp"]) - damage)
@@ -567,6 +571,18 @@ class Battle extends RefCounted:
 			return
 		if not dodged:
 			_apply_knockback(attacker, target)
+
+	func _chance(unit: Dictionary, key: String) -> bool:
+		return unit.has(key) and rng.randi_range(1, 100) <= int(unit[key])
+
+	func _hit_damage(attacker: Dictionary, target: Dictionary, power: float) -> float:
+		var magic := bool(attacker.is_magic) and float(attacker.m_atk) > 0.0
+		var defense := float(target.get("m_def", target.def)) if magic else float(target.def)
+		if _chance(attacker, "pierce"):
+			defense = 0.0
+		var reduction := float(target.get("guard", 0)) + float(target.get("magic_guard" if magic else "physical_guard", 0))
+		var amount := (power - defense) * (1.0 - reduction / 100.0)
+		return maxf(1.0, amount * 0.5 if _chance(target, "block") else amount)
 
 	func _roll_dodge(target: Dictionary) -> bool:
 		if int(target["class_type"]) != BattleSystem.THIEF_CLASS:
@@ -724,7 +740,7 @@ class Battle extends RefCounted:
 				var attacker := find_unit(String(p["unit"]))
 				if not attacker.is_empty() and bool(attacker["alive"]):
 					var dodged := _roll_dodge(tgt)
-					var dmg := maxf(1.0, float(p["atk"]) - float(tgt["def"]))
+					var dmg := _hit_damage(attacker, tgt, float(p["atk"]))
 					_resolve_hit(attacker, tgt, float(p["atk"]), bool(p["crit"]), dodged, dmg)
 				continue
 			if float(p["life"]) > 5.0:

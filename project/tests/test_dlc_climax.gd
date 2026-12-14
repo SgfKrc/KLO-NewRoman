@@ -434,13 +434,19 @@ func _test_league_entry() -> void:
 	_eq(String((ctx.get("meta", {}) as Dictionary).get("climax_boss", "")), "bavaria",
 		"战斗上下文 meta.climax_boss = 巴伐利亚")
 	_has(String(ctx.get("label", "")), "马克西米利安一世", "战斗标题含 Boss 显示名")
-	_has(String(ctx.get("detail", "")), "§4.1 Final", "战斗说明标明 Final 场")
+	_has(String(ctx.get("detail", "")), "加冕决战", "战斗说明标明加冕决战")
+	var north: Dictionary = lg.call("_build_climax_context", "brandenburg")
+	assert(ctx.enemy_plan.formation == 3 and ctx.enemy_plan.seed == 9031, "南方保留原编成")
+	assert(north.enemy_plan.formation == 1 and north.enemies.size() == 5, "北方采用双远程进攻阵")
+	assert(north.enemies != ctx.enemies and north.enemies[4].class_type != ctx.enemies[4].class_type, "南北方职业实际不同")
+	assert(north.enemies == lg.call("_build_climax_context", "brandenburg").enemies, "北方重试沿用编成")
 
 	# 失利 → climax_won 仍 false，可再战
 	lg.call("_on_climax_settled", false, "bavaria")
 	assert(not DlcSystem.climax_won(save.data), "失利不置 climax_won")
 	assert(lg.call("_climax_available"), "失利后入口仍可用（可重打）")
 	lg.call("_render_page")
+	_has(String(lg._status.text), "挑战资格保留", "失利后说明可以回城培养再战")
 	btn = lg.find_child("ClimaxButton", true, false)
 	assert(btn is Button, "失利后主按钮仍是「加冕决战」")
 
@@ -489,7 +495,7 @@ func _test_league_entry() -> void:
 	lg.call("_finish", 1)
 	assert(not lg.call("_climax_available"), "DLC 关：加冕入口不可用")
 	assert(lg.find_child("ClimaxButton", true, false) == null, "DLC 关：不建 ClimaxButton")
-	assert(lg.find_child("BattleButton", true, false) is Button, "DLC 关：主按钮仍是 BattleButton")
+	assert(lg.find_child("EndGameButton", true, false) is Button, "DLC 关：夺冠后直接进入终局")
 	assert(not save.data.has(DlcSystem.CLIMAX_WON_KEY), "DLC 关：不产生 climax_won 键")
 	assert(not save.data.has(DlcSystem.CLIMAX_KEY), "DLC 关：不产生 climax 键")
 	lg.queue_free()
@@ -499,8 +505,6 @@ func _test_league_entry() -> void:
 
 # ── 终局面板（8 档 + 态势总结 + 定格占位 + 7 按钮）──────────
 
-## 构造恰好 A 级（9000-9299）的存档：开 14 领地 / 满升级 / 满声望 / 满名人堂 /
-## 资源 500 / 难度 Normal / 36 月内 → 2000*3 + 0(独特) + 1000 + 500 + 0 + 1500 = 9000 → A。
 func _set_a_rank_save() -> void:
 	save.new_game(0)
 	var locs := _load("res://data/locations.json")
@@ -514,7 +518,7 @@ func _set_a_rank_save() -> void:
 	save.data["upgrade_facility"] = {"admin": 3, "training": 3, "battle": 3, "quest": 3}
 	save.data["upgraded_classes"] = 25
 	save.data["quest_rep_points"] = 12
-	save.data["unique_characters"] = 0
+	save.data["unique_characters"] = 2
 	save.data["gold"] = 250000
 	save.data["kurestal"] = 0
 	save.data["difficulty"] = 0
@@ -544,7 +548,8 @@ func _test_endgame_panel() -> void:
 	var eg = await _spawn("res://scenes/end_game.tscn")
 	var result: Dictionary = eg.get("_result")
 	_eq(String((result.get("rating", {}) as Dictionary).get("rank", "")), "A",
-		"构造档应为 A 级（9000 分）")
+		"构造档应为 A 级（9043 分）")
+	assert(result.score == 9043 and save.data.end_game.snapshot.total_achievements == 64, "DLC 以 54/64 计算名人堂")
 	var state_text := String((eg.get("_labels") as Dictionary)["state"].text)
 	_has(state_text, "加冕决战", "通关状态文案应提到加冕决战（A 级正式结算）")
 
@@ -608,14 +613,16 @@ func _test_endgame_panel() -> void:
 	# ── B. DLC 关：原版面板（无 DLC 节点、无 climax_won 要求）──
 	_set_a_rank_save()
 	save.data.erase(DlcSystem.CLIMAX_WON_KEY)
+	save.data.achievements_state.M9 = {"is_achieved": true}
 	_set_dlc(false)
 	eg = await _spawn("res://scenes/end_game.tscn")
+	assert(save.data.end_game.snapshot.achieved_achievements == 54 and save.data.end_game.snapshot.total_achievements == 54, "原版不计入已保存的 DLC 成就")
 	assert(eg.find_child("DlcButtons", true, false) == null, "DLC 关：不建 DlcButtons")
 	assert(eg.find_child("DlcSituationText", true, false) == null, "DLC 关：不建态势总结")
 	assert(eg.find_child("DlcFreezeTodo", true, false) == null, "DLC 关：不建定格占位")
 	_eq(String(((eg.get("_result") as Dictionary).get("rating", {}) as Dictionary).get("rank", "")),
 		"A", "DLC 关：原版评级口径不变")
-	_has(String((eg.get("_labels") as Dictionary)["subtitle"].text), "国王联赛打满且名次达标",
+	_has(String((eg.get("_labels") as Dictionary)["subtitle"].text), "王者联赛打满并结算为第 1 名",
 		"DLC 关：原版通关条件文案")
 	eg.queue_free()
 	await create_timer(0.12).timeout

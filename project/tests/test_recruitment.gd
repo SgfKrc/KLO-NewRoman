@@ -10,6 +10,8 @@ extends SceneTree
 
 const RecruitmentSystem := preload("res://scripts/systems/recruitment_system.gd")
 const UFS := preload("res://scripts/systems/upgrade_facility_system.gd")
+const Days := preload("res://scripts/systems/day_loop_system.gd")
+const ClassAdv := preload("res://scripts/systems/classadv_system.gd")
 
 var data: Dictionary = {}
 var _fails := 0
@@ -37,6 +39,10 @@ func _initialize() -> void:
 	_test_recruit()
 	_test_rarity_and_unique()
 	_test_save_roundtrip()
+	_test_calendar_search()
+	_test_natural_unique()
+	_test_heroes()
+	_test_full_roster()
 	if _fails > 0:
 		print("[TEST] recruitment FAILED (%d)" % _fails)
 		quit(1)
@@ -152,7 +158,7 @@ func _test_unlock() -> void:
 	_check(RecruitmentSystem.unlock_ok("mountain", {"admin": 0}), "LV1 解锁山地")
 	_check(not RecruitmentSystem.unlock_ok("city", {"admin": 0}), "城市需 LV2")
 	_check(RecruitmentSystem.unlock_ok("city", {"admin": 1}))
-	_check(RecruitmentSystem.unlock_text("city").contains("LV2"))
+	_check(RecruitmentSystem.unlock_text("city") == "需行政办公室 2 级")
 	_check(RecruitmentSystem.facility_level({"admin": 1}) == 2, "count=1 即 LV2")
 	_check(RecruitmentSystem.facility_level({}) == 0, "未升级 = LV0")
 	_check(RecruitmentSystem.unlock_text("urban") == "", "乡镇无解锁文案")
@@ -313,7 +319,9 @@ func _test_recruit() -> void:
 	var cands: Array = s["candidates"]
 	_check(cands.size() == 4, "森林结果 4 个")
 	var salary := int(cands[0]["salary"])
-	var rec := RecruitmentSystem.recruit(s, 0)
+	_check(not RecruitmentSystem.recruit(s, 0).ok, "未传钱包不能免费签约")
+	var rec := RecruitmentSystem.recruit(s, 0, 20, 0, _rng(1), salary)
+	_check(rec.gold == 0, "替补签约允许恰好付清")
 	_check(bool(rec["ok"]), "招募应成功（reason=%s）" % String(rec["reason"]))
 	_check(int(rec["state"]["total_recruited"]) == 1)
 	_check(Array(rec["state"]["candidates"]).size() == 3, "候选被取走一个")
@@ -391,11 +399,166 @@ func _test_save_roundtrip() -> void:
 	_check(Array(back["candidates"]).size() == 3)
 	_check(RecruitmentSystem.place_of_state(back) == "urban")
 	_check(int(back["candidates"][0]["level"]) == 1, "回读应保留候选等级")
-	var hired := RecruitmentSystem.recruit(back, 0)
+	var hired := RecruitmentSystem.recruit(back, 0, 0, 0, null, 5000)
 	_check(hired.unit.stats == st.candidates[0].preview_stats, "存读档后招募应沿用候选预览属性")
 	d.erase("_candidates")
 	_check(RecruitmentSystem.from_save_dict(d).candidates.size() == 3, "兼容旧版职业编号存档")
+	d.RecUniCharacterFound = 1
+	_check(not RecruitmentSystem.from_save_dict(d).unique_found, "旧存档只有职业编号不能伪造独特身份")
+	d._window_days = 0
+	_check(RecruitmentSystem.from_save_dict(d).candidates.is_empty(), "过期旧名单不能重新签约")
 	# 空输入不炸
 	var empty := RecruitmentSystem.from_save_dict({})
 	_check(empty.has("candidates") and Array(empty["candidates"]).is_empty())
 	print("[TEST] recruitment save roundtrip ok (池=RecUnits*, 候选=RecUnitsFound)")
+
+
+func _search(save: Dictionary, place: String) -> Dictionary:
+	var start := RecruitmentSystem.start_search(RecruitmentSystem.new_state(), place, int(save.gold), {"admin": 1})
+	_check(start.ok, "搜索应成功 %s" % place)
+	save.gold = start.gold
+	save.recruitment = RecruitmentSystem.to_save_dict(start.state)
+	Days.advance(RecruitmentSystem.days_of(place), {"save": save, "rng": _rng(412)})
+	var state := RecruitmentSystem.from_save_dict(save.recruitment)
+	RecruitmentSystem.load_unique_state(state, save, RecruitmentSystem.dlc_for_save(save))
+	return state
+
+
+func _test_calendar_search() -> void:
+	for test: Array in [[1, 6, 1810, 7], [1, 12, 1811, 1], [2, 12, 1812, 1], [3, 6, 1812, 7]]:
+		var save := {"calendar": Days.new_calendar(test[0], test[1], 4, 3), "gold": 3500}
+		var start := RecruitmentSystem.start_search(RecruitmentSystem.new_state(), "urban", save.gold)
+		save.recruitment = RecruitmentSystem.to_save_dict(start.state)
+		Days.advance(2, {"save": save})
+		save = JSON.parse_string(JSON.stringify(save))
+		Days.advance(4, {"save": save, "rng": _rng(133)})
+		var state := RecruitmentSystem.from_save_dict(save.recruitment)
+		_check(state.window_days == 6, "读档后批量推进应扣除完成后的等待日")
+		var pool_year := RecruitmentSystem.pool_year_for(test[2])
+		_check(save.recruitment.RecUnitsVillage == RecruitmentSystem.pool_string("urban", pool_year), "年度池落盘")
+		var expected := RecruitmentSystem.generate_candidates("urban", _rng(133), test[2], test[3])
+		_check(state.candidates == expected, "用结果送达当天年月生成名单 %s" % str(test))
+	var before := {"calendar": Days.new_calendar(1, 6, 4, 2), "gold": 3500}
+	var last_day := _search(before, "urban")
+	Days.advance(1, {"save": before})
+	_check(before.calendar.month == 7 and before.recruitment._candidates == last_day.candidates,
+		"结果在六月末生成，七月不重掷")
+	print("[TEST] recruitment calendar ok")
+
+
+func _test_natural_unique() -> void:
+	var save := {"day": 1, "gold": 20000}
+	Days.advance(22, {"save": save})
+	var early := save.duplicate(true)
+	_check(not _search(early, "urban").unique_found, "未满 28 天不能提前投放")
+	Days.advance(1, {"save": save})
+	var state := _search(save, "urban")
+	_check(state.unique_found, "首次进招募前的日程和搜索完成当天均计入")
+	if not state.unique_found:
+		return
+	var candidate: Dictionary = state.candidates[0]
+	_check(candidate.unique.unit_id == "unique_corthello" and candidate.preview_stats.sta == 25, "原版独特按命名实例入队")
+	Days.advance(7, {"save": save})
+	state = _search(save, "urban")
+	_check(state.unique_found, "未签约过期后可再遇")
+	var signed := RecruitmentSystem.recruit(state, 0, 9, 0, null, int(save.gold))
+	_check(signed.ok and signed.state.unique_owned.has("unique_corthello"), "正常签约后归档")
+	save.recruitment_roster = [signed.unit]
+	save.erase("recruitment_unique")
+	_check(not _search(save, "urban").unique_found, "兼容仅有雇员档案的旧档，不重复发放")
+	_check(RecruitmentSystem.advance_unique_days(RecruitmentSystem.new_state(), 10000).activated.size() == 11,
+		"原版十一位有映射的独特伙伴都能自然激活")
+	print("[TEST] recruitment natural unique ok")
+
+
+func _test_heroes() -> void:
+	var dlc := RecruitmentSystem.dlc_for_save({"dlc_enabled": "magna_germania"})
+	var scenarios := {
+		"gotz": {"league": {"league_id": "village", "match_results": ["win"]}},
+		"wallenstein": {"league": {"league_id": "capital", "match_results": ["loss", "loss", "loss", "loss", "win"]}, "market": {"trades": 3}},
+		"prague_golem": {"dungeon": {"progress": {"dungeon1": 3}}, "kurestal": 30},
+		"tilly": {"quests": {"reputation": {"shadow": {"tier": 2}}}},
+		"schwarzenberg": {"locations": {"city_03": {"liberated": true}}},
+		"plauen": {"league": {"league_id": "city", "match_results": ["loss", "loss", "loss", "win"]}, "quests": {"reputation": {"blade": {"tier": 1}}}},
+		"valette": {"league": {"league_id": "city", "match_results": ["loss", "loss", "loss", "loss", "win"]}, "quests": {"reputation": {"shadow": {"tier": 1}}}},
+		"jeanne": {"dungeon": {"progress": {"dungeon4": 5}}, "quests": {"reputation": {"blade": {"tier": 3}}}},
+		"katrine": {"dungeon": {"progress": {"dungeon3": 4}}, "quests": {"reputation": {"blade": {"tier": 2}}}},
+		"gustav": {"dungeon": {"progress": {"dungeon5": 5}}, "quests": {"reputation": {"royal": {"tier": 3}}}},
+	}
+	_check(RecruitmentSystem.hero_instances(dlc).size() == scenarios.size(), "覆盖全部十杰")
+	for hero: Dictionary in RecruitmentSystem.hero_instances(dlc).values():
+		var save: Dictionary = scenarios[hero.hero_id].duplicate(true)
+		save.dlc_enabled = "magna_germania"
+		save.gold = int(hero.recruit_price) + RecruitmentSystem.gold_of(hero.recruit_place)
+		var locked := {"gold": save.gold, "dlc_enabled": save.dlc_enabled, "recruitment_unique": {"enabled": [hero.id]}}
+		_check(not _search(locked, hero.recruit_place).unique_found, "%s 没有前置战绩，旧开关无效" % hero.hero_id)
+		var poor := save.duplicate(true)
+		poor.gold -= 1
+		_check(not _search(poor, hero.recruit_place).unique_found, "%s 搜索后差一金不能出现" % hero.hero_id)
+		var state := _search(save, hero.recruit_place)
+		_check(state.unique_found, "%s 满足条件后正常投放" % hero.hero_id)
+		if not state.unique_found:
+			continue
+		var candidate: Dictionary = state.candidates[0]
+		_check(candidate.unique.unit_id == hero.id and candidate.unique.display == hero.name_zh, "姓名及实例一致")
+		_check(candidate.salary == hero.recruit_price, "十杰签约价应等于表格定价")
+		for key: String in RecruitmentSystem.STAT_KEYS:
+			_check(candidate.preview_stats[key] == hero.fixed_stats[key], "%s 的 %s 与原表不符" % [hero.hero_id, key])
+		_check(candidate.class_key == hero.of_class and candidate.unit_enum >= 0, "职业映射有效")
+		var blocked := RecruitmentSystem.recruit(state, 0, 0, 0, null, save.gold, {}, dlc)
+		_check(not blocked.ok and blocked.reason == "condition" and blocked.state == state, "复核门槛，失败无副作用")
+		save.erase("league")
+		var requirements := RecruitmentSystem.requirements_from_save(save, dlc)
+		var signed := RecruitmentSystem.recruit(state, 0, 5, 0, null, save.gold, requirements, dlc)
+		_check(signed.ok and signed.gold == 0, "%s 跨赛季仍可签约，只付一次" % hero.hero_id)
+		if not signed.ok:
+			continue
+		_check(signed.unit.hero_id == hero.hero_id and signed.unit.stats == candidate.preview_stats, "雇员保留身份和四维")
+		_check(ClassAdv.signature_option(signed.unit, dlc).hero_id == hero.hero_id, "进阶识别十杰")
+		state.unique_owned = signed.state.unique_owned
+		_check(not RecruitmentSystem.recruit(state, 0, 5, 0, null, save.gold, requirements, dlc).ok, "拒绝重复签约")
+	print("[TEST] recruitment ten heroes ok")
+
+
+func _test_full_roster() -> void:
+	var save := {
+		"dlc_enabled": "magna_germania", "gold": 250000, "kurestal": 30, "day": 42,
+		"recruitment_roster": [], "market": {"trades": 3},
+		"quests": {"reputation": {"royal": {"tier": 3}, "shadow": {"tier": 3}, "blade": {"tier": 3}}},
+		"siege_points": {"city_03": {"captured": true}},
+		"dungeon": {"progress": {"dungeon1": 3, "dungeon3": 4, "dungeon4": 5, "dungeon5": 5}},
+	}
+	var dlc := RecruitmentSystem.dlc_for_save(save)
+	save.league = {"league_id": "city", "current_match": 3, "match_results": ["win", "win", "win", "win", "win"]}
+	RecruitmentSystem.record_league_wins(save, dlc)
+	_check(RecruitmentSystem.requirements_from_save(save, dlc).leagues.is_empty(), "未打场次不可提前计胜")
+	for league: String in ["city", "capital", "village"]:
+		save.league = {"league_id": league, "match_results": ["win", "win", "win", "win", "win"]}
+		RecruitmentSystem.record_league_wins(save, dlc)
+	save.erase("league")
+	var acquired: Array = []
+	for place: String in RecruitmentSystem.place_ids():
+		var pool := RecruitmentSystem.unique_pool_of(place, true, dlc)
+		for index in pool.size():
+			var state := _search(save, place)
+			_check(state.unique_found, "%s 第 %d 位独特角色" % [place, index + 1])
+			if not state.unique_found:
+				return
+			_check(state.candidates.size() == RecruitmentSystem.candidate_count_of(place), "独特伙伴占用一个名额")
+			var ctx := RecruitmentSystem.requirements_from_save(save, dlc)
+			var signed := RecruitmentSystem.recruit(state, 0, acquired.size(), 0, null, save.gold, ctx, dlc)
+			_check(signed.ok, "%s 第 %d 位应可签约" % [place, index + 1])
+			if not signed.ok:
+				return
+			var instance: String = signed.unit.unique.unit_id
+			_check(not acquired.has(instance), "逐一签约不应重复发放")
+			acquired.append(instance)
+			save.gold = signed.gold
+			save.recruitment_roster.append(signed.unit)
+			save.recruitment = RecruitmentSystem.to_save_dict(signed.state)
+			RecruitmentSystem.save_unique_state(signed.state, save)
+			Days.advance(7, {"save": save})
+			save = JSON.parse_string(JSON.stringify(save))
+		_check(not _search(save, place).unique_found, "集齐后仅有普通候选")
+	_check(acquired.size() == 13, "同一存档可招齐十杰和其余三位独特伙伴")
+	print("[TEST] recruitment full roster ok")

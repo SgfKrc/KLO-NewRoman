@@ -18,11 +18,20 @@ extends RefCounted
 
 const DATA_PATH := "res://data/recruitment.json"
 const UnitGen := preload("res://scripts/systems/unit_generator.gd")
+const DungeonSystem := preload("res://scripts/systems/dungeon_system.gd")
+const REMAKE_UNIQUE_DAYS := 28
+const UNIQUE_NAMES := {
+	"unique_corthello": "科特洛", "unique_quinsforth": "奎恩斯福斯", "unique_tybolt": "泰博尔特",
+	"unique_greg": "格雷格", "premium_veizer": "维泽尔", "unique_adela": "阿黛拉",
+	"premium_malzahra": "玛尔扎拉", "unique_irvine": "艾尔文", "unique_christabel": "克里斯塔贝尔",
+	"premium_jeanne": "让娜", "android_guy": "机械骑士",
+}
 
 const STAT_KEYS := ["str", "sta", "int", "agi"]
 
 static var _data: Dictionary = {}
 static var _loaded := false
+static var _tables: Dictionary = {}
 
 
 # ────────────────────────────── 数据装载 ──────────────────────────────
@@ -55,6 +64,14 @@ static func is_ready() -> bool:
 static func clear_cache() -> void:
 	_loaded = false
 	_data = {}
+	_tables.clear()
+
+
+static func _table(path: String) -> Dictionary:
+	if not _tables.has(path):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+		_tables[path] = parsed if parsed is Dictionary else {}
+	return _tables[path]
 
 
 ## JSON 里的值可能是 null（如 unique 的 unit_id）→ 统一走这个兜底，避免 String(null) 报错。
@@ -162,6 +179,10 @@ static func pool_year_for(game_year: int) -> int:
 	if game_year == 1811:
 		return 2
 	return 3
+
+
+static func year_for_calendar(year: int) -> int:
+	return year if year >= 1810 else 1810 + maxi(0, year - 1)
 
 
 ## 旧接口保留：把 UnitEnum id 翻译成 class key（不再有 slot%5 映射）。
@@ -273,9 +294,105 @@ static func unique_by_field(field: String) -> Dictionary:
 	return {}
 
 
-## eventDurationDay：未导出 → null（调用方显示「等待原版事件」）
-static func unique_activation_days() -> Variant:
-	return unique_mechanism().get("event_duration_day", null)
+static func unique_activation_days() -> int:
+	var duration = unique_mechanism().get("event_duration_day")
+	return int(duration) if duration != null else REMAKE_UNIQUE_DAYS
+
+
+static func unique_name(instance: String, dlc: Dictionary = {}) -> String:
+	return _s(hero_override(instance, dlc).get("name_zh"), UNIQUE_NAMES.get(instance, instance))
+
+
+static func dlc_for_save(save: Dictionary) -> Dictionary:
+	var active := _dlc_of({})
+	if not save.has("dlc_enabled") or save.dlc_enabled == active.get("_meta", {}).get("dlc_id", ""):
+		return active
+	if save.dlc_enabled == "magna_germania":
+		return _table("res://data/dlc_magna_germania.json")
+	return {"heroes_impl": {}}
+
+
+static func _league_wins(save: Dictionary, dlc: Dictionary) -> Dictionary:
+	var wins: Dictionary = save.get("recruitment_unique", {}).get("leagues", {}).duplicate(true)
+	var league: Dictionary = save.get("league", {})
+	var league_id := _s(league.get("league_id"))
+	var opponents: Array = dlc.get("league_overrides", {}).get(league_id, {}).get("opponents", [])
+	var results: Array = league.get("match_results", [])
+	var defeated: Array = wins.get(league_id, [])
+	var played := mini(results.size(), int(league.get("current_match", results.size())))
+	for index in mini(played, opponents.size()):
+		if results[index] != "win":
+			continue
+		for hero: Dictionary in hero_instances(dlc).values():
+			if String(opponents[index]).begins_with(hero.name_zh) and not defeated.has(hero.hero_id):
+				defeated.append(hero.hero_id)
+	if not defeated.is_empty():
+		wins[league_id] = defeated
+	return wins
+
+
+static func record_league_wins(save: Dictionary, dlc: Dictionary = {}) -> void:
+	var wins := _league_wins(save, dlc if not dlc.is_empty() else dlc_for_save(save))
+	if not wins.is_empty():
+		var special: Dictionary = save.get("recruitment_unique", {})
+		special.leagues = wins
+		save["recruitment_unique"] = special
+
+
+static func requirements_from_save(save: Dictionary, dlc: Dictionary = {}) -> Dictionary:
+	var cleared: Array = []
+	if save.has("dungeon"):
+		var table := _table("res://data/dungeon.json")
+		var dungeon := DungeonSystem.from_save(save.dungeon, table)
+		for dungeon_id: String in DungeonSystem.dungeon_ids(table):
+			if DungeonSystem.is_completed(dungeon, dungeon_id, table):
+				cleared.append(dungeon_id)
+	var territories: Array = []
+	if save.get("locations", {}).get("city_03", {}).get("liberated", false) \
+			or save.get("siege_points", {}).get("city_03", {}).get("captured", false):
+		territories.append("berlin")
+	return {
+		"gold": int(save.get("gold", 0)), "kurestal": int(save.get("kurestal", 0)),
+		"market_trades": int(save.get("market", {}).get("trades", 0)),
+		"reputation": save.get("quests", {}).get("reputation", {}),
+		"leagues": _league_wins(save, dlc if not dlc.is_empty() else dlc_for_save(save)),
+		"dungeons": cleared, "territories": territories,
+	}
+
+
+static func load_unique_state(state: Dictionary, save: Dictionary, dlc: Dictionary) -> void:
+	var special: Dictionary = save.get("recruitment_unique", {})
+	state.unique_enabled = special.get("enabled", []).duplicate()
+	state.unique_day_counts = special.get("day_counts", {}).duplicate()
+	if state.unique_day_counts.is_empty():
+		var elapsed := maxi(0, int(save.get("day", 1)) - 1)
+		for entry: Dictionary in unique_list():
+			if entry.unit_id != null:
+				state.unique_day_counts[entry.unit_id] = elapsed
+	var owned: Array = special.get("owned", []).duplicate()
+	for unit in save.get("recruitment_roster", []):
+		if not unit is Dictionary:
+			continue
+		var instance := ""
+		if unit.get("unique") is Dictionary:
+			instance = _s(unit.unique.get("unit_id"))
+		elif unit.has("hero_id"):
+			instance = instance_of_hero(dlc, _s(unit.hero_id))
+		if not instance.is_empty() and not owned.has(instance):
+			owned.append(instance)
+	for hero: Dictionary in hero_instances(dlc).values():
+		var entry: Dictionary = save.get("dlc_heroes", {}).get(hero.hero_id, {})
+		if (entry.get("recruited", false) or entry.get("awakened", false)) and not owned.has(hero.id):
+			owned.append(hero.id)
+	state.unique_owned = owned
+
+
+static func save_unique_state(state: Dictionary, save: Dictionary) -> void:
+	var special: Dictionary = save.get("recruitment_unique", {})
+	special.enabled = state.unique_enabled.duplicate()
+	special.owned = state.unique_owned.duplicate()
+	special.day_counts = state.unique_day_counts.duplicate()
+	save["recruitment_unique"] = special
 
 
 static func unique_max_per_search() -> int:
@@ -344,27 +461,34 @@ static func disable_unique(state: Dictionary, unit_id: String) -> Dictionary:
 	return {"ok": true, "state": s, "unit_id": unit_id}
 
 
-## OnDayPassed 的纯逻辑等价物：累加天数；若 activation_days 已知（原版导出后）则到点自动激活。
-## 返回 {state, activated:[unit_id]}
-static func advance_unique_days(state: Dictionary, days: int = 1) -> Dictionary:
+static func advance_unique_days(state: Dictionary, days: int = 1, opts: Dictionary = {}) -> Dictionary:
 	var s := state.duplicate(true)
 	var counts: Dictionary = s.get("unique_day_counts", {})
 	var enabled: Array = s.get("unique_enabled", [])
-	var need = unique_activation_days()
+	var need := unique_activation_days()
 	var activated: Array = []
+	var dlc := _dlc_of(opts.get("dlc", {}))
+	var heroes := hero_instances(dlc)
+	var owned := unique_owned_of(s)
+	for instance: String in heroes:
+		if owned.has(instance) or not hero_requirements_ok(dlc, instance, opts.get("ctx", {})).ok:
+			enabled.erase(instance)
+		elif not enabled.has(instance):
+			enabled.append(instance)
+			activated.append(instance)
 	for u: Dictionary in unique_list():
 		var uid := _s(u.get("unit_id"))
-		if uid.is_empty() or enabled.has(uid) or unique_owned_of(s).has(uid):
+		if uid.is_empty() or heroes.has(uid) or enabled.has(uid) or owned.has(uid):
 			continue
 		var cur := int(counts.get(uid, 0)) + maxi(0, days)
 		counts[uid] = cur
-		if need != null and cur >= int(need):
+		if cur >= need:
 			enabled.append(uid)
 			counts[uid] = 0
 			activated.append(uid)
 	s["unique_day_counts"] = counts
 	s["unique_enabled"] = enabled
-	return {"state": s, "activated": activated, "activation_days_missing": need == null}
+	return {"state": s, "activated": activated, "activation_days_missing": unique_mechanism().get("event_duration_day") == null}
 
 
 ## 该地点本次可投放的 unique（激活中 + 未拥有）；按原版字段顺序，取第一个。
@@ -424,7 +548,7 @@ static func unique_status(place_id: String, state: Dictionary, dlc: Dictionary =
 		"pending": pend,
 		"owned": owned,
 		"activation_days": unique_activation_days(),
-		"total": unique_pool_of(place_id, false, dlc).size(),
+		"total": unique_pool_of(place_id, true, dlc).size(),
 	}
 
 
@@ -492,7 +616,7 @@ static func unlock_text(place_id: String) -> String:
 	var req = p.get("unlock", null)
 	if req == null or not (req is Dictionary):
 		return ""
-	return "需 行政办公室 %s" % _s(req.get("label"))
+	return "需行政办公室 %d 级" % (int(req.get("count_min", 0)) + 1)
 
 
 # ────────────────────────────── 等级 / 工资 ──────────────────────────────
@@ -607,16 +731,22 @@ static func start_search(state: Dictionary, place_id: String, gold: int,
 ## opts 见 generate_candidates（unique 投放上下文）；同时按 OnDayPassed 语义累加 unique 天数。
 static func advance_days(state: Dictionary, days: int = 1, rng: RandomNumberGenerator = null,
 		year: int = -1, month: int = -1, opts: Dictionary = {}) -> Dictionary:
-	var s := state.duplicate(true)
+	var current := state.duplicate()
+	for key: String in ["unique_enabled", "unique_owned"]:
+		if opts.has(key):
+			current[key] = opts[key]
 	var completed := false
-	var uniq_adv := advance_unique_days(s, days)
-	s = uniq_adv["state"]
+	var uniq_adv := advance_unique_days(current, days, opts)
+	var s: Dictionary = uniq_adv.state
 	if bool(s.get("searching", false)):
 		s["days_left"] = maxi(0, int(s.get("days_left", 0)) - maxi(0, days))
 		if int(s.days_left) == 0:
 			s["searching"] = false
 			s["window_days"] = search_window_days()
-			s["candidates"] = generate_candidates(place_of_state(s), rng, year, month, -1, opts)
+			var options := opts.duplicate()
+			options.unique_enabled = s.unique_enabled
+			options.unique_owned = s.unique_owned
+			s["candidates"] = generate_candidates(place_of_state(s), rng, year, month, -1, options)
 			s["unique_found"] = _has_unique_candidate(s["candidates"])
 			completed = true
 	elif int(s.get("window_days", 0)) > 0:
@@ -694,9 +824,17 @@ static func _roll_unique(place_id: String, year: int, month: int,
 		return {}
 	var owned: Array = opts.get("unique_owned", [])
 	var chance := float(opts.get("unique_chance", 1.0))
-	for u: Dictionary in unique_pool_of(place_id, true, opts.get("dlc", {})):
+	var dlc := _dlc_of(opts.get("dlc", {}))
+	var pool := unique_pool_of(place_id, true, dlc)
+	var heroes := hero_instances(dlc)
+	if not heroes.is_empty():
+		var priority := pool.filter(func(entry): return heroes.has(entry.unit_id))
+		pool = priority + pool.filter(func(entry): return not heroes.has(entry.unit_id))
+	for u: Dictionary in pool:
 		var uid := _s(u.get("unit_id"))
 		if not enabled.has(uid) or owned.has(uid):
+			continue
+		if heroes.has(uid) and not hero_requirements_ok(dlc, uid, opts.get("ctx", {})).ok:
 			continue
 		if chance < 1.0:
 			var roll := 0
@@ -707,23 +845,40 @@ static func _roll_unique(place_id: String, year: int, month: int,
 			# EventLancerSpearmanChecking: Random.Range(0,100) <= 5
 			if roll > int(round(chance * 100.0)):
 				continue
-		var lv := level_for(unit_enum_id_by_key(_s(u.get("of_class"))), year, month)
-		if lv <= 0:
-			lv = 1
-		var ue := unit_enum_id_by_key(_s(u.get("of_class")))
+		var info := effective_unit_override(uid, dlc)
+		if info.is_empty():
+			info = _table("res://data/units.json").get(uid, {})
+		var profession := _s(info.get("of_class"), _s(u.get("of_class")))
+		var ue := unit_enum_id_by_key(profession)
+		if ue < 0:
+			continue
+		var lv := int(info.get("level", level_for(ue, year, month)))
 		var cand := _make_candidate(0, ue, lv, rng)
 		cand["unique"] = {
 			"unit_id": uid,
-			"display": _s(u.get("display")),
+			"display": _s(info.get("name_zh")) if heroes.has(uid) else _s(u.get("display")),
+			"display_zh": unique_name(uid, dlc),
 			"field": _s(u.get("field")),
-			"of_class": _s(u.get("of_class")),
+			"of_class": profession,
 			"rarity": int(u.get("rarity", 3)),
 			"gold_marked": true,
 		}
 		cand["rarity"] = int(u.get("rarity", 3))
 		cand["rarity_assumed"] = false
-		cand["salary"] = salary_for(ue, lv, int(u.get("rarity", 3)), rng)
-		cand["salary_range"] = salary_range_for(ue, lv, int(u.get("rarity", 3)))
+		if heroes.has(uid):
+			cand.hero_id = info.hero_id
+			cand.track = info.evolution_track
+			cand.tier = int(info.tier)
+			cand.salary = hero_recruit_price(dlc, uid)
+			cand.salary_range = [cand.salary, cand.salary]
+		else:
+			cand.salary = salary_for(ue, lv, cand.rarity, rng)
+			cand.salary_range = salary_range_for(ue, lv, cand.rarity)
+		var fixed: Dictionary = info.get("fixed_stats", info)
+		if fixed.has_all(STAT_KEYS):
+			cand.preview_stats = {}
+			for key: String in STAT_KEYS:
+				cand.preview_stats[key] = int(fixed[key])
 		cand["salary_rarity_assumed"] = false
 		return cand
 	return {}
@@ -754,6 +909,8 @@ static func _make_candidate(slot: int, unit_enum: int, level: int,
 static func candidate_stats(candidate: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	if bool(candidate.get("empty", false)) or int(candidate.get("level", 0)) <= 0:
 		return {}
+	if candidate.has("preview_stats") and not candidate.preview_stats.is_empty():
+		return candidate.preview_stats.duplicate(true)
 	var cid := int(candidate.get("class_id", candidate.get("unit_enum", -1)))
 	if cid < 0:
 		return {}
@@ -764,10 +921,34 @@ static func candidate_stats(candidate: Dictionary, rng: RandomNumberGenerator = 
 	return st
 
 
-## 从结果列表里招募一个（不改入参）。gold >= 0 时按原版 `Gold >= Salary` 判定并扣工资。
-## 返回 {ok, reason, state, unit, cost, gold}
+static func signing_check(state: Dictionary, candidate: Dictionary, gold: int,
+		ctx: Dictionary = {}, dlc: Dictionary = {}) -> Dictionary:
+	var cost := int(candidate.get("salary", 0))
+	var unique = candidate.get("unique")
+	if unique is Dictionary:
+		var instance := _s(unique.get("unit_id"))
+		if unique_owned_of(state).has(instance):
+			return {"ok": false, "reason": "owned", "cost": cost, "text": "这位伙伴已签约。"}
+		var hero := hero_id_of_instance(dlc, instance)
+		if hero != candidate.get("hero_id", ""):
+			return {"ok": false, "reason": "changed", "cost": cost, "text": "资料片已切换，请重新搜索。"}
+		if not hero.is_empty():
+			cost = hero_recruit_price(dlc, instance)
+			var current := ctx.duplicate()
+			current.gold = gold
+			var check := hero_requirements_ok(dlc, instance, current)
+			if gold >= cost and not check.ok:
+				return {"ok": false, "reason": "condition", "cost": cost, "text": _missing_text(check.missing)}
+	if cost <= 0:
+		return {"ok": false, "reason": "price", "cost": cost, "text": "签约价无效，请重新搜索。"}
+	if gold < cost:
+		return {"ok": false, "reason": "no_gold", "cost": cost, "text": "签约还差 %d 金。" % (cost - gold)}
+	return {"ok": true, "reason": "", "cost": cost}
+
+
 static func recruit(state: Dictionary, candidate_index: int, roster_size: int = 0,
-		capacity: int = 0, rng: RandomNumberGenerator = null, gold: int = -1) -> Dictionary:
+		capacity: int = 0, rng: RandomNumberGenerator = null, gold: int = -1,
+		ctx: Dictionary = {}, dlc: Dictionary = {}) -> Dictionary:
 	var s := state.duplicate(true)
 	var cands: Array = s.get("candidates", [])
 	if candidate_index < 0 or candidate_index >= cands.size():
@@ -777,9 +958,11 @@ static func recruit(state: Dictionary, candidate_index: int, roster_size: int = 
 		return {"ok": false, "reason": "empty_slot", "state": s, "unit": {}, "cost": 0, "gold": gold}
 	if capacity > 0 and roster_size >= capacity:
 		return {"ok": false, "reason": "roster_full", "state": s, "unit": {}, "cost": 0, "gold": gold}
-	var cost := int(c.get("salary", 0))
-	if gold >= 0 and gold < cost:
-		return {"ok": false, "reason": "no_gold", "state": s, "unit": {}, "cost": cost, "gold": gold}
+	var check := signing_check(s, c, gold, ctx, dlc)
+	if not check.ok:
+		check.merge({"state": s, "unit": {}, "gold": gold})
+		return check
+	var cost := int(check.cost)
 	var stats: Dictionary = c.get("preview_stats", {})
 	if stats.is_empty():
 		stats = candidate_stats(c, rng)
@@ -796,11 +979,18 @@ static func recruit(state: Dictionary, candidate_index: int, roster_size: int = 
 		"salary_formula": "(rarity*level + level^2 + rand(1..3))*100 + tier*1000",
 		"unique": c.get("unique"),
 	}
+	if c.has("hero_id"):
+		unit.hero_id = c.hero_id
+		unit.track = c.track
+		unit.salary_formula = "recruit_price"
 	cands.remove_at(candidate_index)
 	s["candidates"] = cands
+	if cands.is_empty():
+		s.window_days = 0
 	s["total_recruited"] = int(s.get("total_recruited", 0)) + 1
 	# unique 是"一次性"：招募后从激活列表移除并记入 owned（原版 DisableRecruitedUniCha(id)）
 	if c.get("unique") != null:
+		unit.unique.display = unit.unique.get("display_zh", unit.unique.get("display", ""))
 		var uid := String((c["unique"] as Dictionary).get("unit_id", ""))
 		if not uid.is_empty():
 			var owned: Array = s.get("unique_owned", [])
@@ -811,10 +1001,7 @@ static func recruit(state: Dictionary, candidate_index: int, roster_size: int = 
 			en.erase(uid)
 			s["unique_enabled"] = en
 	s["unique_found"] = _has_unique_candidate(cands)
-	var new_gold := gold
-	if gold >= 0:
-		new_gold = gold - cost
-	return {"ok": true, "reason": "", "state": s, "unit": unit, "cost": cost, "gold": new_gold}
+	return {"ok": true, "reason": "", "state": s, "unit": unit, "cost": cost, "gold": gold - cost}
 
 
 # ────────────────────────────── 存档 ──────────────────────────────
@@ -837,6 +1024,7 @@ static func to_save_dict(state: Dictionary, year: int = 1) -> Dictionary:
 		"RecUniCharacterFound": 1 if bool(state.get("unique_found", false)) else 0,
 		"RecUnitsFound": found,
 		"_candidates": state.get("candidates", []).duplicate(true),
+		"_window_days": int(state.get("window_days", 0)),
 		"TotalRecruitedUnits": int(state.get("total_recruited", 0)),
 	}
 	for pid: String in place_ids():
@@ -853,12 +1041,14 @@ static func from_save_dict(d: Dictionary, year: int = -1, month: int = -1) -> Di
 	s["searching"] = int(d.get("RecIsSearching", 0)) != 0
 	s["days_left"] = int(float(d.get("RecRecruitmentDays", 0.0)))
 	s["days_total"] = int(float(d.get("RecBaseRecruitmentDays", 0.0)))
-	s["unique_found"] = int(d.get("RecUniCharacterFound", 0)) != 0
 	s["total_recruited"] = int(d.get("TotalRecruitedUnits", 0))
 	var snapshots = d.get("_candidates")
 	if snapshots is Array and not snapshots.is_empty():
 		s["candidates"] = snapshots.duplicate(true)
-		s["window_days"] = int(d.get("_window_days", search_window_days()))
+		s["window_days"] = maxi(0, int(d.get("_window_days", search_window_days())))
+		if s.window_days == 0:
+			s.candidates.clear()
+		s.unique_found = _has_unique_candidate(s.candidates)
 		return s
 	var raw := String(d.get("RecUnitsFound", ""))
 	if not raw.is_empty():
@@ -869,8 +1059,9 @@ static func from_save_dict(d: Dictionary, year: int = -1, month: int = -1) -> Di
 			var ue := int(seg)
 			var lv := level_for(ue, year, month)
 			cands.append(_make_candidate(cands.size(), ue, lv))
-		s["candidates"] = cands
-		s["window_days"] = search_window_days() if not cands.is_empty() else 0
+		s["window_days"] = maxi(0, int(d.get("_window_days", search_window_days()))) if not cands.is_empty() else 0
+		if s.window_days > 0:
+			s["candidates"] = cands
 	return s
 
 
@@ -1153,6 +1344,8 @@ static func _check_league(req: Dictionary, ctx: Dictionary, missing: Array) -> v
 	if missing_ids.is_empty():
 		return
 	var txt := _s((lg as Dictionary).get("text_zh"))
+	for prefix: String in ["T0 ", "T1 ", "T2 "]:
+		txt = txt.trim_prefix(prefix)
 	if txt.is_empty():
 		txt = "需在「%s」联赛击败 %s" % [lid, "/".join(PackedStringArray(missing_ids))]
 	missing.append({"key": "league", "text_zh": txt})
@@ -1192,10 +1385,10 @@ static func _check_reputation(req: Dictionary, ctx: Dictionary, missing: Array) 
 
 static func _rep_text(e: Dictionary) -> String:
 	var f := _s(e.get("faction"))
-	var lv := _s(e.get("level_zh"))
-	if lv.is_empty():
-		lv = "≥%d" % int(e.get("min", 0))
-	return "%s %s" % [f, lv]
+	var names := {"royal": "国教", "shadow": "医院", "golden": "新教", "blade": "条顿"}
+	var tiers := {1: "友好", 2: "尊敬", 3: "崇敬"}
+	var tier := int(e.get("min", 0))
+	return "%s%s" % [names.get(f, f), tiers.get(tier, "≥%d" % tier)]
 
 
 ## ctx.reputation[faction] 支持 int 或 {tier: int}
@@ -1220,7 +1413,7 @@ static func _check_dungeon(req: Dictionary, ctx: Dictionary, missing: Array) -> 
 	var cleared := _ctx_array(ctx, "dungeons")
 	if cleared.has(did):
 		return
-	missing.append({"key": "dungeon", "text_zh": "需通关遗迹 %s" % did})
+	missing.append({"key": "dungeon", "text_zh": "需通关遗迹第%s层" % did.trim_prefix("dungeon")})
 
 
 static func _check_min(req: Dictionary, ctx: Dictionary, missing: Array,
@@ -1245,7 +1438,7 @@ static func _check_territory(req: Dictionary, ctx: Dictionary, missing: Array) -
 	var hit := false
 	for t in terr:
 		var tid := _s(t)
-		texts.append(tid)
+		texts.append("柏林" if tid == "berlin" else tid)
 		if owned.has(tid):
 			hit = true
 	if hit:

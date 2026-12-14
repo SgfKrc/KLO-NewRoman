@@ -43,6 +43,9 @@ const SCENES := {
 # ── 战斗接线常量 ──────────────────────────────────────────
 const UnitStats := preload("res://scripts/systems/unit_stats.gd")
 const UnitGenerator := preload("res://scripts/systems/unit_generator.gd")
+const Party := preload("res://scripts/systems/party_system.gd")
+const ClassAdv := preload("res://scripts/systems/classadv_system.gd")
+const Skills := preload("res://scripts/systems/skill_effects.gd")
 const QuestSystem := preload("res://scripts/systems/quest_system.gd")
 const SiegeSystem := preload("res://scripts/systems/siege_system.gd")
 const LeagueSystem := preload("res://scripts/systems/league_system.gd")
@@ -72,6 +75,7 @@ const CLASS_TYPE_KEYS := ["knight", "warrior", "thief", "archer", "mage"]
 const SOURCE_RETURN := {
 	"quest": "res://scenes/quest.tscn",
 	"siege": "res://scenes/siege.tscn",
+	"defense": "res://scenes/siege.tscn",
 	"league": "res://scenes/league.tscn",
 	"dungeon": "res://scenes/dungeon.tscn",
 	"battlethon": "res://scenes/battlethon.tscn",
@@ -265,20 +269,12 @@ func _enemy_plan(source: String, params: Dictionary) -> Dictionary:
 			var q: Dictionary = (_json(DATA_QUESTS).get("quests", {}) as Dictionary).get(qid, {})
 			if q.is_empty():
 				return {}
-			var q_stats := 0
-			if q.get("enemy_stats") != null:
-				q_stats = int(q["enemy_stats"])
-			else:
-				# TODO(数据缺口)：Quest.EnemyStats(0x54) 未导出 → 按任务难度 1..5 线性折算
-				q_stats = 20 + int(q.get("difficulty", 1)) * 6
-			return {
-				"units": clampi(int(q.get("enemy_units", 5)), 1, MAX_FORMATION),
-				"formation": clampi(int(q.get("enemy_formation", 0)), 0, 5),
-				"stats": q_stats,
-				"label": "任务 %s" % (qid if q.get("title") == null else String(q["title"])),
-				"detail": "任务敌军（%s）" % qid,
-			}
-		"siege":
+			var plan := QuestSystem.enemy_plan(q)
+			var view := QuestSystem.localized_quest(q, ContentDB.get_dlc())
+			plan["label"] = "任务 · %s" % QuestSystem.quest_title(view)
+			plan["detail"] = "难度 %d　敌军 %d 人　阵型 %d" % [int(q.difficulty), plan.units, plan.formation]
+			return plan
+		"siege", "defense":
 			var pid := String(params.get("pid", ""))
 			var p: Dictionary = (_json(DATA_SIEGE).get("siege_points", {}) as Dictionary).get(pid, {})
 			if p.is_empty():
@@ -293,7 +289,7 @@ func _enemy_plan(source: String, params: Dictionary) -> Dictionary:
 				"units": clampi(int(enemy.get("unit_count", 5)), 1, MAX_FORMATION),
 				"formation": clampi(int(enemy.get("formation", 0)), 0, 5),
 				"stats": total_stats,
-				"label": "围城 %s" % String(p.get("name", pid)),
+				"label": "围城 · %s" % String(_json(DATA_LOCATIONS).get(pid, {}).get("name_zh", p.get("name", pid))),
 				"detail": "围攻目标 %s" % pid,
 			}
 		"league":
@@ -314,7 +310,7 @@ func _enemy_plan(source: String, params: Dictionary) -> Dictionary:
 				"formation": 3,
 				"stats": 20 + strength * 5 + idx * 10,
 				"label": "联赛 · %s" % String(league.get("display_name", lid)),
-				"detail": "第 %d 场对手（strength %d）" % [match_no + 1, strength],
+				"detail": "第 %d 场对手（强度 %d）" % [match_no + 1, strength],
 			}
 		"dungeon":
 			var did := String(params.get("dungeon_id", ""))
@@ -331,8 +327,8 @@ func _enemy_plan(source: String, params: Dictionary) -> Dictionary:
 				"units": 5 if boss else 3,
 				"formation": 4 if boss else 1,
 				"stats": 18 + dif * 6 + (room - 1) * 4,
-				"label": "地下城 · %s 第 %d 房" % [String(info.get("title", did)), room],
-				"detail": ("BOSS 房" if boss else "普通房") + "（%s）" % did,
+				"label": "地下城 · %s 第 %d 室" % [_dungeon_title(did, data), room],
+				"detail": "首领房" if boss else "普通房",
 			}
 		"battlethon":
 			var st := BattlethonSystem.from_save(SaveSystem.data.get("battlethon", null), _json(DATA_BATTLETHON))
@@ -385,37 +381,14 @@ func generate_enemy_units(plan: Dictionary, difficulty: int) -> Array:
 
 
 func party_capacity() -> int:
-	var recruited: Array = SaveSystem.data.get("recruitment_roster", [])
-	var existing: Dictionary = SaveSystem.data.get("units", {})
-	return clampi(maxi(int(SaveSystem.data.get("party_slots", 3)), maxi(recruited.size(), existing.size())), 3, MAX_FORMATION)
+	return Party.capacity(SaveSystem.data)
 
 
 func ally_units() -> Array:
-	var roster = SaveSystem.data.get("recruitment_roster", null)
-	if roster is Array and not (roster as Array).is_empty():
-		var from_roster := _materialize_roster(roster as Array)
-		if not from_roster.is_empty():
-			return from_roster
+	var available := Party.members(SaveSystem.data)
 	var specs: Array = []
-	var saved_units = SaveSystem.data.get("units", {})
-	if saved_units is Dictionary:
-		for uid: String in (saved_units as Dictionary).keys():
-			var u: Dictionary = saved_units[uid]
-			specs.append({
-				"unit_id": String(u.get("unit_id", uid)),
-				"level": int(u.get("level", 1)),
-				"tier": int(u.get("tier", 1)),
-				"stats": u.get("stats", {}),
-			})
-	if specs.is_empty():
-		var pu = SaveSystem.data.get("player_unit", {})
-		if pu is Dictionary and not (pu as Dictionary).is_empty():
-			specs.append({
-				"unit_id": String(pu.get("unit_id", "archer")),
-				"level": int(pu.get("level", 1)),
-				"tier": int(pu.get("tier", 1)),
-				"stats": pu.get("stats", {}),
-			})
+	for key in Party.order(SaveSystem.data, available).slice(0, party_capacity()):
+		specs.append(available[key])
 	if specs.is_empty():
 		specs.append({"unit_id": "archer", "level": 1, "tier": 1})
 	return _materialize_roster(specs)
@@ -454,10 +427,10 @@ func _training_roster() -> Array:
 func _ally_attributes(unit: Dictionary, class_id: int, level: int) -> Array:
 	var saved = unit.get("stats")
 	if saved is Dictionary:
-		if saved.has_all(["str", "sta", "int", "agi"]):
-			return [float(saved.str), float(saved.sta), float(saved.int), float(saved.agi)]
 		if saved.has_all(["strength", "stamina", "intelligence", "agility"]):
 			return [float(saved.strength), float(saved.stamina), float(saved.intelligence), float(saved.agility)]
+		if saved.has_all(["str", "sta", "int", "agi"]):
+			return [float(saved.str), float(saved.sta), float(saved.int), float(saved.agi)]
 	if class_id < 0:
 		return [20.0, 20.0, 10.0, 15.0]
 	var random := RandomNumberGenerator.new()
@@ -480,13 +453,18 @@ func _materialize_roster(roster: Array) -> Array:
 		var level: int = maxi(1, int(u.get("level", 1)))
 		var cid := int(u.get("class_id", -1))
 		if cid < 0:
-			cid = _class_id_of(uid)
+			cid = _class_id_of(String(u.get("base_class", uid)))
 		var four := _ally_attributes(u, cid, level)
 		var hero_id := ""
 		var uniq = u.get("unique")
 		if uniq is Dictionary:
 			hero_id = String((uniq as Dictionary).get("unit_id", ""))
-		out.append(_ally_entry(uid, cid, four, level, int(u.get("tier", 1)), hero_id))
+		var entry := _ally_entry(String(u.get("base_class", uid)), cid, four, level, int(u.get("tier", 1)), hero_id)
+		entry.unit_id = uid
+		entry.base_class = String(u.get("base_class", uid))
+		entry.name = member_name(u)
+		entry.stats = Skills.apply(entry.stats, entry.class_type, SaveSystem.data.get("classadv", {}))
+		out.append(entry)
 		if out.size() >= MAX_FORMATION:
 			break
 	return out
@@ -528,10 +506,22 @@ func _class_type_int(class_type: String) -> int:
 
 
 func _unit_name(unit_id: String) -> String:
-	var unit: Dictionary = (_json(DATA_UNITS) as Dictionary).get(unit_id, {})
-	if unit.is_empty():
-		return _spaced_pascal(unit_id)
-	return String(unit.get("displayName", _spaced_pascal(String(unit.get("enum", unit_id)))))
+	var key := unit_id.to_lower()
+	var unit: Dictionary = _json(DATA_UNITS).get(key, {})
+	var translated := String(unit.get("displayName_zh", unit.get("name_zh", "")))
+	if not translated.is_empty() and translated != "TODO":
+		return translated
+	var name_zh := ClassAdv.node_name(key, true, ContentDB.get_dlc())
+	return name_zh if not name_zh.is_empty() and name_zh != key and name_zh != "TODO" else _spaced_pascal(unit_id)
+
+
+func member_name(member: Dictionary) -> String:
+	var unique = member.get("unique")
+	if unique is Dictionary:
+		var title := String(unique.get("display_zh", unique.get("display", "")))
+		if not title.is_empty():
+			return title
+	return _unit_name(String(member.get("unit_id", "archer")))
 
 
 ## CamelCase/PascalCase → 带空格显示名（AdminGuy → Admin Guy，用于无 units.json 条目的敌军）
@@ -583,6 +573,8 @@ func apply_battle_result(win: bool) -> Dictionary:
 			patch = _writeback_quest(win)
 		"siege":
 			patch = _writeback_siege(win)
+		"defense":
+			patch = SiegeSystem.resolve_defense(SaveSystem.data, _json(DATA_SIEGE), String(summary.meta.get("pid", "")), win)
 		"league":
 			patch = _writeback_league(win)
 		"dungeon":
@@ -611,28 +603,27 @@ func _writeback_quest(win: bool) -> Dictionary:
 	var qid := String(meta.get("qid", ""))
 	var data := _json(DATA_QUESTS)
 	if qid.is_empty() or data.is_empty():
-		return {"note": "任务结算缺少 qid 或 quests.json"}
-	var st := _quest_state()
-	var r := QuestSystem.resolve_quest(st, qid, data, win, [])
-	if not bool(r.get("ok", false)):
-		return {"note": "任务结算失败：%s" % String(r.get("reason", ""))}
-	SaveSystem.data["quests"] = QuestSystem.to_save(r["state"])
-	var reward: Dictionary = r.get("reward", {})
-	var gold := int(reward.get("gold", 0))
-	var kure := int(reward.get("kurestal", 0))
-	_grant(gold, kure)
-	if win:
-		# DLC：任务胜利累积南北张力（DLC 关闭时为 no-op）
-		var q := QuestSystem.get_quest(data, qid)
-		var qtype := String(q.get("quest_type", ""))
-		if not qtype.is_empty():
-			ContentDB.record_quest_tension(null, qtype, true)
-	return {
-		"gold": gold,
-		"kurestal": kure,
-		"rep_points": int(reward.get("rep_points", 0)),
-		"note": ("任务 %s 完成" % qid) if win else ("任务 %s 失败（无奖励）" % qid),
-	}
+		return {"note": "未找到委托资料，无法结算。"}
+	var effects := preload("res://scripts/systems/day_loop_system.gd").facility_effects(SaveSystem.data)
+	var result := QuestSystem.resolve_quest(_quest_state(false), qid, data, win, QuestSystem.REMAKE_THRESHOLDS, effects)
+	if not result.ok:
+		return {"note": "任务结算失败，委托不存在、未到期或已结算。"}
+	SaveSystem.data["quests"] = QuestSystem.to_save(result.state)
+	if not win:
+		return {"note": "委托失败，未获得奖励。"}
+	var reward: Dictionary = result.reward
+	_grant(int(reward.gold), int(reward.kurestal))
+	var faction := String(QuestSystem.get_quest(data, qid).quest_type)
+	ContentDB.record_quest_tension(null, faction, true)
+	var progress := QuestSystem.sync_achievements(SaveSystem.data, result.state, data.quests,
+		_json("res://data/achievements.json"), ContentDB.get_dlc(), faction)
+	var note := "委托完成"
+	if result.tier_up:
+		note += "　声望提升至%s" % QuestSystem.TIER_NAMES[int(result.reputation.tier)]
+	if not progress.unlocked.is_empty():
+		note += "　成就解锁：%s" % "、".join(progress.names)
+	reward["note"] = note
+	return reward
 
 
 func _writeback_siege(win: bool) -> Dictionary:
@@ -640,34 +631,52 @@ func _writeback_siege(win: bool) -> Dictionary:
 	var pid := String(meta.get("pid", ""))
 	var data := _json(DATA_SIEGE)
 	if pid.is_empty() or data.is_empty():
-		return {"note": "围城结算缺少 pid 或 siege.json"}
-	var points := _siege_points(data)
+		return {"note": "未找到领地资料，无法结算。"}
+	if EGS.location_liberated(SaveSystem.data, pid):
+		return {"note": "领地已解放，无需重复结算。"}
+	var points: Dictionary = SaveSystem.data.get("siege_points", {})
 	var st: Dictionary = points.get(pid, SiegeSystem.new_point_state())
 	var day := int(SaveSystem.data.get("day", 1))
-	var r := SiegeSystem.resolve_siege(pid, st, data, win, day)
+	var effects := preload("res://scripts/systems/day_loop_system.gd").facility_effects(SaveSystem.data)
+	var r := SiegeSystem.resolve_siege(pid, st, data, win, day, effects.siege_loot_multiplier)
 	if not bool(r.get("ok", false)):
-		return {"note": "围城结算失败：%s" % String(r.get("reason", ""))}
+		return {"note": "围城尚未到期或已结算。"}
 	points[pid] = r["state"]
-	if bool(r["captured"]):
-		# A4：围城攻占写共用领地事实源（世界地图/终局都读这里）；siege_points 继续作战绩记录
-		EGS.mark_location_liberated(SaveSystem.data, pid, "siege")
-		# DLC：占领领地累积南北张力（DLC 关闭时为 no-op）
-		var bloc := String((_json(DATA_LOCATIONS).get(pid, {}) as Dictionary).get("bloc", ""))
-		if not bloc.is_empty():
-			ContentDB.record_territory_tension(null, bloc)
 	SaveSystem.data["siege_points"] = points
-	return {"note": ("攻占 %s" % pid) if win else ("围攻 %s 失败（领地保留）" % pid)}
+	if not r.captured:
+		return {"note": "围攻失败，未获得战利品，可重新围攻。"}
+	EGS.mark_location_liberated(SaveSystem.data, pid, "siege")
+	var location: Dictionary = _json(DATA_LOCATIONS).get(pid, {})
+	var tension := ContentDB.record_territory_tension(null, String(location.get("bloc", "")))
+	var gold := int(r.reward.get("gold", 0))
+	var crystals := int(r.reward.get("kurestal", 0))
+	_grant(gold, crystals)
+	var title := String(ContentDB.get_locations_override().get(pid, {}).get("display_name_zh", location.get("name_zh", location.get("name", pid))))
+	var note := "攻占%s，战利品 +%d 金 / +%d 晶，下月起收取领地收益。" % [title, gold, crystals]
+	if tension.ok:
+		note += "　张力 %+d" % int(tension.applied)
+	var territory := EGS.territory_summary(SaveSystem.data, data.siege_points.size(), data.siege_points.keys())
+	note += SiegeSystem.capture_achievements(SaveSystem.data, territory)
+	return {"gold": gold, "kurestal": crystals, "note": note}
 
 
 func _writeback_league(win: bool) -> Dictionary:
+	const RecruitmentSystem := preload("res://scripts/systems/recruitment_system.gd")
 	var data := _json(DATA_LEAGUE)
 	if data.is_empty():
-		return {"note": "缺少 league.json"}
+		return {"note": "未找到联赛资料，无法结算。"}
 	var st := _league_state(data)
+	var meta: Dictionary = battle_context.get("meta", {})
+	if meta.get("league_id", st.league_id) != st.league_id or int(meta.get("match_no", st.current_match + 1)) != st.current_match + 1:
+		return {"note": "联赛结算失败：场次不符"}
 	var r := LeagueSystem.resolve_match(st, win, data)
 	if not bool(r.get("ok", false)):
-		return {"note": "联赛结算失败：%s" % String(r.get("reason", ""))}
+		return {"note": "联赛结算失败：赛日未到" if r.reason == "match_not_due" else "联赛结算失败：本季已结束"}
 	SaveSystem.data["league"] = r["state"]
+	if win and ContentDB.is_dlc_enabled():
+		RecruitmentSystem.record_league_wins(SaveSystem.data, ContentDB.get_dlc())
+		if st.league_id == "king":
+			LeagueSystem.record_elector_wins(r.state, SaveSystem.data, ContentDB.get_dlc(), _json("res://data/achievements.json"))
 	var reward: Dictionary = r.get("reward", {})
 	var gold := int(reward.get("gold", 0))
 	var kure := int(reward.get("kurestal", 0))
@@ -678,22 +687,30 @@ func _writeback_league(win: bool) -> Dictionary:
 	}
 
 
+func _dungeon_title(dungeon_id: String, data: Dictionary) -> String:
+	var title := DungeonSystem.text(DungeonSystem.info_of(data, dungeon_id), "title")
+	var climax: Dictionary = ContentDB.get_dlc().get("endgame_climax", {})
+	if dungeon_id == climax.get("final_dungeon_id"):
+		return climax.get("final_dungeon_name_zh", title)
+	return title
+
+
 func _writeback_dungeon(win: bool) -> Dictionary:
 	var meta: Dictionary = battle_context.get("meta", {})
 	var did := String(meta.get("dungeon_id", ""))
 	var data := _json(DATA_DUNGEON)
 	if did.is_empty() or data.is_empty():
-		return {"note": "地下城结算缺少 dungeon_id 或 dungeon.json"}
+		return {"note": "未找到地下城资料，无法结算。"}
 	var st := DungeonSystem.from_save(SaveSystem.data.get("dungeon", null), data)
 	var r := DungeonSystem.resolve_room(st, did, win, data)
 	if not bool(r.get("ok", false)):
-		return {"note": "地下城结算失败：%s" % String(r.get("reason", ""))}
+		return {"note": "本层尚未解锁或已通关，进度未改变。"}
 	SaveSystem.data["dungeon"] = DungeonSystem.to_save(r["state"], data)
 	# 原版唯一落账：BattleManager.SetPlayerExploreDungeon → PlayerPrefs.SetInt
 	SaveSystem.data["PlayerExploreDungeon"] = 1 if win else 0
 	var note := "房间进度 %d / %d" % [int(r.get("progress", 0)), int(r.get("room_number", 0))]
 	if bool(r.get("just_completed", false)):
-		note = "通关 %s（原版无独立奖励，只写 PlayerExploreDungeon 标志）" % did
+		note = "已通关「%s」，全部 %d 间房间已探索。" % [_dungeon_title(did, data), int(r.room_number)]
 	return {"note": note}
 
 
@@ -718,23 +735,27 @@ func _writeback_climax(win: bool) -> Dictionary:
 func _writeback_battlethon(win: bool) -> Dictionary:
 	var data := _json(DATA_BATTLETHON)
 	if data.is_empty():
-		return {"note": "缺少 battlethon.json"}
+		return {"note": "未找到竞技场资料，无法结算。"}
 	var st := BattlethonSystem.from_save(SaveSystem.data.get("battlethon", null), data)
 	var r := BattlethonSystem.resolve_battle(st, win, data)
 	if not bool(r.get("ok", false)):
-		return {"note": "竞技场结算失败：%s" % String(r.get("reason", ""))}
+		return {"note": "本轮挑战已结束，请重新入场。"}
 	SaveSystem.data["battlethon"] = BattlethonSystem.to_save(r["state"])
 	if win:
-		return {"note": "第 %d 场胜利（记账 +%d 金 / +%d 库雷斯塔，回竞技场领取）" % [
+		return {"note": "第 %d 场胜利，获得 %d 金和 %d 水晶，请回竞技场领取。" % [
 			int(r.get("streak", 0)), int((r.get("reward", {}) as Dictionary).get("gold", 0)),
 			int((r.get("reward", {}) as Dictionary).get("kurestal", 0))]}
 	return {"note": "失败：连胜清零（已赢取的奖励仍可领取）"}
 
 
 func _writeback_training(win: bool) -> Dictionary:
+	var today := int(SaveSystem.data.get("day", 1))
+	if int(SaveSystem.data.get("sparring_day", -1)) == today:
+		return {"gold": 0, "note": "今日切磋奖励已领取"}
+	SaveSystem.data.sparring_day = today
 	var gold := 50 if win else 10
 	_grant(gold, 0)
-	return {"gold": gold, "note": "训练场演示战（与旧版一致）"}
+	return {"gold": gold, "note": "今日首次切磋"}
 
 
 func _grant(gold: int, kure: int) -> void:
@@ -746,30 +767,24 @@ func _grant(gold: int, kure: int) -> void:
 
 # ── 各系统存档状态重建（与对应场景的 _load_state 同源同规则）──────────
 
-func _quest_state() -> Dictionary:
-	var st := QuestSystem.new_state()
-	var saved = SaveSystem.data.get("quests", null)
-	if saved is Dictionary:
-		for qid: String in ((saved as Dictionary).get("completed_quests", []) as Array):
-			st["completed"][qid] = true
-		var active = (saved as Dictionary).get("active_quests", {})
-		if active is Dictionary:
-			for qid: String in (active as Dictionary).keys():
-				st["active"][qid] = {"days_left": int(active[qid]), "accepted_day": 0}
-		var rep = (saved as Dictionary).get("reputation", {})
-		if rep is Dictionary:
-			for t: String in st["reputation"].keys():
-				if rep.has(t):
-					st["reputation"][t] = {
-						"tier": int(rep[t].get("tier", 0)),
-						"points": int(rep[t].get("points", 0)),
-					}
-		var ts = (saved as Dictionary).get("total_story", {})
-		if ts is Dictionary:
-			for t: String in st["total_story"].keys():
-				if ts.has(t):
-					st["total_story"][t] = int(ts[t])
-	return st
+func _quest_state(migrate: bool = true) -> Dictionary:
+	var saved = SaveSystem.data.get("quests", {})
+	var data := _json(DATA_QUESTS)
+	var state := QuestSystem.from_save(saved, data)
+	if migrate and saved is Dictionary and not saved.is_empty():
+		var progress := QuestSystem.sync_achievements(SaveSystem.data, state, data.get("quests", {}),
+			_json("res://data/achievements.json"), ContentDB.get_dlc())
+		var reputation = saved.get("reputation", {})
+		var changed := false
+		for faction: String in state.reputation:
+			if reputation is Dictionary and reputation.get(faction) is Dictionary:
+				var tier := int(state.reputation[faction].tier)
+				if int(reputation[faction].get("tier", -1)) != tier:
+					reputation[faction]["tier"] = tier
+					changed = true
+		if changed or progress.changed:
+			SaveSystem.save_game()
+	return state
 
 
 func _siege_points(data: Dictionary) -> Dictionary:
@@ -788,26 +803,7 @@ func _siege_points(data: Dictionary) -> Dictionary:
 
 
 func _league_state(data: Dictionary) -> Dictionary:
-	var saved = SaveSystem.data.get("league", null)
-	if saved is Dictionary and (saved as Dictionary).has("league_id"):
-		return {
-			"league_id": String(saved.get("league_id", "village")),
-			"league_index": int(saved.get("league_index", 0)),
-			"current_match": int(saved.get("current_match", 0)),
-			"total_match": int(saved.get("total_match", 3)),
-			"win": int(saved.get("win", 0)),
-			"loss": int(saved.get("loss", 0)),
-			"unknown": int(saved.get("unknown", 0)),
-			"ranking_points": int(saved.get("ranking_points", 0)),
-			"total_league_passed": int(saved.get("total_league_passed", 0)),
-			"complete_one_league": bool(saved.get("complete_one_league", false)),
-			"league_repeat": int(saved.get("league_repeat", 0)),
-			"season_day": int(saved.get("season_day", 0)),
-			"days_left": int(saved.get("days_left", 28)),
-			"last_rank": int(saved.get("last_rank", 0)),
-			"finished": bool(saved.get("finished", false)),
-		}
-	return LeagueSystem.new_season(0, data)
+	return LeagueSystem.from_save(SaveSystem.data.get("league"), data)
 
 
 # ── 数据装载 ──────────────────────────────────────────────
