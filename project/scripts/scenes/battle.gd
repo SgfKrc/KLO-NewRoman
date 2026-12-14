@@ -41,7 +41,15 @@ const BG_COLOR := Color("#291E3B")
 const GROUND_COLOR := Color("#1B1428")
 const GROUND_Y := 560.0
 const END_DELAY := 1.2
-const RESULT_HOLD := 2.5
+const REPORTS := {
+	"league": ["看台响起欢呼，这场胜利记入联赛战绩。", "对手赢下这一场。回到联赛，查看下一轮的对阵。"],
+	"quest": ["委托顺利完成，雇主送来了报酬。", "队伍未能完成委托，回到任务列表重新部署吧。"],
+	"siege": ["城门大开，这片领地已归入你的版图。", "守军挡住了这次进攻。整顿队伍后再来挑战。"],
+	"dungeon": ["守卫已败，探险进度已更新。", "队伍撤回了入口。准备妥当后再来挑战。"],
+	"battlethon": ["挑战成功！继续连胜能赢得更丰厚的奖励。", "本轮挑战结束，回到竞技场查看成绩。"],
+	"climax": ["加冕的钟声响起，七位选帝侯见证了胜利。", "加冕之战尚未结束。回到联赛，重整旗鼓。"],
+	"training": ["切磋获胜，回训练场安排下一次练习吧。", "这次切磋落败了。试试调整训练项目。"],
+}
 const BAR_W := 100.0
 const PLATE_W := 112.0
 const PLATE_HALF := 56.0
@@ -88,7 +96,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _engine == null or _settled:
 		return
-	var events: Array = _engine.step(delta)
+	var speed := clampi(int(SaveSystem.data.get("settings", {}).get("speed", 1)), 1, 3)
+	var events: Array = []
+	for step in speed:
+		events.append_array(_engine.step(delta))
+		if _engine.finished:
+			break
 	_sync_units()
 	for ev in events:
 		_handle_event(ev)
@@ -221,15 +234,17 @@ func _spawn_unit(u: Dictionary) -> void:
 	_shadows[uid] = shadow
 
 	# 名牌背板 + HP 文本 + 血条
-	var plate := UI.panel(self, Rect2(float(u["x"]) - PLATE_HALF, GROUND_Y - 200.0, PLATE_W, 50),
+	var plate_top := GROUND_Y - 224.0
+	var plate := UI.panel(self, Rect2(float(u["x"]) - PLATE_HALF, plate_top, PLATE_W, 40),
 		{"tint": Color(0.12, 0.08, 0.18, 0.72), "margin": 10, "z": 3})
 	plate.name = "Plate_%s" % uid
 	_plates[uid] = plate
 
 	var l := Label.new()
 	l.text = "%s  HP %d" % [uid_to_name(uid), int(u["hp"])]
-	l.position = Vector2(float(u["x"]) - LABEL_W * 0.5, GROUND_Y - 198.0)
+	l.position = Vector2(float(u["x"]) - LABEL_W * 0.5, plate_top + 2.0)
 	l.size = Vector2(LABEL_W, 22)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 12)
@@ -243,7 +258,7 @@ func _spawn_unit(u: Dictionary) -> void:
 
 	var bar_bg := ColorRect.new()
 	bar_bg.color = Color(0.05, 0.03, 0.08, 0.85)
-	bar_bg.position = Vector2(float(u["x"]) - BAR_W * 0.5, GROUND_Y - 176.0)
+	bar_bg.position = Vector2(float(u["x"]) - BAR_W * 0.5, plate_top + 25.0)
 	bar_bg.size = Vector2(BAR_W, 7)
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_bg.z_index = 4
@@ -540,6 +555,11 @@ func _on_hit(ev: Dictionary) -> void:
 func _on_die(ev: Dictionary) -> void:
 	var uid := String(ev["unit"])
 	_dead[uid] = true
+	if _plates.has(uid):
+		_plates[uid].hide()
+		_hp_labels[uid].hide()
+		_hp_bars[uid].bg.hide()
+		_hp_bars[uid].fg.hide()
 	var s := _sprites.get(uid) as AnimatedSprite2D
 	if s:
 		s.play("die")
@@ -563,7 +583,7 @@ func _float_text(unit_id: String, text: String, color: Color) -> void:
 		return
 	var l := Label.new()
 	l.text = text
-	l.position = s.position + Vector2(-60, -180)
+	l.position = s.position + Vector2(-60, -118)
 	l.size = Vector2(120, 30)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 22)
@@ -583,6 +603,7 @@ func _float_text(unit_id: String, text: String, color: Color) -> void:
 # ── 每帧同步（权威位置 → 表现） ────────────────────────────
 
 func _sync_units() -> void:
+	var occupied: Array[Rect2] = []
 	if _engine == null:
 		return
 	for u: Dictionary in _engine.units:
@@ -596,20 +617,35 @@ func _sync_units() -> void:
 		var sh := _shadows.get(uid) as TextureRect
 		if sh:
 			sh.position.x = x - sh.size.x * 0.5
+		if _dead.has(uid):
+			continue
 		var plate := _plates.get(uid) as Panel
+		var position_x := clampf(x, PLATE_HALF + 4, UI.VW - PLATE_HALF - 4)
+		var position_y := GROUND_Y - 224.0
+		for lane in 6:
+			var space := Rect2(position_x - PLATE_HALF, position_y, PLATE_W, 40)
+			var free := true
+			for taken in occupied:
+				if taken.intersects(space.grow(2)):
+					free = false
+					break
+			if free or lane == 5:
+				occupied.append(space)
+				break
+			position_y -= 44.0
 		if plate:
-			plate.position.x = x - PLATE_HALF
+			plate.position = Vector2(position_x - PLATE_HALF, position_y)
 		var l := _hp_labels.get(uid) as Label
 		if l:
-			l.position.x = x - LABEL_W * 0.5
+			l.position = Vector2(position_x - LABEL_W * 0.5, position_y + 2)
 			l.text = "%s  HP %d" % [uid_to_name(uid), int(ceil(maxf(0.0, float(u["hp"]))))]
 		var bar: Dictionary = _hp_bars.get(uid, {})
 		if not bar.is_empty():
 			var bg := bar["bg"] as ColorRect
 			var fg := bar["fg"] as ColorRect
 			var w := float(bar["w"])
-			bg.position.x = x - w * 0.5
-			fg.position.x = bg.position.x
+			bg.position = Vector2(position_x - w * 0.5, position_y + 25)
+			fg.position = bg.position
 			var ratio := clampf(float(u["hp"]) / maxf(1.0, float(u["max_hp"])), 0.0, 1.0)
 			fg.size = Vector2(w * ratio, 7)
 	_sync_projectiles()
@@ -638,12 +674,19 @@ func _on_battle_end() -> void:
 	# A1：按上下文来源回写（任务/围城/联赛/地下城/Battlethon 各自的 resolve + 存档）
 	var summary: Dictionary = GameState.apply_battle_result(win)
 	_show_result(win, summary)
-	await get_tree().create_timer(RESULT_HOLD).timeout
-	var ret := String(_ctx.get("return_scene", ""))
-	if ret.is_empty():
-		GameState.goto_menu()
+
+
+func _leave_result() -> void:
+	var destination := String(_ctx.get("return_scene", ""))
+	if destination.is_empty():
+		GameState.goto_hub()
 	else:
-		GameState.goto_scene(ret)
+		GameState.goto_scene(destination)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if has_node("ResultBoard") and event.is_action_pressed("ui_cancel"):
+		_leave_result()
 
 
 func _show_result(win: bool, summary: Dictionary) -> void:
@@ -652,59 +695,30 @@ func _show_result(win: bool, summary: Dictionary) -> void:
 	if int(rewards.get("gold", 0)) != 0:
 		parts.append("+%d 金" % int(rewards["gold"]))
 	if int(rewards.get("kurestal", 0)) != 0:
-		parts.append("+%d Kurestal" % int(rewards["kurestal"]))
+		parts.append("+%d 水晶" % int(rewards["kurestal"]))
 	if int(rewards.get("rep_points", 0)) != 0:
 		parts.append("+%d 声望" % int(rewards["rep_points"]))
 	if parts.is_empty():
-		parts.append("无金币奖励")
+		parts.append("奖励已计入竞技场，可回场领取" if win and summary.get("source") == "battlethon" else "本场无直接奖励")
 	var title := "胜利" if win else "失败"
 	var color := Color("#E1A557") if win else Color("#D5531C")
-	# 结算背板（九宫格面板），文字压在它上面
-	var board := UI.panel(self, Rect2(340, 140, 600, 172),
-		{"tint": Color(0.10, 0.07, 0.15, 0.90), "margin": 16, "z": 30})
+	var board := UI.panel(self, Rect2(306, 156, 668, 354), {"z": 30})
 	board.name = "ResultBoard"
-	var label := Label.new()
-	label.text = title
-	label.position = Vector2(340, 154)
-	label.size = Vector2(600, 76)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 52)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", UI.INK)
-	label.add_theme_constant_override("outline_size", 6)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-	label.add_theme_constant_override("shadow_offset_x", 2)
-	label.add_theme_constant_override("shadow_offset_y", 3)
-	label.z_index = 31
-	add_child(label)
-
-	# 来源 · 难度 · 奖励（来自 GameState.apply_battle_result 的摘要）
-	var sub := Label.new()
-	sub.text = "%s · %s难度　%s" % [
-		String(summary.get("label", "战斗")),
-		GameState.difficulty_zh(int(summary.get("difficulty", 0))), " · ".join(parts)]
-	sub.position = Vector2(340, 230)
-	sub.size = Vector2(600, 26)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 19)
-	sub.add_theme_color_override("font_color", Color("#F5F3F5"))
-	sub.add_theme_color_override("font_outline_color", UI.INK)
-	sub.add_theme_constant_override("outline_size", 3)
-	sub.z_index = 31
-	add_child(sub)
-
-	var note := Label.new()
-	note.text = String(summary.get("note", ""))
-	note.position = Vector2(340, 264)
-	note.size = Vector2(600, 24)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.add_theme_font_size_override("font_size", 15)
-	note.add_theme_color_override("font_color", Color(0.86, 0.80, 0.94, 0.9))
-	note.add_theme_color_override("font_outline_color", UI.INK)
-	note.add_theme_constant_override("outline_size", 2)
-	note.z_index = 31
-	add_child(note)
+	board.add_theme_stylebox_override("panel", UI.surface(Color("#211832f7"), color, 18))
+	UI.label(board, title, Vector2(24, 24), 620, 45, color, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var source := String(summary.get("source", "training"))
+	var lines: Array = REPORTS.get(source, REPORTS.training)
+	var report := UI.label(board, lines[0 if win else 1], Vector2(32, 96), 604, 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	report.name = "Report"
+	report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UI.divider(board, Vector2(56, 158), 556, color, 0.48)
+	var context := UI.label(board, "%s  ·  %s难度" % [summary.get("label", "战斗"), GameState.difficulty_zh(int(summary.get("difficulty", 0)))], Vector2(32, 176), 604, 16, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	context.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.label(board, "   ·   ".join(parts), Vector2(32, 214), 604, 21, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER)
+	var done := UI.royal_button(board, "继续", Rect2(204, 274, 260, 52), "primary", 21)
+	done.name = "Continue"
+	done.pressed.connect(_leave_result)
+	done.grab_focus()
 
 	AudioBus.play_sfx(load(SFX_WIN if win else SFX_LOSE))
 
@@ -748,13 +762,13 @@ func _build_hud() -> void:
 	var bar := UI.panel(self, Rect2(0, 0, 1280, 76),
 		{"tint": Color(0.10, 0.07, 0.15, 0.86), "margin": 10, "z": 20})
 	bar.name = "HudBar"
-	var title := UI.label(self, "BATTLE", Vector2(40, 14), 400.0, 34, UI.GOLD,
+	var title := UI.label(self, "战斗  ·  BATTLE", Vector2(40, 6), 400.0, 34, UI.GOLD,
 		HORIZONTAL_ALIGNMENT_LEFT, 4)
 	title.name = "HudTitle"
 	title.z_index = 21
-	var sub := UI.label(self, "%s · %s难度 · 敌方 %d 体　%s" % [
+	var sub := UI.label(self, "%s · %s难度 · 敌方 %d 人" % [
 		String(_ctx.get("label", "战斗")), GameState.difficulty_zh(int(_ctx.get("difficulty", 0))),
-		(_ctx.get("enemies", []) as Array).size(), String(_ctx.get("detail", ""))],
+		(_ctx.get("enemies", []) as Array).size()],
 		Vector2(42, 50), 640.0, 14, Color(0.86, 0.80, 0.94, 0.66), HORIZONTAL_ALIGNMENT_LEFT, 2)
 	sub.z_index = 21
 	var ally_tag := UI.label(self, "◀ 我方（左）", Vector2(700, 26), 240.0, 18,

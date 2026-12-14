@@ -1,19 +1,26 @@
 extends Control
 ## 开场漫画（原版 o10_c：逐页插画 + 底部旁白 + SKIP/翻页，见 tmp/shots/orig/o10_c.png）。
 ##
-## 素材：原版开场动画 APK `assets/TKL2Intro.mp4`（1280×720，80s）按 6~7s 抽帧到
-## `assets/intro/comic_01..12.jpg` —— 这就是原版开场的真实画面（英文旁白是原版烧录字幕），
-## 本场景只负责分页播放与中文界面（跳过/翻页/页码），**不另写剧情文本**。
-##
-## 找不到抽帧素材时退回「场景图 + 说明」的简版（不编造剧情）：见 _fallback_pages()。
-##
 ## 流程：主菜单选槽 → 难度 → comic → Hub。可随时跳过（Esc / 跳过按钮）。
 
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
 const FRAME_DIR := "res://assets/intro/"
 const PAGE_SECONDS := 7.0
-const FRAME_EXTS := ["jpg", "jpeg", "png", "webp"]
+const CAPTIONS := [
+	"在王国的边境，骑士们为联赛厉兵秣马。",
+	"只有最出色的勇士，才有机会走进王宫。",
+	"高墙之内，国王还不知道危险已悄然逼近。",
+	"不久，国王便成了一场刺杀的目标。",
+	"皇家骑士惠特尼为此献出了生命。",
+	"黑骑士克雷格随即被任命为摄政王。",
+	"国王宣布再度举办联赛，选拔一名新的近卫骑士。",
+	"消息越过山川，传到了偏远的村庄。",
+	"夕阳下，一位年轻人决定踏上征途。",
+	"月色照亮了通往王都的路。",
+	"城门开启，等待他的是来自各地的劲敌。",
+	"国王联赛 · 奥德赛",
+]
 
 ## 无抽帧素材时的简版分页（场景图条带；只是占位，不声称是原版漫画）
 const FALLBACK_SCENES := ["capital", "village", "quest_forest", "city", "king_chamber", "catacombs"]
@@ -29,6 +36,7 @@ var _page_rect: TextureRect
 var _caption: Label
 var _counter: Label
 var _timer: Timer
+var _progress: ColorRect
 
 
 func _ready() -> void:
@@ -37,7 +45,6 @@ func _ready() -> void:
 	if pages.is_empty():
 		pages = _fallback_pages()
 	_show_page(0)
-	_start_auto()
 
 
 # ══════════════════════════════════════════════════════════
@@ -47,32 +54,19 @@ func _ready() -> void:
 ## 按文件名排序读 assets/intro/ 下的抽帧。
 func _load_pages() -> Array:
 	var out: Array = []
-	var dir := DirAccess.open(FRAME_DIR)
-	if dir == null:
-		return out
-	var files: Array[String] = []
-	dir.list_dir_begin()
-	var name := dir.get_next()
-	while name != "":
-		if not dir.current_is_dir() and FRAME_EXTS.has(name.get_extension().to_lower()):
-			files.append(name)
-		name = dir.get_next()
-	dir.list_dir_end()
-	files.sort()
-	for f: String in files:
-		var t := load(FRAME_DIR + f) as Texture2D
-		if t != null:
-			out.append({"tex": t, "caption": ""})
+	for page in CAPTIONS.size():
+		var path := FRAME_DIR + "comic_%02d.jpg" % (page + 1)
+		if ResourceLoader.exists(path):
+			out.append({"tex": load(path), "caption": CAPTIONS[page]})
 	return out
 
 
-## 简版：场景图条带 + 明确标注「素材缺失」，不编造剧情。
 func _fallback_pages() -> Array:
 	var out: Array = []
 	for s: String in FALLBACK_SCENES:
 		var t := UI.region("res://assets/scenes/%s.png" % s, UI.SCENE_RECT)
 		if t != null:
-			out.append({"tex": t, "caption": "开场漫画帧未导出（原版 TKL2Intro.mp4）· 场景图 %s" % s})
+			out.append({"tex": t, "caption": CAPTIONS[out.size()]})
 	return out
 
 
@@ -99,18 +93,15 @@ func _build() -> void:
 	add_child(_page_rect)
 
 	# 底部渐暗 + 旁白
-	UI.vgradient(self, Color(0.01, 0.0, 0.03, 0.0), Color(0.01, 0.0, 0.03, 0.88),
-		Rect2(0, UI.VH - 170, UI.VW, 170), 2)
-
-	_caption = UI.label(self, "", Vector2(90, UI.VH - 118), UI.VW - 180, 24,
-		Color(1, 1, 1, 0.96), HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_caption = UI.label(self, "", Vector2(125, 632), 1030, 23,
+		UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	_caption.name = "Caption"
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.size = Vector2(UI.VW - 180, 70)
+	_caption.size = Vector2(1030, 66)
 	_caption.z_index = 3
 
-	_counter = UI.label(self, "", Vector2(40, UI.VH - 44), 200.0, 15,
+	_counter = UI.label(self, "", Vector2(128, 680), 200.0, 15,
 		Color(0.88, 0.84, 0.95, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_counter.name = "Counter"
 
@@ -120,18 +111,23 @@ func _build() -> void:
 	skip.pressed.connect(skip_comic)
 
 	# 翻页（原版 o10_c 左下 ◀ / 右下 ▶）
-	var prev := UI.button(self, "◀", Rect2(34, UI.VH - 96, 74, 62), "plain", 24)
+	var prev := UI.button(self, "◀", Rect2(34, 638, 72, 52), "plain", 24)
 	prev.name = "PrevButton"
 	prev.pressed.connect(prev_page)
-	var next := UI.button(self, "▶", Rect2(UI.VW - 108, UI.VH - 96, 74, 62), "plain", 24)
+	var next := UI.button(self, "▶", Rect2(1174, 638, 72, 52), "plain", 24)
 	next.name = "NextButton"
 	next.pressed.connect(next_page)
 
-	var hint := UI.label(self, "空格 / → 下一页 · Esc 跳过", Vector2(0, UI.VH - 30), UI.VW - 130, 13,
+	var hint := UI.label(self, "空格 / → 下一页 · Esc 跳过", Vector2(0, 680), UI.VW - 130, 13,
 		Color(0.86, 0.82, 0.94, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 2)
 	hint.name = "Hint"
 	hint.size = Vector2(UI.VW - 130, 18)
 
+	_progress = ColorRect.new()
+	_progress.color = UI.GOLD_HI
+	_progress.position = Vector2(0, 715)
+	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_progress)
 	_timer = Timer.new()
 	_timer.name = "PageTimer"
 	_timer.wait_time = PAGE_SECONDS
@@ -150,6 +146,9 @@ func _show_page(i: int) -> void:
 		_counter.text = "0 / 0"
 		return
 	index = clampi(i, 0, pages.size() - 1)
+	_progress.size = Vector2(UI.VW * float(index + 1) / pages.size(), 5)
+	$PrevButton.disabled = index == 0
+	_start_auto()
 	var page: Dictionary = pages[index]
 	_page_rect.texture = page.get("tex", null)
 	_caption.text = String(page.get("caption", ""))

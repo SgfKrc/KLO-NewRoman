@@ -40,15 +40,15 @@ const PREMIUM_RECT := Rect2(861, 100, 297, 250)
 const SPONSOR_RECT := Rect2(922, 40, 176, 44)
 
 ## 主行动 / 次级按钮位置（1280×720，按 o4_town 归一化坐标换算）
-const BTN_START := Rect2(215, 372, 330, 100)
-const BTN_CONTINUE := Rect2(295, 502, 150, 76)
-const BTN_QUIT := Rect2(470, 502, 150, 76)
+const BTN_START := Rect2(215, 370, 330, 84)
+const BTN_CONTINUE := Rect2(215, 472, 190, 56)
+const BTN_QUIT := Rect2(421, 472, 124, 56)
 
 ## 槽位面板几何（原版 slottab 602×266 等比放大）
-const PANEL_RECT := Rect2(260, 190, 760, 336)
+const PANEL_RECT := Rect2(260, 146, 760, 428)
 const CARD_SIZE := Vector2(176, 176)
 const CARD_X := [340.0, 552.0, 764.0]
-const CARD_Y := 258.0
+const CARD_Y := 264.0
 
 ## 测试钩子：false 时按钮不切场景（headless 测试用）
 var navigate := true
@@ -72,6 +72,8 @@ var _sfx_button: TextureButton
 ## DLC 开关（存档区的「魔幻神罗 DLC」勾选按钮 + 一行状态提示）
 var _dlc_button: Button
 var _dlc_hint: Label
+var _new_dlc := false
+var _slot_note: Label
 
 
 func _ready() -> void:
@@ -214,7 +216,7 @@ func _build_bottom_bar() -> void:
 	bar.color = Color(0.10, 0.05, 0.16, 0.86)
 	bar.position = Vector2(0, UI.VH - 64)
 	bar.size = Vector2(UI.VW, 64)
-	bar.z_index = 4
+	bar.z_index = 0
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
 
@@ -228,7 +230,7 @@ func _build_bottom_bar() -> void:
 	copyright.name = "Copyright"
 	copyright.size = Vector2(760, 18)
 
-	var ver := UI.label(self, "v0.4 · 3 存档槽 / 开场漫画 / 制作组", Vector2(260, UI.VH - 38),
+	var ver := UI.label(self, "KLO  ·  非官方重制版", Vector2(260, UI.VH - 38),
 		760.0, 11, Color(0.84, 0.80, 0.94, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 2)
 	ver.name = "Version"
 	ver.size = Vector2(760, 16)
@@ -258,7 +260,9 @@ func _build_slot_panel() -> void:
 
 	UI.modal_mask(_slot_layer, 0.62)
 
-	UI.pic(_slot_layer, UI.ATLAS_MM, UI.SPR_MM_SLOTTAB, PANEL_RECT, Color(1, 1, 1, 0.99), 41)
+	var frame := UI.panel(_slot_layer, PANEL_RECT, {"z": 41})
+	frame.add_theme_stylebox_override("panel", UI.surface(Color("#2b1c40"), UI.GOLD_HI, 16))
+	UI.divider(_slot_layer, Vector2(300, 244), 680, UI.GOLD_HI, 0.4).z_index = 42
 
 	# 第一步：3 张存档卡（与难度步互斥显示）
 	_slots_step = Control.new()
@@ -267,22 +271,25 @@ func _build_slot_panel() -> void:
 	_slots_step.size = Vector2(UI.VW, UI.VH)
 	_slot_layer.add_child(_slots_step)
 
-	var title := UI.label(_slots_step, "选择存档", Vector2(PANEL_RECT.position.x + 40, 200),
+	var title := UI.label(_slots_step, "选择存档", Vector2(PANEL_RECT.position.x + 40, 170),
 		300.0, 24, Color(1, 0.96, 0.88), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	title.name = "SlotTitle"
 	title.z_index = 42
 
 	var close := UI.button(_slot_layer, "关闭",
-		Rect2(PANEL_RECT.position.x + PANEL_RECT.size.x - 160, 198, 100, 30), "plain", 15)
+		Rect2(PANEL_RECT.position.x + PANEL_RECT.size.x - 140, 166, 100, 40), "plain", 15)
 	close.name = "SlotClose"
 	close.z_index = 43
 	close.pressed.connect(close_slots)
 
-	# 三张存档卡（原版 NEW GAME / 存档 贴图，中文标签在卡片下方，不与贴图英文重叠）
 	for i in SaveSystem.SLOT_COUNT:
 		var x: float = CARD_X[i]
-		var hit := UI.plate_button(_slots_step, "",
-			Rect2(x, CARD_Y, CARD_SIZE.x, CARD_SIZE.y), UI.ATLAS_MM, UI.SPR_MM_SLOT_NEW, 18)
+		var hit := UI.button(_slots_step, "", Rect2(x, CARD_Y, CARD_SIZE.x, CARD_SIZE.y), "royal", 18)
+		var emblem := UI.pic(hit, UI.ATLAS_GENERIC, "ui_league_icon_medium_village", Rect2(59, 16, 58, 58))
+		emblem.name = "Emblem"
+		var summary := UI.label(hit, "", Vector2(8, 82), 160, 16, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 1)
+		summary.name = "Summary"
+		summary.size.y = 76
 		hit.name = "Slot%d" % i
 		hit.z_index = 42
 		hit.pressed.connect(choose_slot.bind(i))
@@ -294,8 +301,8 @@ func _build_slot_panel() -> void:
 		lbl.z_index = 43
 		_slot_labels.append(lbl)
 
-		var ow := UI.button(_slots_step, "覆盖", Rect2(x + 38, CARD_Y + CARD_SIZE.y + 30, 100, 30),
-			"plain", 15)
+		var ow := UI.button(_slots_step, "重新开始", Rect2(x + 38, CARD_Y + CARD_SIZE.y + 46, 100, 38),
+			"danger", 15)
 		ow.name = "Overwrite%d" % i
 		ow.z_index = 43
 		ow.visible = false
@@ -308,12 +315,15 @@ func _build_slot_panel() -> void:
 	_difficulty_step.position = Vector2.ZERO
 	_difficulty_step.size = Vector2(UI.VW, UI.VH)
 	_difficulty_step.visible = false
+	_difficulty_step.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot_layer.add_child(_difficulty_step)
 
-	var dtitle := UI.label(_difficulty_step, "开局难度", Vector2(PANEL_RECT.position.x + 40, 200),
+	var dtitle := UI.label(_difficulty_step, "开局难度", Vector2(PANEL_RECT.position.x + 40, 170),
 		300.0, 24, Color(1, 0.96, 0.88), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	dtitle.name = "DifficultyTitle"
 	dtitle.z_index = 42
+	_slot_note = UI.label(_difficulty_step, "", Vector2(300, 212), 680, 15, UI.GOLD_HI)
+	_slot_note.z_index = 42
 
 	for i in 3:
 		var b := Button.new()
@@ -350,15 +360,15 @@ func _build_slot_panel() -> void:
 # ══════════════════════════════════════════════════════════
 
 func _build_dlc_switch() -> void:
-	_dlc_button = UI.button(_slots_step, "", Rect2(PANEL_RECT.position.x + 350, 198, 240, 30),
+	_dlc_button = UI.button(_slots_step, "", Rect2(PANEL_RECT.position.x + 348, 166, 244, 40),
 		"plain", 15)
 	_dlc_button.name = "DlcToggle"
 	_dlc_button.toggle_mode = true
 	_dlc_button.z_index = 43
-	_dlc_button.tooltip_text = "《魔幻神罗》DLC-1：七选帝侯 / 南北张力 / 加冕决战 Boss 覆盖层。\n取消勾选 = 原版内容（行为与 DLC 引入前完全一致）。"
+	_dlc_button.tooltip_text = "选择新游戏的世界设定。已有存档按各自的设置继续。"
 	_dlc_button.toggled.connect(_on_dlc_toggled)
 
-	_dlc_hint = UI.label(_slots_step, "", Vector2(PANEL_RECT.position.x + 40, 230), 700.0, 12,
+	_dlc_hint = UI.label(_slots_step, "", Vector2(PANEL_RECT.position.x + 40, 213), 680.0, 14,
 		Color(0.86, 0.80, 0.96, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_dlc_hint.name = "DlcHint"
 	_dlc_hint.z_index = 43
@@ -387,29 +397,32 @@ func set_dlc_enabled(on: bool) -> bool:
 func _refresh_dlc_switch() -> void:
 	if _dlc_button == null:
 		return
-	var on := is_dlc_enabled()
+	var on := _new_dlc if _step != "closed" else is_dlc_enabled()
 	_dlc_button.set_pressed_no_signal(on)
 	_dlc_button.text = "魔幻神罗 DLC：%s" % ("开启" if on else "未启用")
 	UI.style_button(_dlc_button, "action" if on else "plain", 15)
 	if _dlc_hint != null:
-		_dlc_hint.text = ("DLC 覆盖层已启用：七选帝侯 / 南北张力 / 加冕决战 Boss（部分界面重启后完全生效）"
-			if on else "DLC 未启用：当前为原版内容（行为与 DLC 引入前完全一致）")
+		_dlc_hint.text = ("新游戏将开启七选帝侯角逐与加冕决战。已有存档保持原设定。"
+			if on else "新游戏使用原版内容，未启用扩展。选择已有存档可继续上次的旅程。")
 
 
 func _on_dlc_toggled(on: bool) -> void:
-	set_dlc_enabled(on)
+	if _step == "closed":
+		set_dlc_enabled(on)
+	else:
+		_new_dlc = on
+		_refresh_dlc_switch()
 
 
-# ══════════════════════════════════════════════════════════
-# 槽位逻辑（测试直接调这些方法）
-# ══════════════════════════════════════════════════════════
-
-## 该槽点下去是什么动作："continue"（有档→继续）/ "new"（空槽→新建）
 func slot_action(slot: int) -> String:
 	return "continue" if SaveSystem.has_slot(slot) else "new"
 
 
 func open_slots() -> void:
+	_new_dlc = is_dlc_enabled()
+	for child in get_children():
+		if child is BaseButton:
+			child.focus_mode = Control.FOCUS_NONE
 	_step = "slots"
 	_selected_slot = -1
 	_slot_layer.visible = true
@@ -417,9 +430,16 @@ func open_slots() -> void:
 	_difficulty_step.visible = false
 	_refresh_slots()
 	_refresh_dlc_switch()
+	if _slot_cards[0].disabled:
+		_dlc_button.grab_focus()
+	else:
+		_slot_cards[0].grab_focus()
 
 
 func close_slots() -> void:
+	for child in get_children():
+		if child is BaseButton:
+			child.focus_mode = Control.FOCUS_ALL
 	_step = "closed"
 	_selected_slot = -1
 	if _slot_layer != null:
@@ -437,36 +457,56 @@ func choose_slot(slot: int) -> void:
 ## 新建/覆盖：重置内存数据到默认值并切到该槽，进入难度步（此时**不落盘**）。
 func begin_new_game(slot: int) -> void:
 	_selected_slot = clampi(slot, 0, SaveSystem.SLOT_COUNT - 1)
-	SaveSystem.new_game(_selected_slot)
-	_difficulty = GameState.difficulty_index()
+	_difficulty = 0
+	var existing := SaveSystem.has_slot(_selected_slot)
+	_slot_note.text = "存档 %d  ·  %s%s" % [_selected_slot + 1,
+		"魔幻神罗" if _new_dlc else "原版", "  ·  开始后将替换已有进度" if existing else ""]
+	_begin_button.text = "确认覆盖…" if existing else "开始奥德赛"
 	_step = "difficulty"
 	_slot_layer.visible = true
 	_slots_step.visible = false
 	_difficulty_step.visible = true
 	_refresh_difficulty()
+	_diff_buttons[_difficulty].grab_focus()
 
 
 ## 确认新游戏：难度 + 数据落盘到选中槽，然后进开场漫画。
 func confirm_new_game() -> void:
 	if _selected_slot < 0:
 		return
+	if SaveSystem.has_slot(_selected_slot):
+		var summary := SaveSystem.slot_summary(_selected_slot)
+		UI.confirm(self, "重新开始存档 %d？" % (_selected_slot + 1),
+			"将替换第 %d 天的进度。此操作无法撤销。" % int(summary.day) if summary.exists else "该存档无法读取，仍要替换吗？",
+			"覆盖并开始", _start_new_game)
+	else:
+		_start_new_game()
+
+
+func _start_new_game() -> void:
+	var settings: Dictionary = SaveSystem.data.get("settings", {})
+	SaveSystem.new_game(_selected_slot)
+	SaveSystem.data["settings"] = settings
+	SaveSystem.data["dlc_enabled"] = DLC_ID if _new_dlc else ""
+	ContentDB.load_dlc()
 	GameState.set_difficulty(_difficulty)
 	SaveSystem.save_game(_selected_slot)
-	_step = "closed"
-	if _slot_layer != null:
-		_slot_layer.visible = false
+	close_slots()
 	if navigate:
 		GameState.goto_comic()
 
 
 ## 继续某个槽：读该槽 → Hub。
 func continue_slot(slot: int) -> void:
-	if not SaveSystem.load_game(slot):
+	if not SaveSystem.slot_summary(slot).exists or not SaveSystem.load_game(slot):
+		if _step == "closed":
+			open_slots()
+		_dlc_hint.text = "存档无法读取，请选择其他存档或检查备份。"
 		return
+	ContentDB.load_dlc()
+	_apply_audio_settings()
 	_difficulty = GameState.difficulty_index()
-	_step = "closed"
-	if _slot_layer != null:
-		_slot_layer.visible = false
+	close_slots()
 	if navigate:
 		GameState.goto_hub()
 
@@ -490,24 +530,20 @@ func _back_to_slots() -> void:
 func _refresh_slots() -> void:
 	for i in SaveSystem.SLOT_COUNT:
 		var has := SaveSystem.has_slot(i)
-		var hit: Button = _slot_cards[i] if i < _slot_cards.size() else null
-		if hit != null:
-			var plate: TextureRect = hit.get_node_or_null("Plate")
-			if plate != null:
-				var t := UI.sprite_from(UI.ATLAS_MM,
-					UI.SPR_MM_SLOT_SAVE if has else UI.SPR_MM_SLOT_NEW)
-				if t != null:
-					plate.texture = t
-		var lbl: Label = _slot_labels[i] if i < _slot_labels.size() else null
-		if lbl != null:
-			if has:
-				var s := SaveSystem.slot_summary(i)
-				lbl.text = "存档 %d · 第 %d 天" % [i + 1, int(s.get("day", 1))]
-			else:
-				lbl.text = "新游戏"
-		var ow: Button = _overwrite_buttons[i] if i < _overwrite_buttons.size() else null
-		if ow != null:
-			ow.visible = has
+		var hit: Button = _slot_cards[i]
+		var info := SaveSystem.slot_summary(i)
+		var summary := hit.get_node("Summary") as Label
+		var caption: Label = _slot_labels[i]
+		if info.exists:
+			caption.text = "存档 %d · 第 %d 天" % [i + 1, info.day]
+			summary.text = "%s难度\n金币  %d\n水晶  %d" % [GameState.difficulty_zh(info.difficulty), info.gold, info.kurestal]
+		else:
+			caption.text = "存档 %d" % (i + 1)
+			summary.text = "读取失败" if has else "新游戏"
+		hit.disabled = has and not info.exists
+		hit.get_node("Emblem").modulate = Color.WHITE if info.exists else Color(1, 1, 1, 0.38)
+		UI.style_button(hit, "royal" if info.exists else "plain", 17)
+		_overwrite_buttons[i].visible = has
 
 
 func _refresh_difficulty() -> void:
@@ -520,7 +556,7 @@ func _refresh_difficulty() -> void:
 
 
 func _on_difficulty(idx: int) -> void:
-	_difficulty = GameState.set_difficulty(idx)
+	_difficulty = clampi(idx, 0, 2) if _step == "difficulty" else GameState.set_difficulty(idx)
 	_refresh_difficulty()
 	# 已有存档时立即落盘；新建流程里等 confirm_new_game 统一写
 	if _step != "difficulty" and SaveSystem.has_save():
@@ -531,39 +567,8 @@ func _on_difficulty(idx: int) -> void:
 # 音量（原版底栏两只喇叭）
 # ══════════════════════════════════════════════════════════
 
-## AudioBus 只用 Master 一条总线（audio_bus.gd 不在本任务所有权内），
-## 这里在运行时补开 Music / SFX 两条总线并把它现有的播放器接过去，
-## 从而实现 BGM / SFX 分开静音；补总线失败时退回 Master 静音。
-func _ensure_buses() -> void:
-	for bus_name in ["Music", "SFX"]:
-		if AudioServer.get_bus_index(bus_name) < 0:
-			AudioServer.add_bus()
-			var idx := AudioServer.bus_count - 1
-			AudioServer.set_bus_name(idx, bus_name)
-			AudioServer.set_bus_send(idx, "Master")
-	var bgm = AudioBus.get("_bgm")
-	if bgm is AudioStreamPlayer:
-		(bgm as AudioStreamPlayer).bus = "Music"
-	var pool = AudioBus.get("_sfx_pool")
-	if pool is Array:
-		for p in pool:
-			if p is AudioStreamPlayer:
-				(p as AudioStreamPlayer).bus = "SFX"
-
-
 func _apply_audio_settings() -> void:
-	_ensure_buses()
-	var s: Dictionary = SaveSystem.data.get("settings", {})
-	var bgm_on := bool(s.get("bgm", true))
-	var sfx_on := bool(s.get("sfx", true))
-	var mi := AudioServer.get_bus_index("Music")
-	var si := AudioServer.get_bus_index("SFX")
-	if mi >= 0:
-		AudioServer.set_bus_mute(mi, not bgm_on)
-	elif bgm_on == false:
-		AudioServer.set_bus_mute(0, true)
-	if si >= 0:
-		AudioServer.set_bus_mute(si, not sfx_on)
+	AudioBus.apply_settings(SaveSystem.data.get("settings", {}))
 	_refresh_volume_icons()
 
 
@@ -589,14 +594,10 @@ func _toggle_audio(key: String) -> void:
 		s = {}
 	s[key] = not bool(s.get(key, true))
 	SaveSystem.data["settings"] = s
-	var bus := "Music" if key == "bgm" else "SFX"
-	var idx := AudioServer.get_bus_index(bus)
-	if idx >= 0:
-		AudioServer.set_bus_mute(idx, not bool(s[key]))
-	elif key == "bgm":
-		AudioServer.set_bus_mute(0, not bool(s[key]))
-	_refresh_volume_icons()
-	if SaveSystem.has_save():
+	if s[key] and float(s.get(key + "_volume", 1.0)) <= 0.0:
+		s[key + "_volume"] = 1.0
+	_apply_audio_settings()
+	if SaveSystem.slot_summary(SaveSystem.current_slot).exists:
 		SaveSystem.save_game()
 
 
@@ -628,5 +629,5 @@ func _unhandled_input(event: InputEvent) -> void:
 			close_slots()
 		return
 	# 调试快捷键：F2 进入训练场（也方便 headless 截图脚本用 PostMessage 触发）
-	if k == KEY_F2:
+	if UI.debug_enabled() and k == KEY_F2:
 		GameState.goto_training()

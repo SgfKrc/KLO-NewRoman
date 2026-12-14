@@ -204,21 +204,19 @@ static func style_button(btn: Button, kind: String = "primary", font_size: int =
 		normal = accent
 		hover = accent.lightened(0.16)
 		pressed = accent.darkened(0.18)
-	btn.add_theme_stylebox_override("normal", nine_box(UI_BTN, 9, normal, 18))
-	btn.add_theme_stylebox_override("hover", nine_box(UI_BTN_HI, 9, hover, 18))
-	btn.add_theme_stylebox_override("pressed", nine_box(UI_BTN_HI, 9, pressed, 18))
-	btn.add_theme_stylebox_override("disabled", nine_box(UI_BTN, 9, disabled, 18))
-	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button_skin(btn, normal, hover, pressed, disabled)
 	btn.add_theme_font_size_override("font_size", font_size)
 	btn.add_theme_color_override("font_color", label_color)
 	btn.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
 	btn.add_theme_color_override("font_pressed_color", GOLD)
 	btn.add_theme_color_override("font_disabled_color", MUTED)
 	btn.add_theme_color_override("font_outline_color", INK)
-	btn.add_theme_constant_override("outline_size", 3)
+	btn.add_theme_constant_override("outline_size", 1)
 	btn.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	btn.add_theme_constant_override("shadow_offset_x", 1)
 	btn.add_theme_constant_override("shadow_offset_y", 2)
+	if kind == "action":
+		gold_text(btn)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return btn
 
@@ -249,7 +247,7 @@ static func label(parent: Node, text: String, pos: Vector2, w: float, font_size:
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", INK)
-	l.add_theme_constant_override("outline_size", outline)
+	l.add_theme_constant_override("outline_size", mini(outline, 2) if font_size < 24 else outline)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	l.add_theme_constant_override("shadow_offset_x", 1)
 	l.add_theme_constant_override("shadow_offset_y", 2)
@@ -530,18 +528,17 @@ static func header_bar(parent: Node, title: String, subtitle: String = "",
 	p.size = Vector2(VW, height)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.z_index = 5
-	p.add_theme_stylebox_override("panel", header_box(accent, 14))
+	p.add_theme_stylebox_override("panel", surface(accent.darkened(0.25), accent.lightened(0.14), 0))
 	parent.add_child(p)
 
-	var t := label(p, title, Vector2(28, 6), 760.0, 30, ROYAL_TEXT,
+	var t := label(p, title, Vector2(28, 2), 760.0, 27, ROYAL_TEXT,
 		HORIZONTAL_ALIGNMENT_LEFT, 4)
 	t.name = "Title"
 	t.z_index = 6
-	if subtitle != "":
-		var s := label(p, subtitle, Vector2(30, height - 26), 900.0, 14,
-			Color(1, 0.94, 0.82, 0.82), HORIZONTAL_ALIGNMENT_LEFT, 2)
-		s.name = "Subtitle"
-		s.z_index = 6
+	var sub := label(p, subtitle, Vector2(30, height - 24), 1100.0, 14,
+		Color("#ffedcf"), HORIZONTAL_ALIGNMENT_LEFT, 1)
+	sub.name = "Subtitle"
+	sub.z_index = 6
 	return p
 
 
@@ -701,28 +698,19 @@ static func royal_button(parent: Node, text: String, rect: Rect2,
 			pressed = ROYAL_PLATE_LO
 			disabled = Color(0.24, 0.19, 0.32, 0.62)
 			fg = ROYAL_TEXT
-	if kind == "ghost":
-		b.add_theme_stylebox_override("normal", plate_box(normal, 5, 16))
-		b.add_theme_stylebox_override("hover", plate_box(hover, 5, 16))
-		b.add_theme_stylebox_override("pressed", plate_box(pressed, 5, 16))
-		b.add_theme_stylebox_override("disabled", plate_box(disabled, 5, 16))
-	else:
-		# primary / royal 都走白底贴图，tint 才不会被灰底压暗（见 solid_box 注释）
-		b.add_theme_stylebox_override("normal", solid_box(normal, 9, 16))
-		b.add_theme_stylebox_override("hover", solid_box(hover, 9, 16))
-		b.add_theme_stylebox_override("pressed", solid_box(pressed, 9, 16))
-		b.add_theme_stylebox_override("disabled", solid_box(disabled, 9, 16))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button_skin(b, normal, hover, pressed, disabled)
 	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_color_override("font_color", fg)
 	b.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
 	b.add_theme_color_override("font_pressed_color", Color("#FFF2C8"))
 	b.add_theme_color_override("font_disabled_color", Color(0.72, 0.68, 0.78, 0.75))
 	b.add_theme_color_override("font_outline_color", Color(0.09, 0.04, 0.14, 0.85))
-	b.add_theme_constant_override("outline_size", 3)
+	b.add_theme_constant_override("outline_size", 1)
 	b.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
 	b.add_theme_constant_override("shadow_offset_x", 1)
 	b.add_theme_constant_override("shadow_offset_y", 1)
+	if kind == "primary":
+		gold_text(b)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	parent.add_child(b)
 	return b
@@ -1100,8 +1088,9 @@ static func plate_button(parent: Node, text: String, rect: Rect2, atlas: String,
 		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(plate)
 		var empty := StyleBoxEmpty.new()
-		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		for st in ["normal", "hover", "pressed", "disabled"]:
 			b.add_theme_stylebox_override(st, empty)
+		b.add_theme_stylebox_override("focus", focus_box())
 		b.mouse_entered.connect(func() -> void: plate.modulate = Color(1.16, 1.16, 1.16))
 		b.mouse_exited.connect(func() -> void: plate.modulate = Color.WHITE)
 		b.button_down.connect(func() -> void: plate.modulate = Color(0.84, 0.84, 0.84))
@@ -1179,3 +1168,201 @@ static func modal_mask(parent: Node, alpha: float = 0.62) -> ColorRect:
 	parent.add_child(c)
 	return c
 
+
+
+static func debug_enabled() -> bool:
+	return OS.is_debug_build() and OS.get_cmdline_user_args().has("--debug-ui")
+
+
+static func surface(fill: Color, edge: Color, radius: int = 9) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(radius)
+	return box
+
+
+static func focus_box() -> StyleBoxFlat:
+	var box := surface(Color.TRANSPARENT, Color("#ffdf74"))
+	box.set_border_width_all(2)
+	box.set_expand_margin_all(3)
+	box.draw_center = false
+	return box
+
+
+static func button_skin(button_node: Button, normal: Color, hover: Color, pressed: Color, disabled: Color) -> void:
+	var base := surface(normal, normal.lightened(0.28))
+	base.border_width_bottom = 3
+	base.shadow_color = Color(0, 0, 0, 0.28)
+	base.shadow_offset = Vector2(0, 2)
+	base.shadow_size = 2
+	button_node.add_theme_stylebox_override("normal", base)
+	button_node.add_theme_stylebox_override("hover", surface(hover, GOLD_HI))
+	button_node.add_theme_stylebox_override("pressed", surface(pressed, pressed.darkened(0.27)))
+	button_node.add_theme_stylebox_override("disabled", surface(disabled, Color("#594c67")))
+	button_node.add_theme_stylebox_override("focus", focus_box())
+
+
+static func gold_text(button_node: Button) -> void:
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button_node.add_theme_color_override(state, Color("#361c25"))
+	button_node.add_theme_constant_override("outline_size", 0)
+	button_node.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+
+
+static func insufficient(need: int, have: int, currency: String = "金币") -> String:
+	return "%s不足，还差 %d（现有 %d / 需要 %d）" % [currency, maxi(0, need - have), have, need]
+
+
+class Overlay extends Control:
+	var previous_focus: Control
+	var blocked: Dictionary = {}
+	var dismissed: Callable
+	var persistent := false
+
+	func isolate(parent: Control) -> void:
+		move_to_front()
+		previous_focus = get_viewport().gui_get_focus_owner()
+		for child in parent.find_children("*", "Control", true, false):
+			if child == self or is_ancestor_of(child) or child.focus_mode == Control.FOCUS_NONE:
+				continue
+			blocked[child] = child.focus_mode
+			child.focus_mode = Control.FOCUS_NONE
+
+	func close() -> void:
+		if not visible:
+			return
+		hide()
+		for child in blocked:
+			if is_instance_valid(child):
+				child.focus_mode = blocked[child]
+		blocked.clear()
+		if is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree():
+			previous_focus.grab_focus()
+		if dismissed.is_valid():
+			dismissed.call()
+		if not persistent:
+			queue_free()
+
+	func _input(event: InputEvent) -> void:
+		if not visible:
+			return
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			close()
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if visible and event is InputEventKey:
+			get_viewport().set_input_as_handled()
+
+
+static func dialog(parent: Control, title: String, rect: Rect2) -> Panel:
+	var guide_layer := parent.get_node_or_null("Guide") as Control
+	if guide_layer != null:
+		guide_layer.hide()
+		guide_layer.queue_free()
+	var overlay := Overlay.new()
+	overlay.name = "DialogLayer"
+	overlay.size = Vector2(VW, VH)
+	overlay.z_index = 300
+	parent.add_child(overlay)
+	overlay.isolate(parent)
+	var mask := modal_mask(overlay, 0.69)
+	mask.z_index = 0
+	mask.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			overlay.close())
+	var frame := Panel.new()
+	frame.name = "Dialog"
+	frame.position = rect.position
+	frame.size = rect.size
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	var skin := surface(Color("#251935"), Color("#b28b5c"), 16)
+	skin.shadow_color = Color(0, 0, 0, 0.55)
+	skin.shadow_size = 22
+	frame.add_theme_stylebox_override("panel", skin)
+	overlay.add_child(frame)
+	label(frame, title, Vector2(28, 18), rect.size.x - 56, 24, GOLD_HI)
+	divider(frame, Vector2(28, 62), rect.size.x - 56, GOLD_HI, 0.42)
+	return frame
+
+
+static func confirm(parent: Control, title: String, message: String, action: String, accepted: Callable) -> void:
+	if parent.has_node("DialogLayer"):
+		return
+	var frame := dialog(parent, title, Rect2(380, 242, 520, 236))
+	var overlay := frame.get_parent() as Overlay
+	var body := label(frame, message, Vector2(28, 70), 464, 17, TEXT)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size.y = 82
+	var cancel := royal_button(frame, "取消", Rect2(28, 166, 152, 44), "ghost", 17)
+	cancel.name = "Cancel"
+	cancel.pressed.connect(overlay.close)
+	cancel.grab_focus()
+	var accept := royal_button(frame, action, Rect2(264, 166, 228, 44), "primary", 17)
+	accept.name = "Accept"
+	accept.pressed.connect(func() -> void:
+		if overlay.visible:
+			overlay.close()
+			accepted.call())
+
+
+static func unit_name(info: Dictionary, fallback: String) -> String:
+	for key in ["displayName_zh", "displayName", "name"]:
+		var value = info.get(key)
+		if value is String and not value.strip_edges().is_empty() and value.to_upper() != "TODO":
+			return value
+	return fallback
+
+
+class Guide extends Control:
+	func _input(event: InputEvent) -> void:
+		if is_visible_in_tree() and event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			queue_free()
+
+
+static func guide(parent: Control, key: String, title: String, message: String, target: Rect2) -> void:
+	var seen: Dictionary = SaveSystem.data.get("tutorial_shown", {})
+	if seen.get(key, false) or not SaveSystem.data.get("settings", {}).get("guides", true):
+		return
+	if parent.has_node("Guide") or parent.has_node("DialogLayer"):
+		return
+	var layer := Guide.new()
+	layer.name = "Guide"
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 200
+	layer.size = Vector2(VW, VH)
+	parent.add_child(layer)
+	var ring := Panel.new()
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.position = target.position
+	ring.size = target.size
+	ring.add_theme_stylebox_override("panel", focus_box())
+	layer.add_child(ring)
+	var pointer := pic(layer, "TutorialAtlas", "clickguide04", Rect2(target.end - Vector2(32, 32), Vector2(42, 42)))
+	if pointer != null:
+		pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var origin := Vector2(clampf(target.get_center().x - 205, 20, VW - 430), target.end.y + 14)
+	if origin.y > VH - 180:
+		origin.y = maxf(12, target.position.y - 178)
+	var bubble := panel(layer, Rect2(origin, Vector2(410, 162)))
+	bubble.mouse_filter = Control.MOUSE_FILTER_STOP
+	bubble.add_theme_stylebox_override("panel", surface(Color("#281a3d"), GOLD_HI, 12))
+	label(bubble, title, Vector2(20, 12), 370, 20, GOLD_HI)
+	var body := label(bubble, message, Vector2(20, 42), 370, 16, TEXT)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size.y = 65
+	var done := royal_button(bubble, "知道了", Rect2(284, 112, 106, 36), "primary", 15)
+	done.name = "Dismiss"
+	done.pressed.connect(layer.queue_free)
+	var skip := royal_button(bubble, "关闭引导", Rect2(20, 112, 108, 36), "ghost", 15)
+	skip.pressed.connect(func() -> void:
+		SaveSystem.data.get_or_add("settings", {})["guides"] = false
+		SaveSystem.save_game()
+		layer.queue_free())
+	seen[key] = true
+	SaveSystem.data["tutorial_shown"] = seen
+	if SaveSystem.has_slot(SaveSystem.current_slot):
+		SaveSystem.save_game()

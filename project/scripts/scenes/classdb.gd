@@ -17,10 +17,48 @@ const ClassDBSystem := preload("res://scripts/systems/classdb_system.gd")
 const ClassAdvSystem := preload("res://scripts/systems/classadv_system.gd")
 const UI := preload("res://scripts/ui/klo_ui.gd")
 
+const PROFILES := {
+	"knight": "举盾站在队伍最前方，为身后的伙伴争取时间。",
+	"royal_knight": "王室近卫以严密的阵型护住战线。",
+	"kurestal_knight": "以水晶为誓，守护同伴直至最后一刻。",
+	"warrior": "勇于近身交锋，是前线进攻的主力。",
+	"lancer": "善于把握突进的时机，率先冲破阻拦。",
+	"gladiator": "从竞技场磨练出的斗士，擅长持久交锋。",
+	"archer": "在前排的掩护下，从远处持续支援队友。",
+	"spearman": "用长兵器守住阵线，牵制逼近的对手。",
+	"hunter": "熟悉野外追踪，善于寻找对手的破绽。",
+	"berserker": "以猛烈的攻势带领队伍向前推进。",
+	"sentinel": "在后方观察战局，随时支援陷入苦战的伙伴。",
+	"magician": "研习奥术的新手，可向攻击或治疗方向发展。",
+	"ranger": "穿梭于林间的射手，擅长灵活应战。",
+	"wizard": "专研破坏性法术，需要前排争取施法时间。",
+	"sniper": "耐心等待机会，以精准的远程攻击支援队友。",
+	"kurestal_maiden": "引导水晶的力量，在后排施展精深法术。",
+	"thief": "擅长灵活近战，利用对手疏忽迅速出手。",
+	"cleric": "为受伤的伙伴恢复生命，延长队伍的作战时间。",
+	"assassin": "在混战中迅速接近对手，寻找决胜的机会。",
+	"bishop": "久经历练的神职者，以信念支撑整支队伍。",
+	"crusader": "远征归来的骑士，将誓言和荣誉看得比生命更重。",
+	"hero": "旅途中赢得同伴信任的领袖，始终身先士卒。",
+	"enchantress": "精通古老咒文，以魔法改变战局。",
+	"priest": "行走四方的神职者，是队伍可靠的后援。",
+	"royal_guard": "久守王城的卫士，能在交锋中逐步恢复生命。",
+	"champion": "从无数场比试中脱颖而出的近战好手。",
+	"javelineer": "掌握投掷技巧，能在远处牵制对手。",
+	"battle_mage": "将法术带到前线的施法者。",
+	"phantom": "行动如幻影，让对手难以判断下一步。",
+	"nightshade": "借夜色掩护行踪，是擅长突袭的独行者。",
+	"abyss_knight": "身披深色重甲的骑士，擅长坚守阵地。",
+	"dragoon": "久战不退的精锐，战斗中能逐步恢复生命。",
+	"windwalker": "脚步轻盈如风，总能找到合适的射击位置。",
+	"archmage": "将毕生所学凝聚于强大法术之中。",
+	"android_guy": "从异乡来到联赛的机械骑士。",
+}
+
 const GRID_X := 292.0
-const GRID_Y := 176.0
-const CARD_W := 64.0
-const CARD_H := 82.0
+const GRID_Y := 148.0
+const CARD_W := 110.0
+const CARD_H := 80.0
 const CARD_GAP_X := 7.0
 const CARD_GAP_Y := 5.0
 const COLS := 8
@@ -58,6 +96,7 @@ func _ready() -> void:
 	_build_grid()
 	_build_detail()
 	_on_filter(-1)
+	UI.guide(self, "classdb", "查阅职业", "上方可按职业系筛选，选择卡片查看专长和进阶方向。灰色卡片代表尚未解锁。", Rect2(292, 96, 730, 36))
 
 
 ## DLC 生效视图（ContentDB.get_dlc()；关闭时为 {}）
@@ -143,7 +182,7 @@ func _build_filters() -> void:
 	for c: Dictionary in cats:
 		specs.append({"key": "cat%d" % int(c["id"]), "text": String(c["name_zh"]), "cat": int(c["id"])})
 	for spec: Dictionary in specs:
-		var b := UI.button(self, String(spec["text"]), Rect2(x, 96, 76, 34), "plain", 14)
+		var b := UI.button(self, String(spec["text"]), Rect2(x, 96, 96, 36), "plain", 14)
 		b.name = "Filter_%s" % String(spec["key"])
 		var cat := int(spec["cat"])
 		b.pressed.connect(func() -> void: _on_filter(cat))
@@ -151,10 +190,10 @@ func _build_filters() -> void:
 		var ico := UI.class_icon_tex(String(CATEGORY_UNIT.get(cat, "")))
 		if ico != null:
 			b.icon = ico
-			b.expand_icon = false
+			b.add_theme_constant_override("icon_max_width", 24)
 			b.add_theme_constant_override("h_separation", 3)
 		_filter_buttons[int(spec["cat"])] = b
-		x += 82.0
+		x += 103.0
 	var ob := UI.button(self, "只看已解锁", Rect2(x + 4, 96, 120, 34), "plain", 14)
 	ob.name = "Filter_Unlocked"
 	ob.pressed.connect(_on_toggle_unlocked)
@@ -217,10 +256,13 @@ func _build_grid() -> void:
 		b.position = Vector2(GRID_X + col * (CARD_W + CARD_GAP_X), GRID_Y + row * (CARD_H + CARD_GAP_Y))
 		b.size = Vector2(CARD_W, CARD_H)
 		b.custom_minimum_size = b.size
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL
 		b.visible = false
 		UI.style_button(b, "plain", 10)
 		add_child(b)
+		b.pressed.connect(func() -> void:
+			if i < _cards.size():
+				_on_select(String(_cards[i].id)))
 		_card_nodes.append(b)
 
 
@@ -241,28 +283,23 @@ func _refresh_grid() -> void:
 		b.tooltip_text = "%s · %s · %s" % [str(card["name_zh"]), str(card["tier_label"]), str(card["category_name"])]
 		if String(card.get("status_zh", "")) != "":
 			b.tooltip_text += " · " + String(card["status_zh"])
-		b.pressed.connect(func() -> void: _on_select(cid))
 		var accent := Color(String(CATEGORY_COLOR.get(int(card["category"]), "#E1A557")))
-		UI.style_button(b, "primary" if cid == _selected else "plain", 10)
-		# 未解锁：原版卡背（ClassDBAtlas.card_back）＋ 遮罩；已解锁：干净卡片
+		UI.style_button(b, "plain", 13)
+		if cid == _selected:
+			b.add_theme_stylebox_override("normal", UI.surface(Color("#604276"), UI.GOLD_HI))
 		if not unlocked:
-			var back := _tex(ClassDBSystem.atlas_path(), ClassDBSystem.sprite("card_back"))
-			if back != null:
-				var bg := TextureRect.new()
-				bg.name = "card_back"
-				bg.texture = back
-				bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-				bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				bg.stretch_mode = TextureRect.STRETCH_SCALE
-				bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				b.add_child(bg)
-			var veil := ColorRect.new()
-			veil.name = "card_veil"
-			veil.color = Color(0.05, 0.03, 0.08, 0.45)
-			veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-			veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(veil)
+			b.modulate = Color(0.82, 0.79, 0.92)
+			var back := TextureRect.new()
+			back.name = "card_back"
+			back.texture = _tex(ClassDBSystem.atlas_path(), ClassDBSystem.sprite("card_back"))
+			back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			back.size = b.size
+			back.modulate.a = 0.15
+			back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(back)
 		else:
+			b.modulate = Color.WHITE
 			var dot := ColorRect.new()
 			dot.name = "card_accent"
 			dot.color = Color(accent.r, accent.g, accent.b, 0.85)
@@ -273,8 +310,8 @@ func _refresh_grid() -> void:
 		var icon_rect := ClassDBSystem.class_icon_rect(str(card.get("icon", "")))
 		# 卡片主视觉：SmallAvatarsAtlas 的职业头像（原版图鉴是彩色角色卡）；
 		# 查不到该职业头像时回退到原版白色职业剪影。
-		var av_tint := Color(1, 1, 1, 1) if unlocked else Color(0.55, 0.53, 0.6, 0.9)
-		var av := UI.avatar(b, str(card.get("avatar", cid)), Rect2(16, 22, 32, 36), {"tint": av_tint, "z": 1})
+		var av_tint := Color.WHITE if unlocked else Color(0.86, 0.82, 0.92, 0.90)
+		var av := UI.avatar(b, str(card.get("avatar", cid)), Rect2(34, 10, 42, 44), {"tint": av_tint, "z": 1})
 		if av == null and icon_rect.size() == 4:
 			var t := _tex(ClassDBSystem.icon_atlas_path(), icon_rect)
 			if t != null:
@@ -297,10 +334,11 @@ func _refresh_grid() -> void:
 		nm.position = Vector2(1, CARD_H - 24)
 		nm.size = Vector2(CARD_W - 2, 16)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.add_theme_font_size_override("font_size", 10)
-		nm.add_theme_color_override("font_color", UI.TEXT if unlocked else Color(0.60, 0.57, 0.66))
+		nm.add_theme_font_size_override("font_size", 13)
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.add_theme_color_override("font_color", UI.TEXT if unlocked else Color(0.83, 0.80, 0.9))
 		nm.add_theme_color_override("font_outline_color", UI.INK)
-		nm.add_theme_constant_override("outline_size", 3)
+		nm.add_theme_constant_override("outline_size", 1)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(nm)
 		var tl := Label.new()
@@ -358,7 +396,7 @@ func _build_detail() -> void:
 	_labels["d_name"] = UI.label(self, "—", Vector2(DETAIL_RECT.position.x + 26, DETAIL_RECT.position.y + 40),
 		196.0, 20, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_labels["d_meta"] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 26, DETAIL_RECT.position.y + 64),
-		196.0, 11, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		186.0, 13, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	var y0 := DETAIL_RECT.position.y + 88.0
 	var keys := ["atk_phys", "def_phys", "atk_magic", "def_magic", "health", "kb_pow", "kb_resist",
 		"speed_move", "speed_attack", "crit_dmg", "crit_chance"]
@@ -375,19 +413,22 @@ func _build_detail() -> void:
 			tr.position = Vector2(DETAIL_RECT.position.x + 34, y0 + i * 26 - 2)
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(tr)
-		_labels["row_%d" % i] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 56, y0 + i * 26 - 4),
-			96.0, 11, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		_labels["val_%d" % i] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 152, y0 + i * 26 - 4),
-			68.0, 11, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_RIGHT, 2)
-	_labels["d_desc"] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 8, DETAIL_RECT.position.y + 378),
-		228.0, 11, UI.MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	_labels["d_desc"].size = Vector2(228, 44)
-	_labels["d_adv"] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 8, DETAIL_RECT.position.y + 426),
-		228.0, 11, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	_labels["d_adv"].size = Vector2(228, 44)
-	UI.label(self, "F1 全部解锁 · F2 恢复默认（演示）", Vector2(GRID_X, 704),
-		560.0, 12, Color(0.80, 0.74, 0.90, 0.45), HORIZONTAL_ALIGNMENT_LEFT, 2)
-	var btn_back := UI.button(self, "保存并返回", Rect2(1120, 676, 140, 36), "plain", 15)
+		_labels["row_%d" % i] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 55, y0 + i * 26 - 4),
+			86.0, 13, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		_labels["val_%d" % i] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 127, y0 + i * 26 - 4),
+			68.0, 13, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_RIGHT, 2)
+	_labels["d_desc"] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 32, DETAIL_RECT.position.y + 366),
+		180.0, 13, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_labels["d_desc"].size = Vector2(180, 56)
+	_labels["d_adv"] = UI.label(self, "", Vector2(DETAIL_RECT.position.x + 32, DETAIL_RECT.position.y + 432),
+		180.0, 13, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_labels["d_adv"].size = Vector2(180, 56)
+	_labels["d_adv"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for key in ["d_desc", "d_adv"]:
+		_labels[key].max_lines_visible = 3
+		_labels[key].text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_labels[key].mouse_filter = Control.MOUSE_FILTER_STOP
+	var btn_back := UI.button(self, "返回王座厅", Rect2(1120, 676, 140, 36), "plain", 15)
 	btn_back.name = "BtnBack"
 	btn_back.pressed.connect(_on_back)
 
@@ -398,11 +439,25 @@ func _on_select(class_id: String) -> void:
 	_refresh()
 
 
+func _profile(detail: Dictionary) -> String:
+	var strengths: Array = []
+	for row in detail.stats:
+		if row.value != null and float(row.value) > 0:
+			strengths.append(row)
+	strengths.sort_custom(func(first: Dictionary, second: Dictionary) -> bool: return first.value > second.value)
+	var best: PackedStringArray = []
+	for row in strengths.slice(0, 2):
+		best.append("%s +%d%%" % [row.name_zh, row.value])
+	if best.is_empty():
+		return "%s系 · %s 职业" % [detail.category_name, detail.tier_label]
+	return "专长  ·  " + "、".join(best)
+
+
 func _refresh_detail() -> void:
 	if _hero_page:
 		_refresh_hero_detail(_selected)
 		return
-	_labels["d_desc"].autowrap_mode = TextServer.AUTOWRAP_OFF
+	_labels["d_desc"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var d := ClassDBSystem.detail(_selected)
 	if d.is_empty():
 		_labels["d_name"].text = "—"
@@ -424,8 +479,11 @@ func _refresh_detail() -> void:
 	elif d["description_zh"] != null:
 		_labels["d_desc"].text = str(d["description_zh"])
 	else:
-		_labels["d_desc"].text = "描述未导出（classDesc[] 未导出）"
+		var base_id := _selected.trim_prefix("u")
+		_labels["d_desc"].text = PROFILES.get(base_id, _profile(d))
+		_labels["d_desc"].tooltip_text = _profile(d)
 	var adv: Array = d["adv"]
+	_labels.d_adv.tooltip_text = ""
 	if adv.is_empty():
 		_labels["d_adv"].text = "无进阶目标（T3 / 传说）"
 	else:
@@ -506,6 +564,8 @@ func _refresh_hero_detail(hero_id: String) -> void:
 		String(passive.get("name_zh", "—")), String(passive.get("description_zh", ""))]
 	_labels["d_adv"].text = "%s 轨觉醒：%s" % [
 		String(row.get("track", "")), String(row.get("gate_text_zh", ""))]
+	_labels.d_desc.tooltip_text = _labels.d_desc.text
+	_labels.d_adv.tooltip_text = _labels.d_adv.text
 
 
 func _stats_text(stats: Variant) -> String:
@@ -539,10 +599,15 @@ func _refresh() -> void:
 
 func _on_back() -> void:
 	_save_state()
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back()
+		return
+	if not UI.debug_enabled():
+		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed:
 		return

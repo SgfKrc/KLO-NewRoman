@@ -1,13 +1,13 @@
 extends Control
-## 世界地图（P1 骨架）：展示 24 个领地，解放消耗 Gold 并写入存档。
+## 世界地图（P1 骨架）：展示 24 个领地，解放消耗 金币 并写入存档。
 ## 数据：ContentDB.locations（村庄×6 / 城镇×4 / 城市×3 / 首都×1 等）
-## 原版语义：解放领地消耗 Gold（price_table 100/300/600/1500 按类型）；围城/产出待后续系统。
+## 原版语义：解放领地消耗 金币（price_table 100/300/600/1500 按类型）；围城/产出待后续系统。
 ##
 ## 领地状态（A4）：唯一事实源是 SaveSystem.data["locations"][id].liberated（与围城共用）。
 ##   读取 = EndGameSystem.location_liberated（locations ∪ 旧版围城战绩 siege_points[id].captured）；
 ##   花金币解放 = locations.liberated=true + 镜像 siege_points[id]（战绩记录，围城界面据此显示已攻占）。
 ##
-## 视觉（第二轮还原）：MapAtlas 世界地图做底图 → 顶部标题条 + Gold 条 →
+## 视觉（第二轮还原）：MapAtlas 世界地图做底图 → 顶部标题条 + 金币 条 →
 ## 领地卡片（左侧 SiegeAtlas 城堡插图按类型取图 + 名称/类型/价格）→ 底部状态条。
 ## 布局对照见 docs/ui-restore.md；回调、数据读取与上一版完全一致。
 ##
@@ -71,12 +71,12 @@ func _build() -> void:
 
 	# 顶部标题栏
 	var head := UI.header_bar(self, "世界地图 · WORLD MAP",
-		"解放领地需要 Gold；领地按类型定价（乡镇 100 / 城镇 300 / 城市 600 / 城堡 1500）。",
+		"解放领地需要 金币；领地按类型定价（乡镇 100 / 城镇 300 / 城市 600 / 城堡 1500）。",
 		Color("#3C5A48"), 66.0)
 	head.name = "Header"
 
 	# 金币条（右侧）
-	_gold = UI.stat_chip(self, Rect2(940, 76, 300, 46), "Gold 0", GOLD_COLOR, 20,
+	_gold = UI.stat_chip(self, Rect2(940, 76, 300, 46), "金币 0", GOLD_COLOR, 20,
 		HORIZONTAL_ALIGNMENT_RIGHT)
 	_gold.name = "Gold"
 
@@ -94,12 +94,12 @@ func _build() -> void:
 	scroll.add_child(_grid)
 
 	# 底部状态条
-	_status = UI.status_bar(self, "点击领地卡片即可支付 Gold 解放", Rect2(40, 640, 900, 48))
+	_status = UI.status_bar(self, "点击领地卡片即可支付 金币 解放", Rect2(40, 640, 900, 48))
 	_status.name = "Status"
 
-	var back := UI.royal_button(self, "返回主菜单", Rect2(966, 640, 220, 48), "royal", 18)
+	var back := UI.royal_button(self, "返回王座厅", Rect2(966, 640, 220, 48), "royal", 18)
 	back.name = "Back"
-	back.pressed.connect(GameState.goto_menu)
+	back.pressed.connect(GameState.goto_hub)
 
 
 func _ordered_location_ids() -> Array:
@@ -114,7 +114,7 @@ func _ordered_location_ids() -> Array:
 
 
 func _refresh() -> void:
-	_gold.text = "Gold %d" % int(SaveSystem.data.get("gold", 0))
+	_gold.text = "金币 %d" % int(SaveSystem.data.get("gold", 0))
 	for child in _grid.get_children():
 		child.queue_free()
 	for id: String in _ordered_location_ids():
@@ -141,7 +141,7 @@ func _refresh() -> void:
 			b.disabled = true
 			_style_card(b, Color(0.22, 0.25, 0.22, 0.88), Color(0.72, 0.76, 0.72, 0.65))
 		else:
-			b.text = "%s\n%s · %d Gold" % [title, display_type, price]
+			b.text = "%s\n%s · %d 金币" % [title, display_type, price]
 			_style_card(b, TYPE_TINT.get(loc_type, CARD_COLOR), TEXT_COLOR)
 			b.pressed.connect(func() -> void: _on_liberate(id))
 		# 卡片插图（城堡，按领地类型取 SiegeAtlas 图）
@@ -191,14 +191,14 @@ func _style_card(b: Button, tint: Color, fg: Color) -> void:
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("disabled", normal)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("focus", UI.focus_box())
 	b.add_theme_color_override("font_color", fg)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", Color("#FFF2C8"))
 	b.add_theme_color_override("font_disabled_color", Color(0.80, 0.84, 0.80, 0.9))
 
 
-func _on_liberate(id: String) -> void:
+func _on_liberate(id: String, confirmed := false) -> void:
 	var loc := ContentDB.get_location(id)
 	if EGS.location_liberated(SaveSystem.data, id):
 		_status.text = "已解放"
@@ -206,7 +206,10 @@ func _on_liberate(id: String) -> void:
 	var price := int(loc.get("base_price", 100))
 	var gold := int(SaveSystem.data.get("gold", 0))
 	if gold < price:
-		_status.text = "Gold 不足（需要 %d，现有 %d）" % [price, gold]
+		_status.text = UI.insufficient(price, gold)
+		return
+	if price >= 1000 and not confirmed:
+		UI.confirm(self, "解放领地", "花费 %d 金币解放%s，余额将为 %d 金币。" % [price, _loc_title(id, loc), gold - price], "确认解放", _on_liberate.bind(id, true))
 		return
 	SaveSystem.data["gold"] = gold - price
 	# 唯一事实源：locations[id].liberated（围城攻占走同一个键）
@@ -216,5 +219,10 @@ func _on_liberate(id: String) -> void:
 	# 战绩镜像：让围城界面看到同一状态（siege_points 保留为战绩记录，不参与"已解放"判定）
 	EGS.mirror_siege_capture(SaveSystem.data, id, "map")
 	SaveSystem.save_game()
-	_status.text = "解放 %s（- %d Gold）" % [_loc_title(id, loc), price]
+	_status.text = "解放 %s（- %d 金币）" % [_loc_title(id, loc), price]
 	_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		GameState.goto_hub()

@@ -208,7 +208,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if k == KEY_ESCAPE or k == KEY_ENTER or k == KEY_SPACE:
 			if _phase == "studio":
 				show_title()
-			else:
+			elif k != KEY_ESCAPE:
 				_on_start()
 	elif event is InputEventMouseButton and event.pressed:
 		if _phase == "studio":

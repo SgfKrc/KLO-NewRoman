@@ -187,7 +187,7 @@ func _build_shell() -> void:
 
 	_build_debug_bar()
 
-	_status = UI.status_bar(self, "点「进行战斗」打当前场次，胜负由战斗决定；赛季打满后按名次结算。",
+	_status = UI.status_bar(self, "完成全部场次后，按赛季名次结算。",
 		Rect2(24, 652, 1232, 46))
 	_status.name = "Status"
 
@@ -200,7 +200,9 @@ func _build_debug_bar() -> void:
 	row.size = Vector2(1232, 30)
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
-	_debug_button(row, "推进 1 天", _on_day)
+	UI.royal_button(row, "推进 1 天", Rect2(0, 0, 134, 30), "royal", 15).pressed.connect(_on_day)
+	if not UI.debug_enabled():
+		return
 	_debug_button(row, "赛季结算（第 1 名）", _on_finish_first)
 	_debug_button(row, "赛季结算（第 3 名）", _on_finish_third)
 	_debug_button(row, "下一季", _on_next_season)
@@ -222,7 +224,7 @@ func _debug_button(parent: Node, text: String, cb: Callable) -> Button:
 	b.add_theme_stylebox_override("normal", UI.solid_box(Color(0.30, 0.24, 0.42, 0.92), 9, 10))
 	b.add_theme_stylebox_override("hover", UI.solid_box(Color(0.42, 0.34, 0.58, 0.96), 9, 10))
 	b.add_theme_stylebox_override("pressed", UI.solid_box(Color(0.22, 0.17, 0.31, 1.0), 9, 10))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("focus", UI.focus_box())
 	b.add_theme_color_override("font_color", Color(0.92, 0.88, 0.98))
 	b.add_theme_color_override("font_outline_color", Color(0.09, 0.04, 0.14, 0.8))
 	b.add_theme_constant_override("outline_size", 1)
@@ -268,15 +270,17 @@ func _update_header() -> void:
 	var sub := _head.get_node_or_null("Subtitle") as Label
 	if sub == null:
 		return
+	var total := int(_state.get("total_match", 0))
+	var current := int(_state.get("current_match", 0))
+	var number := mini(total, current + 1) if _page == "match" else current
+	sub.text = "%s · 第 %d / %d 场" % [_league_title(), number, total]
+
+
+func _league_title() -> String:
 	var league := _league()
-	var zh := _league_zh(String(_state["league_id"]), String(league.get("display_name_zh", "")))
+	var zh := _league_zh(String(_state["league_id"]), String(league.get("display_name_zh", "联赛")))
 	var en := String(league.get("display_name", ""))
-	# DLC 覆写只给中文名时 display_name 与 display_name_zh 相同 —— 去重避免「七选帝侯角逐 · 七选帝侯角逐」
-	var name_part := zh if (en.is_empty() or en == zh) else "%s · %s" % [zh, en]
-	sub.text = "%s · 第 %d / %d 场" % [
-		name_part,
-		int(_state.get("current_match", 0)), int(_state.get("total_match", 0)),
-	]
+	return zh if en.is_empty() or en == zh else "%s · %s" % [zh, en]
 
 
 ## 紫色窗口框 + 顶部标题带 + 深灰内面板（各页共用；按钮带由各页自建）。
@@ -306,10 +310,7 @@ func _build_window() -> void:
 	title.z_index = 3
 	_page_root.add_child(title)
 
-	var lid := String(_state.get("league_id", "village"))
-	var league := _league()
-	var win_label := UI.label(_page_root, "%s · %s" % [
-		_league_zh(lid, "联赛"), String(league.get("display_name", ""))],
+	var win_label := UI.label(_page_root, _league_title(),
 		Vector2(WIN_TITLE.position.x + 18, WIN_TITLE.position.y + 2),
 		600.0, 17, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	win_label.name = "WindowTitle"
@@ -323,7 +324,7 @@ func _build_window() -> void:
 	close.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	close.add_theme_stylebox_override("hover", UI.solid_box(Color(0.35, 0.20, 0.42, 0.9), 6, 6))
 	close.add_theme_stylebox_override("pressed", UI.solid_box(Color(0.28, 0.16, 0.34, 1.0), 6, 6))
-	close.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	close.add_theme_stylebox_override("focus", UI.focus_box())
 	close.add_theme_color_override("font_color", Color(0.95, 0.92, 1.0))
 	close.add_theme_color_override("font_hover_color", Color.WHITE)
 	close.add_theme_font_size_override("font_size", 16)
@@ -377,7 +378,7 @@ func _build_primary_band(text: String, cb: Callable, name: String = "PrimaryButt
 	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("hover", UI.solid_box(Color(1, 1, 1, 0.10), 9, 12))
 	b.add_theme_stylebox_override("pressed", UI.solid_box(Color(0, 0, 0, 0.10), 9, 12))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("focus", UI.focus_box())
 	b.add_theme_color_override("font_color", Color(0.99, 0.98, 1.0))
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", Color(0.92, 0.90, 0.96))
@@ -480,7 +481,7 @@ func _match_status_text(opp: Dictionary) -> String:
 	if _climax_available():
 		var dec := _climax_record()
 		var boss_name := String(dec.get("name", climax_boss()))
-		return "七选帝侯角逐已夺冠 → 点「加冕决战」对阵 %s（§4.1 Final · 帝国张力 %+d 判定）· F1 快胜 / F2 快负（调试）" % [
+		return "七选帝侯角逐已夺冠 → 点「加冕决战」对阵 %s（帝国张力 %+d）" % [
 			boss_name, int(dec.get("tension", DlcSystem.tension_of(SaveSystem.data, _dlc)))]
 	if _show_endgame_entry():
 		return "加冕大选帝侯 · 帝国名义进入七人议会共治 → 点「前往终局面板」查看 8 档评级与「帝国分裂态势总结」"
@@ -490,7 +491,7 @@ func _match_status_text(opp: Dictionary) -> String:
 			int(_state.get("last_rank", 0))]
 	if int(_state.get("current_match", 0)) >= int(_state.get("total_match", 0)):
 		return "本赛季 %d 场已打满 → 点「进行结算」按当前名次发奖" % int(_state.get("total_match", 0))
-	return "第 %d 场 vs %s（强度 %s）· 点「进行战斗」进入真实战斗；F1 快胜 / F2 快负（调试）" % [
+	return "第 %d 场 vs %s（强度 %s）· 准备好后点击「进行战斗」" % [
 		int(_state.get("current_match", 0)) + 1, name, str(strength)]
 
 
@@ -640,7 +641,7 @@ func _build_result_page() -> void:
 		Vector2(210, 384), 480.0, 34, C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 3)
 	dl.name = "ResultDelta"
 	dl.z_index = 6
-	var note := UI.label(_page_root, "胜 +%d ／ 负 −%d（原版实拍逐值）" % [
+	var note := UI.label(_page_root, "胜 +%d ／ 负 −%d" % [
 		int(LeagueSystem.ranking_config(_data).get("win_rating", 100)),
 		int(LeagueSystem.ranking_config(_data).get("loss_rating", 50))],
 		Vector2(210, 428), 480.0, 14, C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 1)
@@ -765,7 +766,7 @@ func _rank_cell(parent: Node, row_name: String, col_key: String, text: String,
 # ══════════════════════════════════════════════════════════════
 
 func _close() -> void:
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 ## 底部主按钮：按当前页/赛季状态分流（进行战斗 / 进行结算 / 下一季 / 好 / 下一个）。
@@ -856,6 +857,7 @@ func _consume_battle_result() -> void:
 		_page = "match"
 		return
 	if src != "league":
+		GameState.last_battle_result = {}
 		return
 	GameState.last_battle_result = {}
 	_state = _load_state()
@@ -942,7 +944,7 @@ func _finish(rank: int) -> void:
 	_render_page()
 	var unlocked := _fire_achievements()
 	var ach_note := "" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)
-	_set_status("赛季结算：第 %d 名 → %s，奖励 %d 金 / %d Kurestal%s%s" % [
+	_set_status("赛季结算：第 %d 名 → %s，奖励 %d 金 / %d 水晶%s%s" % [
 		int(r["rank"]), "晋级 " + String(r["next_league_id"]) if bool(r["promoted"]) else "留在本层重打",
 		int(r["reward"]["gold"]), int(r["reward"]["kurestal"]), ach_note, climax_note])
 
@@ -1013,7 +1015,7 @@ func _resolve_climax_if_champion(rank: int) -> String:
 	var dec := DlcSystem.climax_decision(_dlc, int(saved.get("tension", 0)))
 	return "　加冕决战 Boss：%s（%s，帝国张力 %+d）%s" % [
 		String(dec.get("name", boss)), boss, int(dec.get("tension", 0)),
-		"　TODO：张力为 0 的裁决规则未定" if not String(dec.get("todo", "")).is_empty() else ""]
+		"　南北势力均衡" if not String(dec.get("todo", "")).is_empty() else ""]
 
 
 # ══════════════════════════════════════════════════════════════
@@ -1248,8 +1250,8 @@ func _show_fatal(msg: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		GameState.goto_menu()
-	elif event is InputEventKey and event.pressed:
+		GameState.goto_hub()
+	elif UI.debug_enabled() and event is InputEventKey and event.pressed and not event.echo:
 		# 调试快捷：F1 快速胜 / F2 快速负（不走战斗场景）
 		if event.keycode == KEY_F1:
 			_resolve(true)

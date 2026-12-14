@@ -111,7 +111,6 @@ func _build_panel() -> void:
 	var lines := [
 		["开 发", "Kurechii Studio"],
 		["原 作", "The King's League: Odyssey（2013）"],
-		["安 卓 包", "com.gamenauts.kingsleagueodyssey"],
 		["赞 助", "077.com"],
 	]
 	var y := PANEL.position.y + 386
@@ -138,7 +137,7 @@ func _build_panel() -> void:
 	copyright.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copyright.size = Vector2(460, 34)
 
-	var note := UI.label(self, "本作为 Godot 4 个人重制（非官方、非商业），素材取自原版 APK",
+	var note := UI.label(self, "个人非商业重制 · 原作及素材版权归原权利人所有",
 		Vector2(PANEL.position.x + 30, y + 50), 460.0, 12,
 		Color(0.82, 0.78, 0.92, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 2)
 	note.name = "RemakeNote"
@@ -157,7 +156,7 @@ func _build_panel() -> void:
 
 
 func _build_footer() -> void:
-	var back := UI.button(self, "返回主菜单", Rect2((UI.VW - 260) * 0.5, UI.VH - 52, 260, 44),
+	var back := UI.button(self, "返回", Rect2((UI.VW - 260) * 0.5, UI.VH - 52, 260, 44),
 		"royal", 19)
 	back.name = "BackButton"
 	back.z_index = 5
@@ -167,7 +166,7 @@ func _build_footer() -> void:
 func _on_back() -> void:
 	if not navigate:
 		return
-	GameState.goto_menu()
+	GameState.leave_credits()
 
 
 func _unhandled_input(event: InputEvent) -> void:

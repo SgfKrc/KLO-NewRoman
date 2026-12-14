@@ -247,7 +247,7 @@ func _build_window() -> void:
 	close.add_theme_stylebox_override("normal", UI.solid_box(C_CLOSE, 6, 4))
 	close.add_theme_stylebox_override("hover", UI.solid_box(Color("#5B3B7D"), 6, 4))
 	close.add_theme_stylebox_override("pressed", UI.solid_box(Color("#3A2452"), 6, 4))
-	close.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	close.add_theme_stylebox_override("focus", UI.focus_box())
 	close.add_theme_color_override("font_color", C_CLOSE_X)
 	close.add_theme_color_override("font_hover_color", Color("#1D102E"))
 	close.add_theme_font_size_override("font_size", 22)
@@ -366,7 +366,7 @@ func _build_primary_band() -> void:
 	_primary.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	_primary.add_theme_stylebox_override("hover", UI.solid_box(Color(1, 1, 1, 0.10), 9, 12))
 	_primary.add_theme_stylebox_override("pressed", UI.solid_box(Color(0, 0, 0, 0.12), 9, 12))
-	_primary.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_primary.add_theme_stylebox_override("focus", UI.focus_box())
 	_primary.add_theme_color_override("font_color", C_TEXT)
 	_primary.add_theme_color_override("font_hover_color", Color.WHITE)
 	_primary.add_theme_color_override("font_pressed_color", Color(0.92, 0.90, 0.96))
@@ -390,28 +390,26 @@ func _build_debug_row() -> void:
 	add_child(_debug_row)
 	_debug_button("重新入场", _on_engage)
 	_debug_button("领取奖励", _on_claim)
-	_debug_button("离开（清连胜）", _on_leave)
-	_debug_button("下个月（重置）", _on_next_month)
+	_debug_button("离开（清连胜）", _request_leave)
+	if UI.debug_enabled():
+		_debug_button("下个月（重置）", _on_next_month)
 	_debug_button("逐场奖励表", _toggle_table)
-	_debug_button("返回主菜单", _on_back)
-	_text(self, "调试：F1 快胜 / F2 快负（不走战斗场景）· Esc 返回主菜单",
-		Rect2(660, 660, 538, 22), 12, Color(0.78, 0.73, 0.86, 0.72), 12,
-		HORIZONTAL_ALIGNMENT_RIGHT).name = "DebugTip"
+	_debug_button("返回王座厅", _on_back)
 
 
 func _debug_button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 26)
+	b.custom_minimum_size = Vector2(168, 32) if not UI.debug_enabled() else Vector2(0, 26)
 	b.size = Vector2(128, 26)
 	b.add_theme_stylebox_override("normal", UI.solid_box(Color(0.24, 0.18, 0.33, 0.90), 9, 8))
 	b.add_theme_stylebox_override("hover", UI.solid_box(Color(0.35, 0.27, 0.47, 0.96), 9, 8))
 	b.add_theme_stylebox_override("pressed", UI.solid_box(Color(0.17, 0.12, 0.24, 1.0), 9, 8))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("focus", UI.focus_box())
 	b.add_theme_color_override("font_color", Color(0.91, 0.87, 0.96))
 	b.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.13, 0.8))
 	b.add_theme_constant_override("outline_size", 1)
-	b.add_theme_font_size_override("font_size", 12)
+	b.add_theme_font_size_override("font_size", 15)
 	b.pressed.connect(cb)
 	_debug_row.add_child(b)
 	return b
@@ -432,7 +430,7 @@ func _build_reward_table() -> void:
 	_rect(_table_layer, Rect2(box.position - Vector2(4, 4), box.size + Vector2(8, 8)), C_WIN_EDGE, 41)
 	_rect(_table_layer, box, C_PANEL, 42)
 	_rect(_table_layer, Rect2(box.position, Vector2(box.size.x, 44)), C_TITLE, 43)
-	_text(_table_layer, "逐场奖励（gold = 100 + 100·Σi，kurestal = 1 + 0.2·Σi，截断取整）",
+	_text(_table_layer, "逐场奖励  ·  连胜越多，奖励越高",
 		Rect2(box.position + Vector2(18, 6), Vector2(520, 32)), 14, C_TEXT, 44)
 	var close := Button.new()
 	close.text = "关闭"
@@ -440,7 +438,7 @@ func _build_reward_table() -> void:
 	close.size = Vector2(66, 30)
 	close.add_theme_stylebox_override("normal", UI.solid_box(Color("#5B3B7D"), 6, 8))
 	close.add_theme_stylebox_override("hover", UI.solid_box(Color("#70499A"), 6, 8))
-	close.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	close.add_theme_stylebox_override("focus", UI.focus_box())
 	close.add_theme_color_override("font_color", C_TEXT)
 	close.add_theme_font_size_override("font_size", 14)
 	close.z_index = 44
@@ -542,14 +540,14 @@ func _on_primary() -> void:
 func _on_close() -> void:
 	# 原版 X = 关面板（ApplyCloseBattletthonPanel 会把 count 清 0）；这里语义定为
 	# 「关闭面板回主菜单」，清连胜留给明确的「离开（清连胜）」调试入口。
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 func _on_engage() -> void:
 	if bool(_state.get("finished", false)):
 		_state = BattlethonSystem.new_state()
 		_state["last_month"] = int(SaveSystem.data.get("battlethon_month", 0))
-		_set_status("重新入场（新建一次竞技场会话）")
+		_set_status("已重新入场，开启新一轮挑战。")
 	else:
 		_set_status("已入场：当前第 %d 场（连胜 %d）" % [
 			BattlethonSystem.next_match_number(_state), int(_state["streak"])])
@@ -625,6 +623,13 @@ func _on_claim() -> void:
 	_set_status("领取：+%d 金 / +%d 水晶" % [int(r["reward"]["gold"]), int(r["reward"]["kurestal"])])
 
 
+func _request_leave() -> void:
+	if int(_state.get("streak", 0)) > 0:
+		UI.confirm(self, "离开竞技场", "离开将清空当前连胜记录，已赢得的奖励仍可领取。", "确认离开", _on_leave)
+	else:
+		_on_leave()
+
+
 func _on_leave() -> void:
 	var r := BattlethonSystem.leave(_state)
 	_state = r["state"]
@@ -644,7 +649,7 @@ func _on_next_month() -> void:
 
 
 func _on_back() -> void:
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 func _toggle_table() -> void:
@@ -658,8 +663,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _table_layer != null and _table_layer.visible:
 			_table_layer.visible = false
 			return
-		GameState.goto_menu()
-	elif event is InputEventKey and event.pressed:
+		GameState.goto_hub()
+	elif UI.debug_enabled() and event is InputEventKey and event.pressed and not event.echo:
 		# 调试快捷：F1 快速胜 / F2 快速负（不走战斗场景）
 		if event.keycode == KEY_F1:
 			_resolve(true)

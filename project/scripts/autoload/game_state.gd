@@ -14,7 +14,7 @@ extends Node
 signal state_changed(old_state: int, new_state: int)
 
 enum State { BOOT, MENU, HUB, MAP, TRAINING, LEAGUE, SIEGE, QUEST, ACHIEVEMENT, BATTLE, RESULT,
-	SPLASH, COMIC, CREDITS }
+	SPLASH, COMIC, CREDITS, RECRUITMENT, CLASSDB, CLASSADV, MARKET, DUNGEON, BATTLETHON, FACILITY, END_GAME }
 
 const SCENES := {
 	State.MENU: "res://scenes/main_menu.tscn",
@@ -30,6 +30,14 @@ const SCENES := {
 	State.SPLASH: "res://scenes/splash.tscn",
 	State.COMIC: "res://scenes/comic.tscn",
 	State.CREDITS: "res://scenes/credits.tscn",
+	State.RECRUITMENT: "res://scenes/recruitment.tscn",
+	State.CLASSDB: "res://scenes/classdb.tscn",
+	State.CLASSADV: "res://scenes/classadv.tscn",
+	State.MARKET: "res://scenes/market.tscn",
+	State.DUNGEON: "res://scenes/dungeon.tscn",
+	State.BATTLETHON: "res://scenes/battlethon.tscn",
+	State.FACILITY: "res://scenes/upgrade_facility.tscn",
+	State.END_GAME: "res://scenes/end_game.tscn",
 }
 
 # ── 战斗接线常量 ──────────────────────────────────────────
@@ -60,7 +68,7 @@ const MAX_FORMATION := 5
 ## ClassType：Knight0 / Warrior1 / Thief2 / Archer3 / Magician4（与 unit_generation.class_type_order 同序）
 const CLASS_TYPE_KEYS := ["knight", "warrior", "thief", "archer", "mage"]
 
-## 来源 → 战斗结束后的返回场景（training = 旧演示行为，回主菜单）
+## 来源 → 战斗结束后的返回场景
 const SOURCE_RETURN := {
 	"quest": "res://scenes/quest.tscn",
 	"siege": "res://scenes/siege.tscn",
@@ -68,7 +76,7 @@ const SOURCE_RETURN := {
 	"dungeon": "res://scenes/dungeon.tscn",
 	"battlethon": "res://scenes/battlethon.tscn",
 	"climax": "res://scenes/league.tscn",
-	"training": "",
+	"training": "res://scenes/training.tscn",
 }
 
 ## build_battle_context 的保留参数键（其余进 meta，供结算回写使用）
@@ -77,6 +85,8 @@ const RESERVED_PARAM_KEYS := [
 ]
 
 var current: State = State.BOOT
+var credits_origin := State.MENU
+var advancement_origin := State.HUB
 
 ## 进入战斗时交给 battle.tscn 的上下文；为空 = 训练场演示（旧行为）
 var battle_context: Dictionary = {}
@@ -102,7 +112,16 @@ func goto_comic() -> void:
 
 ## 制作组/赞助/版权页。
 func goto_credits() -> void:
+	credits_origin = current if current in [State.HUB, State.END_GAME] else State.MENU
 	_transition(State.CREDITS)
+
+
+func leave_credits() -> void:
+	_transition(credits_origin)
+
+
+func leave_advancement() -> void:
+	_transition(advancement_origin)
 
 
 func goto_hub() -> void:
@@ -133,10 +152,9 @@ func goto_achievement() -> void:
 	_transition(State.ACHIEVEMENT)
 
 
-## 训练场演示战：清空上下文 → battle.tscn 用固定示范编成（旧行为）。
 func goto_battle() -> void:
-	battle_context = {}
-	_transition(State.BATTLE)
+	goto_battle_with(build_battle_context("training", {"allies": ally_units(),
+		"label": "训练场切磋", "detail": "友谊赛，不消耗资源"}))
 
 
 ## 带上下文进入真实战斗（A1 唯一入口）。
@@ -150,6 +168,8 @@ func _transition(new_state: State) -> void:
 	if path.is_empty() or not ResourceLoader.exists(path):
 		push_error("[GameState] 场景缺失: %s" % path)
 		return
+	if new_state == State.CLASSADV:
+		advancement_origin = State.FACILITY if current == State.FACILITY else State.HUB
 	var old := current
 	current = new_state
 	state_changed.emit(old, new_state)
@@ -157,13 +177,12 @@ func _transition(new_state: State) -> void:
 	get_tree().call_deferred("change_scene_to_file", path)
 
 
-## 通用跳转：供 Hub 动态入口使用（新系统场景可能不在 State 枚举里）。
-## 仍是唯一场景切换入口，带存在性校验。
 func goto_scene(path: String) -> void:
-	if path.is_empty() or not ResourceLoader.exists(path):
-		push_error("[GameState] 场景缺失: %s" % path)
+	var target = SCENES.find_key(path)
+	if target == null:
+		push_error("[GameState] 未登记场景 %s" % path)
 		return
-	get_tree().call_deferred("change_scene_to_file", path)
+	_transition(target)
 
 
 # ══════════════════════════════════════════════════════════
@@ -365,7 +384,12 @@ func generate_enemy_units(plan: Dictionary, difficulty: int) -> Array:
 	return out
 
 
-## 玩家侧编成：招募编队（recruitment_roster）优先 → 存档 units → player_unit → 占位 Archer。
+func party_capacity() -> int:
+	var recruited: Array = SaveSystem.data.get("recruitment_roster", [])
+	var existing: Dictionary = SaveSystem.data.get("units", {})
+	return clampi(maxi(int(SaveSystem.data.get("party_slots", 3)), maxi(recruited.size(), existing.size())), 3, MAX_FORMATION)
+
+
 func ally_units() -> Array:
 	var roster = SaveSystem.data.get("recruitment_roster", null)
 	if roster is Array and not (roster as Array).is_empty():
@@ -381,6 +405,7 @@ func ally_units() -> Array:
 				"unit_id": String(u.get("unit_id", uid)),
 				"level": int(u.get("level", 1)),
 				"tier": int(u.get("tier", 1)),
+				"stats": u.get("stats", {}),
 			})
 	if specs.is_empty():
 		var pu = SaveSystem.data.get("player_unit", {})
@@ -389,10 +414,11 @@ func ally_units() -> Array:
 				"unit_id": String(pu.get("unit_id", "archer")),
 				"level": int(pu.get("level", 1)),
 				"tier": int(pu.get("tier", 1)),
+				"stats": pu.get("stats", {}),
 			})
 	if specs.is_empty():
 		specs.append({"unit_id": "archer", "level": 1, "tier": 1})
-	return _materialize_allies(specs)
+	return _materialize_roster(specs)
 
 
 ## 训练场演示队（保留旧 demo 编成：战士 + 双弓 + 法 + 牧，玩家侧 +50% 物攻 / +30% 生命）。
@@ -425,23 +451,19 @@ func _training_roster() -> Array:
 	return out
 
 
-func _materialize_allies(specs: Array) -> Array:
-	var out: Array = []
-	for spec: Dictionary in specs:
-		var uid := String(spec.get("unit_id", "archer"))
-		var level: int = maxi(1, int(spec.get("level", 1)))
-		var cid := _class_id_of(uid)
-		var four: Array
-		if cid >= 0:
-			var g := UnitGenerator.get_stats_by_level(cid, level)
-			four = [float(g.get("str", 0.0)), float(g.get("sta", 0.0)),
-				float(g.get("int", 0.0)), float(g.get("agi", 0.0))]
-		else:
-			four = [20.0, 20.0, 10.0, 15.0]
-		out.append(_ally_entry(uid, cid, four, level, int(spec.get("tier", 1))))
-		if out.size() >= MAX_FORMATION:
-			break
-	return out
+func _ally_attributes(unit: Dictionary, class_id: int, level: int) -> Array:
+	var saved = unit.get("stats")
+	if saved is Dictionary:
+		if saved.has_all(["str", "sta", "int", "agi"]):
+			return [float(saved.str), float(saved.sta), float(saved.int), float(saved.agi)]
+		if saved.has_all(["strength", "stamina", "intelligence", "agility"]):
+			return [float(saved.strength), float(saved.stamina), float(saved.intelligence), float(saved.agility)]
+	if class_id < 0:
+		return [20.0, 20.0, 10.0, 15.0]
+	var random := RandomNumberGenerator.new()
+	random.seed = class_id + 1
+	var generated := UnitGenerator.get_stats_by_level(class_id, level, 0, random)
+	return [float(generated.str), float(generated.sta), float(generated.int), float(generated.agi)]
 
 
 ## 招募编队（recruitment_roster）：条目由 RecruitmentSystem.recruit 写入，带 class_id/tier/level 与
@@ -459,18 +481,7 @@ func _materialize_roster(roster: Array) -> Array:
 		var cid := int(u.get("class_id", -1))
 		if cid < 0:
 			cid = _class_id_of(uid)
-		var four: Array
-		var raw_stats = u.get("stats", null)
-		if raw_stats is Dictionary and not (raw_stats as Dictionary).is_empty():
-			var rs: Dictionary = raw_stats
-			four = [float(rs.get("str", 0.0)), float(rs.get("sta", 0.0)),
-				float(rs.get("int", 0.0)), float(rs.get("agi", 0.0))]
-		elif cid >= 0:
-			var g := UnitGenerator.get_stats_by_level(cid, level)
-			four = [float(g.get("str", 0.0)), float(g.get("sta", 0.0)),
-				float(g.get("int", 0.0)), float(g.get("agi", 0.0))]
-		else:
-			four = [20.0, 20.0, 10.0, 15.0]
+		var four := _ally_attributes(u, cid, level)
 		var hero_id := ""
 		var uniq = u.get("unique")
 		if uniq is Dictionary:

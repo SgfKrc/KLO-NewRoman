@@ -344,7 +344,7 @@ func _test_d7_scene() -> void:
 	_has(String((pd7.get("match_descs", []) as Array)[0]), "Garion", "DLC 关：第 1 室文案仍是 Garion")
 	assert(not pd7.has("dlc_story_lock_zh"), "DLC 关：不应有剧情锁字段")
 	_select(dg, DLC7)
-	_has(_label_of(dg, "_labels", "gate"), "无（全 Null）", "DLC 关：门槛行回到原版")
+	_has(_label_of(dg, "_labels", "gate"), "声望门槛：无", "DLC 关：门槛行回到原版")
 	dg.queue_free()
 	await create_timer(0.12).timeout
 	print("[TEST] dlc_climax d7_scene ok (开：6 室中文 + 剧情锁 / 关：Truth And Dare 不变)")
@@ -615,7 +615,7 @@ func _test_endgame_panel() -> void:
 	assert(eg.find_child("DlcFreezeTodo", true, false) == null, "DLC 关：不建定格占位")
 	_eq(String(((eg.get("_result") as Dictionary).get("rating", {}) as Dictionary).get("rank", "")),
 		"A", "DLC 关：原版评级口径不变")
-	_has(String((eg.get("_labels") as Dictionary)["subtitle"].text), "LeagueComplete",
+	_has(String((eg.get("_labels") as Dictionary)["subtitle"].text), "国王联赛打满且名次达标",
 		"DLC 关：原版通关条件文案")
 	eg.queue_free()
 	await create_timer(0.12).timeout

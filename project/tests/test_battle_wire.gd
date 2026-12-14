@@ -109,6 +109,11 @@ func _test_contexts() -> void:
 	_ok((cq["enemies"] as Array).size() == 5, "royal_01 应有 5 体敌军，实际 %d" % (cq["enemies"] as Array).size())
 	_ok(String((cq["meta"] as Dictionary).get("qid", "")) == "royal_01", "meta 应保留 qid 供回写")
 	_ok((cq["allies"] as Array).size() == 1, "存档 player_unit 应产生 1 体我方，实际 %d" % (cq["allies"] as Array).size())
+	var first: Array = gs.ally_units()[0].four
+	for repeat in 5:
+		_ok(gs.ally_units()[0].four == first, "重复刷新编队不应随机改变属性")
+	save.data.player_unit.stats = {"strength": 12, "stamina": 8, "intelligence": 4, "agility": 7}
+	_ok(gs.ally_units()[0].four == [12.0, 8.0, 4.0, 7.0], "编队应沿用训练场的四维")
 	# 招募编队（recruitment_roster）优先于 player_unit：真实战斗用玩家军队
 	save.data["recruitment_roster"] = [
 		{"unit_id": "warrior", "class_id": 3, "tier": 1, "level": 2,
@@ -458,7 +463,13 @@ func _test_real_battle_scene() -> void:
 	var expect := 1 if win else 0
 	_ok(DungeonSystem.progress_of(sv, "dungeon1") == expect,
 		"真实战斗结果（win=%s）应与存档进度一致" % str(win))
-	# 回来源场景：battle.gd 结算展示 2.5s 后 goto_scene(return_scene)
+	var board := _find_named(root, "ResultBoard")
+	var report := _find_named(board, "Report") as Label
+	var next := _find_named(board, "Continue") as Button
+	_ok(report != null and not report.text.is_empty(), "战报应包含可阅读的结算说明")
+	_ok(next != null, "战报应允许主动返回来源场景")
+	if next != null:
+		next.pressed.emit()
 	var back := 0.0
 	while back < 10.0 and root.get_node_or_null("Dungeon") == null:
 		await create_timer(0.25).timeout

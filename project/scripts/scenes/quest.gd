@@ -50,8 +50,14 @@ func _ready() -> void:
 	# DLC-1 Overlay：四大势力叙事覆写（§5.3）。DLC 关闭时 apply_dlc_quests 原样返回，行为不变。
 	_data = QuestSystem.apply_dlc_quests(_data, _dlc_overlay())
 	_state = _load_state()
+	var result := GameState.last_battle_result
+	if result.get("source") == "quest":
+		var quest := QuestSystem.get_quest(_data, String(result.get("meta", {}).get("qid", "")))
+		_type = String(quest.get("quest_type", _type))
+		GameState.last_battle_result = {}
 	_build_ui()
 	_refresh()
+	UI.guide(self, "quest", "第一份委托", "先挑选难度低的任务。接受后推进全队日程，到期再出战。点击任务名称可查看详情。", Rect2(1088, 224, 126, 40))
 
 
 ## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
@@ -114,7 +120,7 @@ func _build_ui() -> void:
 	UI.stage_lighting(self)
 
 	var head := UI.header_bar(self, "任务 · QUEST",
-		"四大派系任务链：接受 → 推进天数 → 结算奖励与声望；声望档位阈值未导出（显示为未定）。",
+		"选择派系，点击任务查看详情。完成委托可获得金币、水晶和声望。",
 		Color("#4C3B78"), 68.0)
 	head.name = "Header"
 
@@ -145,7 +151,7 @@ func _build_ui() -> void:
 			UI.plate_box(Color(0.34, 0.23, 0.50, 0.96), 5, 12))
 		b.add_theme_stylebox_override("pressed",
 			UI.plate_box(Color(0.52, 0.34, 0.16, 0.98), 5, 12))
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		b.add_theme_stylebox_override("focus", UI.focus_box())
 		b.pressed.connect(_on_tab.bind(t))
 		tabs.add_child(b)
 		_tab_buttons[t] = b
@@ -157,10 +163,10 @@ func _build_ui() -> void:
 	# 表头
 	UI.table_head(self, Rect2(LIST_RECT.position.x, 186, LIST_RECT.size.x, 26), [
 		{"text": "任务（悬停看描述）", "x": 50, "w": 210},
-		{"text": "难度", "x": 268, "w": 70},
-		{"text": "奖励（金 / Kurestal / 声望）", "x": 350, "w": 330},
-		{"text": "耗时 / 敌军", "x": 690, "w": 300},
-		{"text": "状态", "x": 1000, "w": 120},
+		{"text": "难度", "x": 270, "w": 70},
+		{"text": "奖励（金币 / 水晶 / 声望）", "x": 352, "w": 330},
+		{"text": "耗时 / 敌军", "x": 694, "w": 300},
+		{"text": "状态", "x": 982, "w": 120},
 	])
 
 	# 列表底板
@@ -178,15 +184,13 @@ func _build_ui() -> void:
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list_box)
 
-	_status = UI.status_bar(self, "接受任务 → 推进天数 → 到期后「出战」进入真实战斗（胜负由战斗决定）。",
+	_status = UI.status_bar(self, "接受任务后推进日程，到期后点击出战。获胜才能领取报酬。",
 		Rect2(40, 612, 1200, 40))
 	_status.name = "Status"
 
-	UI.label(self, "KLO REMAKE · 任务模块（数据来自 data/quests.json）", Vector2(40, 662),
-		800.0, 13, Color(0.82, 0.76, 0.92, 0.55), HORIZONTAL_ALIGNMENT_LEFT, 2)
-	var back := UI.royal_button(self, "返回主菜单", Rect2(1030, 660, 210, 36), "ghost", 16)
+	var back := UI.royal_button(self, "返回王座厅", Rect2(1030, 660, 210, 36), "ghost", 16)
 	back.name = "Back"
-	back.pressed.connect(GameState.goto_menu)
+	back.pressed.connect(GameState.goto_hub)
 
 
 func _on_tab(t: String) -> void:
@@ -206,7 +210,7 @@ func _refresh() -> void:
 	# DLC 生效时括号内换成四大势力的英文阵营名（帝国国教 → IMPERIAL CATHOLIC CURIA）
 	var dlc_en: String = String(type_info.get("faction_label_en", "")).strip_edges()
 	var faction_show := dlc_en if not dlc_en.is_empty() else faction
-	_header.text = "%s（%s）　故事任务 %d / %d　声望 %s · %d 点（阈值未导出）" % [
+	_header.text = "%s（%s）　故事任务 %d / %d　声望 %s · %d 点" % [
 		_tab_text(_type), faction_show, done, total,
 		_rep_name(int(rep["tier"])), int(rep["points"]),
 	]
@@ -244,7 +248,7 @@ func _make_row(q: Dictionary, index: int) -> Control:
 
 	var panel := Panel.new()
 	panel.name = "QuestRow%d" % index
-	panel.custom_minimum_size = Vector2(0, 32)
+	panel.custom_minimum_size = Vector2(0, 42)
 	panel.add_theme_stylebox_override("panel",
 		UI.nine_box(UI.UI_PLATE, 5,
 			Color(0.17, 0.10, 0.26, 0.90) if st != "completed" else Color(0.19, 0.24, 0.17, 0.90),
@@ -252,15 +256,18 @@ func _make_row(q: Dictionary, index: int) -> Control:
 	var box := panel
 
 	# 派系徽章（按任务序号从图集取，视觉锚点）
-	UI.faction_badge(box, _type, Rect2(4, 2, 30, 26), Color(1, 1, 1, 0.92), 1)
+	UI.faction_badge(box, _type, Rect2(4, 8, 30, 26), Color(1, 1, 1, 0.92), 1)
 
 	# 标题：有原版文本就显示标题，没有就显示「文本未导出」——不拿 qid 占位
 	var title := QuestSystem.short_title(q, 22)
 	var has_text := QuestSystem.has_text(q)
-	var name_l := UI.label(box, title, Vector2(42, 3), 200.0, 16,
+	if not has_text:
+		title = "%s委托 · %02d" % [_tab_text(_type).get_slice(" ", 0), index + 1]
+	var name_l := UI.label(box, title, Vector2(42, 9), 200.0, 16,
 		Color(1, 0.97, 0.9) if has_text else Color(0.72, 0.68, 0.82), HORIZONTAL_ALIGNMENT_LEFT, 3)
 	name_l.name = "Title"
-	name_l.size = Vector2(200, 24)
+	name_l.size = Vector2(208, 24)
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.z_index = 3
 	# 完整标题 / 描述 / qid 放 tooltip（悬停可读，不占列表宽度）
 	# DLC 生效时补一行「派系标签 · 叙事线」，关闭时该行为空、tooltip 与覆写前一致
@@ -269,23 +276,23 @@ func _make_row(q: Dictionary, index: int) -> Control:
 	if not flabel.is_empty():
 		var arc := String(q.get("arc_zh", "")).strip_edges()
 		dlc_tag = "\n\n%s（%s）" % [flabel, arc] if not arc.is_empty() else "\n\n%s" % flabel
-	name_l.tooltip_text = "%s\n\n%s%s\n\nid: %s" % [
-		QuestSystem.quest_title(q), QuestSystem.quest_description(q), dlc_tag, qid]
-	panel.tooltip_text = name_l.tooltip_text
-	# 点卡片 → 状态栏显示描述（描述较长，列表里放不下）
-	panel.gui_input.connect(func(ev: InputEvent) -> void:
-		var mb := ev as InputEventMouseButton
-		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			_status.text = "【%s】%s" % [QuestSystem.quest_title(q), QuestSystem.quest_description(q)])
+	var description := QuestSystem.quest_description(q) if has_text else "协助所属派系完成委托，准备 %d 天后出战。" % int(q.required_days)
+	var full_title := QuestSystem.quest_title(q) if has_text else title
+	panel.tooltip_text = full_title + "\n" + description + dlc_tag
+	name_l.tooltip_text = panel.tooltip_text
+	panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	panel.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_show_detail(full_title, description + dlc_tag))
 
-	var diff := UI.label(box, "难度 %d" % int(q["difficulty"]), Vector2(262, 5), 70.0, 14,
+	var diff := UI.label(box, "难度 %d" % int(q["difficulty"]), Vector2(262, 10), 70.0, 14,
 		tint, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	diff.size = Vector2(76, 22)
 	diff.z_index = 3
 
-	var reward := UI.label(box, "%d 金  /  %d K  /  %d 声望" % [
+	var reward := UI.label(box, "%d 金  /  %d 水晶  /  %d 声望" % [
 		int(q["gold"]), int(q["kurestal"]), int(q["rep_points"])],
-		Vector2(344, 5), 330.0, 14, Color(0.93, 0.90, 0.98),
+		Vector2(344, 10), 330.0, 14, Color(0.93, 0.90, 0.98),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
 	reward.size = Vector2(330, 22)
 	reward.z_index = 3
@@ -297,31 +304,47 @@ func _make_row(q: Dictionary, index: int) -> Control:
 		int(q["required_days"]),
 		int(q.get("enemy_units", 0)) if q.get("enemy_units") != null else -1,
 		_fmt(q.get("enemy_formation")), rep_txt,
-	], Vector2(686, 5), 330.0, 14, Color(0.86, 0.82, 0.93),
+	], Vector2(686, 10), 330.0, 14, Color(0.86, 0.82, 0.93),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
 	meta.size = Vector2(330, 22)
 	meta.z_index = 3
 
 	var st_color := Color("#7FD3A0") if st == "available" else (
 		COLOR_GOLD if st == "accepted" else COLOR_MUTED)
-	var st_l := UI.label(box, _state_zh(st), Vector2(994, 5), 74.0, 14,
+	var st_l := UI.label(box, _state_zh(st), Vector2(974, 10), 74.0, 14,
 		st_color, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	st_l.size = Vector2(74, 22)
 	st_l.z_index = 3
 
 	if st == "available":
-		var b := UI.royal_button(box, "接受", Rect2(1074, 2, 88, 26), "primary", 14)
+		var b := UI.royal_button(box, "接受", Rect2(1044, 5, 118, 32), "primary", 14)
 		b.pressed.connect(_on_accept.bind(qid))
 	elif st == "accepted":
 		if QuestSystem.is_due(_state, qid):
 			# 到期：进入真实战斗，胜负由战斗决定（结果经 GameState 回写存档）
-			var b3 := UI.royal_button(box, "出战", Rect2(1044, 2, 118, 26), "primary", 13)
+			var b3 := UI.royal_button(box, "出战", Rect2(1044, 5, 118, 32), "primary", 13)
 			b3.name = "BattleButton"
 			b3.pressed.connect(_on_battle.bind(qid))
 		else:
-			var b2 := UI.royal_button(box, "几天后完成", Rect2(1044, 2, 118, 26), "royal", 13)
+			var b2 := UI.royal_button(box, "全队推进 1 天", Rect2(1044, 5, 118, 32), "royal", 13)
 			b2.pressed.connect(_on_advance.bind(qid))
 	return panel
+
+
+func _show_detail(title: String, description: String) -> void:
+	var frame := UI.dialog(self, title, Rect2(282, 154, 716, 412))
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(28, 82)
+	scroll.size = Vector2(660, 234)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_child(scroll)
+	var body := UI.label(scroll, description, Vector2.ZERO, 630, 19, UI.TEXT)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_constant_override("line_spacing", 6)
+	var close := UI.royal_button(frame, "关闭", Rect2(264, 344, 188, 44), "royal", 17)
+	close.pressed.connect((frame.get_parent() as UI.Overlay).close)
+	close.grab_focus()
 
 
 func _state_zh(st: String) -> String:
@@ -344,7 +367,7 @@ func _on_accept(qid: String) -> void:
 	_state = r["state"]
 	_save()
 	_refresh()
-	_status.text = "接受 %s，需 %d 天" % [qid, int(r["days"])]
+	_status.text = "已接受委托，%d 天后可出战。" % int(r["days"])
 
 
 func _on_advance(qid: String) -> void:
@@ -359,9 +382,9 @@ func _on_advance(qid: String) -> void:
 	_save()
 	_refresh()
 	if QuestSystem.is_due(_state, qid):
-		_status.text = "%s 已到期 —— 点「出战」进入战斗（胜利才会发放奖励）" % qid
+		_status.text = "委托已到期，点击「出战」争取奖励。"
 	else:
-		_status.text = "推进 1 天（%s 仍未到期，%s）" % [qid, String(day.get("date", ""))]
+		_status.text = "全队已推进 1 天，距离出战还有 %d 天。" % int(_state.active[qid].days_left)
 
 
 ## 进入真实战斗（A1）：敌方编成取自 quests.json 的 enemy_units/enemy_formation，
@@ -450,8 +473,8 @@ func _show_fatal(msg: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		GameState.goto_menu()
-	elif event is InputEventKey and event.pressed:
+		GameState.goto_hub()
+	elif UI.debug_enabled() and event is InputEventKey and event.pressed and not event.echo:
 		# 调试快捷：F1 快速胜利 / F2 快速失败（不走战斗场景）
 		if event.keycode == KEY_F1:
 			_quick_resolve(true)

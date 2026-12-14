@@ -91,6 +91,7 @@ func _ready() -> void:
 	_gold = int(SaveSystem.data.get("gold", 0))
 	_build_background()
 	_show_stage(STAGE_SELECT)
+	UI.guide(self, "facility", "建设王国", "选择设施查看各级效果和费用。行政设施能够开放更多招募地点。", Rect2(156, 302, 382, 102))
 	# 已满级的设施线补发成就事件（幂等：已解锁的会被 on_event 跳过）
 	_fire_achievements()
 
@@ -124,6 +125,7 @@ func _build_background() -> void:
 func _show_stage(stage: int) -> void:
 	_stage = stage
 	if _page != null:
+		remove_child(_page)
 		_page.queue_free()
 	_page = Control.new()
 	_page.name = "StageSelect" if stage == STAGE_SELECT else "StageFacility"
@@ -147,12 +149,14 @@ func _open_facility_page() -> void:
 	if _sel_cat not in UFS.CATEGORIES:
 		_sel_cat = String(UFS.CATEGORIES[0])
 	_sel_tier = clampi(UFS.level_of(_state, _sel_cat) + 1, 1, 4)
+	if has_node("Guide"):
+		$Guide.queue_free()
 	_show_stage(STAGE_FACILITY)
 
 
 func _on_close_select() -> void:
 	AudioBus.play_sfx(load(SFX_CLICK))
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 ## 设施页 X = 回到「升级选项」（原版 removeMe 关闭上一层界面）。
@@ -173,9 +177,9 @@ func _build_select_page() -> void:
 	_build_facility_card(Rect2(x0, CARD_Y, CARD_SIZE.x, CARD_SIZE.y))
 	_build_unit_card(Rect2(x0 + CARD_SIZE.x + 40.0, CARD_Y, CARD_SIZE.x, CARD_SIZE.y))
 
-	# 底部：累计效果摘要 + 返回主菜单（原版只有 X；这里保留一条只读摘要，与旧版信息量不丢）
+	# 底部：累计效果摘要 + 返回王座厅（原版只有 X；这里保留一条只读摘要，与旧版信息量不丢）
 	_status = UI.label(_page, "", Vector2(84, 654), 860.0, 15, COLOR_MUTED)
-	UI.button(_page, "返回主菜单", Rect2(1004, 648, 172, 40), "ghost", 17).pressed.connect(_on_close_select)
+	UI.button(_page, "返回王座厅", Rect2(1004, 648, 172, 40), "ghost", 17).pressed.connect(_on_close_select)
 	_refresh_select_effects()
 
 
@@ -206,8 +210,11 @@ func _refresh_select_effects() -> void:
 		bits.append("最终进阶已解锁")
 	var done := UFS.upgraded_count(_state)
 	var full := UFS.fully_upgraded_categories(_state, _data)
-	_status.text = "已升级 %d / 16 级 · 满级设施 %d / 4 条 · 当前生效: %s" % [
-		done, full, (" · ".join(bits) if not bits.is_empty() else "（无）")]
+	_status.text = "已升级 %d / 16 级    ·    满级设施 %d / 4" % [done, full]
+	if not bits.is_empty():
+		_status.text += "    ·    悬停查看全部效果"
+		_status.mouse_filter = Control.MOUSE_FILTER_STOP
+		_status.tooltip_text = "\n".join(bits)
 
 
 ## 设施卡（原版 ui_upgsel_fac_idle：「FACILITIES / UPGRADES AVAILABLE」+ 数字）。
@@ -276,7 +283,7 @@ func _build_unit_card(rect: Rect2) -> void:
 		UI.label(_page, _ui_str("fac_card_state", "可进行升级"),
 			rect.position + Vector2(26, 344), 426.0, 20, Color(0.86, 0.84, 0.90),
 			HORIZONTAL_ALIGNMENT_CENTER, 2)
-		UI.label(_page, "0", rect.position + Vector2(26, 374), 426.0, 46,
+		UI.label(_page, "职业进阶", rect.position + Vector2(26, 381), 426.0, 32,
 			Color(0.80, 0.78, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 3)
 	else:
 		# 原版 locked 卡：三行「需要升级 / 作战总部 / 高级职业」
@@ -295,7 +302,7 @@ func _build_unit_card(rect: Rect2) -> void:
 func _on_unit_card(unlocked: bool) -> void:
 	AudioBus.play_sfx(load(SFX_CLICK))
 	if unlocked:
-		_status.text = "部队升级（原版 Upgrade_Unit 系统）尚未重制；本轮只重做设施升级界面。"
+		GameState.goto_scene("res://scenes/classadv.tscn")
 	else:
 		var lv := UFS.level_of(_state, "battle")
 		_status.text = "需要升级 作战总部（战斗总部 Lv.1，当前 Lv.%d）与 高级职业 后才能升级部队。" % lv
@@ -313,6 +320,7 @@ func _overlay_button(rect: Rect2, node_name: String) -> Button:
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_stylebox_override("focus", UI.focus_box())
 	_page.add_child(b)
 	return b
 
@@ -337,7 +345,7 @@ func _build_facility_page() -> void:
 
 	_build_detail_panel()
 	_status = UI.label(_page, "", Vector2(84, 652), 1112.0, 15, COLOR_MUTED)
-	UI.button(_page, "返回主菜单", Rect2(1004, 646, 172, 40), "ghost", 17).pressed.connect(_on_close_select)
+	UI.button(_page, "返回王座厅", Rect2(1004, 646, 172, 40), "ghost", 17).pressed.connect(_on_close_select)
 	_refresh_facility()
 
 
@@ -677,7 +685,11 @@ func _on_pick(cid: String, tier: int) -> void:
 
 
 func _on_confirm_pressed() -> void:
-	_on_upgrade(_sel_cat, _sel_tier)
+	var price := UFS.next_cost(_state, _data, _sel_cat)
+	if price >= 1000 and price <= _gold:
+		UI.confirm(self, "升级设施", "花费 %d 金币升级%s，余额将为 %d 金币。" % [price, UFS.panel_title(_data, _sel_cat), _gold - price], "确认升级", _on_upgrade.bind(_sel_cat, _sel_tier))
+	else:
+		_on_upgrade(_sel_cat, _sel_tier)
 
 
 ## 升级：cid 缺省用当前选中线（保留无参调用）；tier 仅用于选中态，不改变系统规则。
@@ -694,7 +706,7 @@ func _on_upgrade(cid: String = "", tier: int = -1) -> void:
 			"max_level":
 				msg = "%s 已满级（4/4）" % UFS.panel_title(_data, cid)
 			"not_enough_gold":
-				msg = "金币不足，还差 %d" % int(r.get("check", {}).get("short", 0))
+				msg = UI.insufficient(UFS.next_cost(_state, _data, cid), _gold)
 			_:
 				msg = "无法升级: %s" % reason
 		_set_status(msg)
@@ -847,7 +859,7 @@ func _load_json(path: String) -> Dictionary:
 
 
 func _on_back() -> void:
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 # ── data.ui 取值（缺 JSON 段时的兜底）─────────────────────────
@@ -878,3 +890,11 @@ func _places_zh(places: Array) -> String:
 func _show_fatal(msg: String) -> void:
 	var l := UI.label(self, msg, Vector2(48, 48), 1000.0, 22, Color("#FF8A6B"))
 	l.name = "Fatal"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if _stage == STAGE_FACILITY:
+			_on_close_facility()
+		else:
+			_on_close_select()

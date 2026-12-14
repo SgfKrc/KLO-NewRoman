@@ -244,7 +244,7 @@ func _build_freeze_block(rect: Rect2) -> void:
 		UI.vgradient(clip, Color(0.03, 0.02, 0.06, 0.0), Color(0.03, 0.02, 0.06, 0.55),
 			Rect2(0, FREEZE_STRIP_H - 34, rect.size.x, 34), 1)
 
-	var title := UI.label(self, "定格插画（§5.4）· 白山原野对峙 · 引信燃尽未炸响",
+	var title := UI.label(self, "白山原野 · 内战前夜",
 		rect.position + Vector2(22, 5), 396.0, 15, COLOR_GOLD_HI, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	title.name = "DlcFreezeTitle"
 	# 素材来源行（有素材 → 标明资产；无素材 → DlcSystem 的 TODO 文案，由 _fill_dlc_panels 填）
@@ -317,7 +317,7 @@ func _freeze_texture() -> Texture2D:
 ## 继续 / 再玩 / 制作组 有真实去向；其余 4 个原版走 IAP + KONGREGATE + GameCenter，本重制无对应服务：
 ## **不置灰**（避免"点了没反应"的假死感），点一下在状态行说明「需要 KONGREGATE/商店/IAP 服务，本版未接入」。
 const DLC_BUTTONS := [
-	{"id": "continue", "label": "继续", "note": "结束终局，落 EndGameResultShown 并回主菜单"},
+	{"id": "continue", "label": "继续", "note": "完成结算并回主菜单"},
 	{"id": "again", "label": "再玩", "note": "回主菜单重开新档"},
 	{"id": "gen1", "label": "玩第一代", "note": "原版跳《The King's League》第一代（KONGREGATE 游戏页）",
 		"gated": "KONGREGATE 游戏页"},
@@ -349,8 +349,11 @@ func _build_dlc_buttons() -> void:
 		b.name = "DlcBtn_%s" % id
 		b.custom_minimum_size = Vector2(DLC_BTN_W, DLC_BTN_H)
 		b.tooltip_text = String(spec.get("note", ""))
+		if gated:
+			b.modulate = Color(0.68, 0.65, 0.75)
+			b.tooltip_text = "仅提供说明  ·  " + String(spec.gated)
 		b.pressed.connect(_on_dlc_button.bind(id))
-	_set_status("平台入口说明：玩第一代 / 更多 / 付费 / 提交分数 需要 KONGREGATE · 商店 · IAP 服务，本版未接入（点击查看）")
+	_set_status("灰色选项仅展示平台服务说明。")
 
 
 ## 7 按钮回调：3 个真实去向 + 4 个平台入口给状态行说明（不再禁用，点击必有反馈）。
@@ -371,7 +374,7 @@ func _on_dlc_button(id: String) -> void:
 					label = String(spec["label"])
 					need = String(spec.get("gated", need))
 					break
-			_set_status("「%s」需要 %s，本版未接入（原版走 IAP / 商城 / 平台排行榜；§5.4 遗留，非故障）"
+			_set_status("「%s」需要 %s，本版未接入"
 				% [label, need])
 
 
@@ -382,9 +385,9 @@ func _evaluate(preview: bool = false) -> void:
 	# DLC-1：触发条件追加「加冕决战胜利」（climax_won）；关闭时 extra 为空 → 原版判定
 	var trig := EGS.should_trigger(snapshot, _data, EGS.dlc_requirements(dlc_on))
 	if dlc_on:
-		_labels["subtitle"].text = "通关条件：第 4 层「七选帝侯角逐」第 1 名 + 加冕决战胜利（§6 终局接驳）· 存档键 climax_won / EndGameResultShown"
+		_labels["subtitle"].text = "通关条件：第 4 层「七选帝侯角逐」第 1 名 + 加冕决战胜利"
 	else:
-		_labels["subtitle"].text = "通关条件：国王联赛打满且名次达标（LeagueComplete）· 存档键 TotalLeaguePassed / EndGameResultShown"
+		_labels["subtitle"].text = "通关条件：国王联赛打满且名次达标"
 	_result = EGS.compute(snapshot, _data)
 	var rank := String(_result.get("rating", {}).get("rank", ""))
 	_labels["rank"].text = rank
@@ -397,6 +400,10 @@ func _evaluate(preview: bool = false) -> void:
 	_labels["duration"].text = "联赛时长 %d 月（超出基准 %d 月）" % [
 		int(d.get("total_months", 0)), int(d.get("months_over_baseline", 0))]
 	_labels["state"].text = _state_text(trig)
+	if not trig.get("ok", false) and trig.get("reason") != "already_shown":
+		$Title.text = "终局预览  ·  尚未通关"
+	else:
+		$Title.text = "终局  ·  END OF THE LEAGUE"
 	if dlc_on:
 		_fill_dlc_panels(rank, trig)
 
@@ -412,10 +419,7 @@ func _evaluate(preview: bool = false) -> void:
 	lines.append("")
 	lines.append("合计 %d  →  %s" % [int(_result.get("score", 0)), rank])
 	_labels["terms"].text = "\n".join(lines)
-	_labels["note"].text = "阈值（CalculateRating 反汇编）：SSS≥9900 / SS≥9600 / S≥9300 / A≥9000 / B≥8000 / C≥7000 / 其余 D；" \
-		+ "E 档保留不可达。7 项权重全部解出；满分基数（GetXxxCount）：升级 41（16 设施 + 25 职业升级）、" \
-		+ "声望 12（4 派系 × 3 档）、独特角色 10/12/13（随难度）、名人堂 = 成就总数、领地 = 已解放领地数；" \
-		+ "资源 = min(500, (gold + 680×kurestal)×0.002)、难度 = 0/1000/2000；时长项 36 月内 1500、之后 -30/月。"
+	_labels["note"].text = "评级门槛    SSS 9900    SS 9600    S 9300    A 9000    B 8000    C 7000"
 
 
 ## 终局面板 DLC 区块：帝国分裂态势总结 / 定格插画占位（通牒 + TODO）/ 统计说明。
@@ -427,7 +431,7 @@ func _fill_dlc_panels(rank: String, trig: Dictionary) -> void:
 		var freeze: Dictionary = sm.get("freeze", {})
 		_labels["freeze_scene"].text = String(freeze.get("scene_zh", ""))
 		# 有插画 → 标素材来源；缺素材 → 用 DlcSystem 的 TODO 占位说明（不假装有图）
-		_labels["freeze_todo"].text = "插画素材：dlc_freeze_eve.png · 1280×720 · 本 DLC 原创" \
+		_labels["freeze_todo"].text = "终幕插画 · 白山原野" \
 			if _freeze_texture() != null else String(freeze.get("todo_zh", ""))
 		var south: Dictionary = sm.get("south", {})
 		var north: Dictionary = sm.get("north", {})
@@ -437,9 +441,7 @@ func _fill_dlc_panels(rank: String, trig: Dictionary) -> void:
 		_labels["notice_north"].text = "【北方 · %s】北方新教同盟 · 最后通牒\n%s\n—— %s" % [
 			String(north.get("seal_zh", "")), String(north.get("notice_zh", "")),
 			String(north.get("name_zh", ""))]
-	_labels["note"].text = "阈值（CalculateRating 反汇编）：SSS≥9900 / SS≥9600 / S≥9300 / A≥9000 / B≥8000 / C≥7000 / 其余 D；" \
-		+ "E 档保留不可达（8 档清单 = end_game.json ratings）。§5.4 终局面板：8 档评级 + 帝国分裂态势总结；" \
-		+ "南北战备度按 §2 选举票数折算（设计稿未给兵力数值）。存档锁定于内战前夜（civil_war_lock）。"
+	_labels["note"].text = "评级门槛    SSS 9900    SS 9600    S 9300    A 9000    B 8000    C 7000"
 	# 评级落库即发 M10「三十年风暴前夜」（endgame_a_rank 只认 A 级；预览不发）
 	if not _preview and bool(trig.get("ok", false)):
 		_fire_endgame_rank(rank)
@@ -539,7 +541,7 @@ func _state_text(trig: Dictionary) -> String:
 	if String(trig.get("reason", "")) == "already_shown":
 		return "结算已展示过（无尽模式）"
 	if _preview:
-		return "尚未通关 · 预览结算（不写 EndGameResultShown）"
+		return "尚未通关 · 预览结算"
 	var unmet: Array = trig.get("unmet", [])
 	var names: Array[String] = []
 	for u in unmet:
@@ -626,3 +628,8 @@ func _on_finish() -> void:
 		_state = EGS.mark_shown(_state)
 		_save()
 	GameState.goto_menu()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		GameState.goto_league()

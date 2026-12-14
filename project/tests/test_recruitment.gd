@@ -373,6 +373,7 @@ func _test_save_roundtrip() -> void:
 	var started: Dictionary = RecruitmentSystem.start_search(
 		RecruitmentSystem.new_state(), "urban", 2000, {})["state"]
 	var st: Dictionary = RecruitmentSystem.advance_days(started, 5)["state"]
+	st.candidates[0]["preview_stats"] = RecruitmentSystem.candidate_stats(st.candidates[0], _rng(12))
 	var d := RecruitmentSystem.to_save_dict(st)
 	_check(d.has("RecRecruitmentPlace") and d.has("RecRecruitmentDays"))
 	_check(d.has("RecBaseRecruitmentDays") and d.has("RecIsSearching"))
@@ -389,7 +390,11 @@ func _test_save_roundtrip() -> void:
 	_check(int(back["place"]) == RecruitmentSystem.place_index("urban"))
 	_check(Array(back["candidates"]).size() == 3)
 	_check(RecruitmentSystem.place_of_state(back) == "urban")
-	_check(int(back["candidates"][0]["level"]) == 1, "回读时等级按 GetLevel 重算（默认 1810 上半年 = 1）")
+	_check(int(back["candidates"][0]["level"]) == 1, "回读应保留候选等级")
+	var hired := RecruitmentSystem.recruit(back, 0)
+	_check(hired.unit.stats == st.candidates[0].preview_stats, "存读档后招募应沿用候选预览属性")
+	d.erase("_candidates")
+	_check(RecruitmentSystem.from_save_dict(d).candidates.size() == 3, "兼容旧版职业编号存档")
 	# 空输入不炸
 	var empty := RecruitmentSystem.from_save_dict({})
 	_check(empty.has("candidates") and Array(empty["candidates"]).is_empty())

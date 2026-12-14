@@ -260,8 +260,27 @@ func _test_main_menu() -> void:
 	_ok(int(save.data.get("difficulty", -1)) == 2, "继续游戏应带回难度")
 
 	# 覆盖：有档槽也能走新建流程
+	save.data["day"] = 27
+	save.save_game()
+	mm.open_slots()
+	mm._on_dlc_toggled(true)
 	mm.begin_new_game(1)
+	mm._on_difficulty(0)
 	_ok(mm._step == "difficulty", "覆盖已有槽应进入难度步")
+	_ok(save.data.day == 27 and save.data.difficulty == 2, "开局预览不应改变旧档")
+	mm.confirm_new_game()
+	var cancel := _find_named(mm, "Cancel") as Button
+	_ok(cancel != null, "覆盖已有进度必须二次确认")
+	if cancel != null:
+		cancel.pressed.emit()
+	await process_frame
+	mm._back_to_slots()
+	mm._on_toggle_sfx()
+	_ok(save.slot_summary(1).day == 27, "取消覆盖再修改音量应保留旧进度")
+	_ok(save.data.dlc_enabled == "", "选择开局扩展不应影响已有槽")
+	mm.begin_new_game(2)
+	mm.confirm_new_game()
+	_ok(save.current_slot == 2 and save.data.dlc_enabled == "magna_germania", "新建存档保留开局扩展")
 	mm.close_slots()
 	_ok(mm._step == "closed", "close_slots 应关闭面板")
 
@@ -277,10 +296,13 @@ func _test_comic() -> void:
 	_ok(c != null, "开场漫画应可实例化")
 	if c == null:
 		return
-	_ok(c.pages.size() >= 12, "开场漫画应加载 ≥12 页抽帧（实得 %d）" % c.pages.size())
+	_ok(c.pages.size() == 12, "开场漫画应只加载 12 页抽帧（实得 %d）" % c.pages.size())
 	_ok(_find_named(c, "SkipButton") is Button, "漫画应有跳过按钮")
 	_ok(_find_named(c, "NextButton") is Button and _find_named(c, "PrevButton") is Button,
 		"漫画应有翻页按钮")
+	for page in c.pages:
+		_ok(not page.caption.is_empty(), "每页应有中文旁白")
+		_ok(page.tex.resource_path.get_file().begins_with("comic_"), "不应混入立绘、商标或其他图片")
 	_ok(c.index == 0, "漫画应从第 0 页开始")
 	c.next_page()
 	_ok(c.index == 1, "next_page 应前进一页")

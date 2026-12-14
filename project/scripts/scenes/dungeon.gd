@@ -18,6 +18,7 @@ extends Control
 ## 覆写在内存副本上做（Overlay 原则），DLC 关闭时 D7 逐字保持原版 Truth And Dare。
 ## 文案优先级：data/dlc_magna_germania.json 的 relics[6] 可选中文键 > 本文件常量（设计稿原文）。
 
+const UI := preload("res://scripts/ui/klo_ui.gd")
 const DungeonSystem := preload("res://scripts/systems/dungeon_system.gd")
 const DlcSystem := preload("res://scripts/systems/dlc_system.gd")
 const AchievementSystem := preload("res://scripts/systems/achievement_system.gd")
@@ -40,8 +41,8 @@ const DLC7_MATCH_DESCS := [
 ]
 const DLC7_BOSS_DESC := "暗影摄政克雷格"
 const DLC7_BOSS_DEFEAT_SPEECH := "克雷格被击溃时撞开彩窗，从布拉格皇城的塔楼破窗坠落——「掷出窗外」在魔幻神罗重演。御林铁卫这才醒悟：他们被告知你是来刺杀皇帝的刺客，而真正伪造遗诏的人一直坐在御座后面。\n护送老皇帝离开地宫的路上，街市已传遍谣言：「大选帝侯篡位，皇帝已死，遗诏被烧」——那是克雷格坠落前就撒出去的。等你走出地宫，南北两道以太光柱已撕裂天空。"
-const DLC7_DESC := "皇帝遗诏在布拉格地宫现世。国教与新教代表在地宫门口对峙，而你受诏突入六层：前五层是五位金玺御林铁卫，他们守着最深处那道门。\n可披着皇帝披风坐在御座后面的，是暗影摄政克雷格：他囚禁了老皇帝、伪造了遗诏，并把「大选帝侯弑君」的谣言撒向整个帝国。§5.6 布拉格掷出窗外 → §5.4 内战前夜终幕。"
-const DLC7_STORY_LOCK := "加冕大选帝侯后开启（§5.6 / endgame_climax）"
+const DLC7_DESC := "皇帝遗诏在布拉格地宫现世。国教与新教代表在地宫门口对峙，而你受诏突入六层：前五层是五位金玺御林铁卫，他们守着最深处那道门。\n可披着皇帝披风坐在御座后面的，是暗影摄政克雷格：他囚禁了老皇帝、伪造了遗诏，并把「大选帝侯弑君」的谣言撒向整个帝国。"
+const DLC7_STORY_LOCK := "加冕大选帝侯后开启"
 const DLC7_ACH_DISPLAY := "D7（Truth And Dare）· DLC M9「布拉格掷出窗外」"
 
 const COLOR_BG := Color("#141018")
@@ -75,8 +76,9 @@ var _current: String = "dungeon1"
 var _labels: Dictionary = {}
 var _status: Label
 var _list_buttons: Dictionary = {}
-var _atlas_rect: TextureRect
-var _layer_rect: TextureRect
+var _scroll: ScrollContainer
+var _unlock: Button
+var _battle: Button
 var _scene_rect: TextureRect
 
 
@@ -89,6 +91,10 @@ func _ready() -> void:
 	_dlc = _dlc_overlay()
 	_data = _apply_dlc_overlay(_data, _dlc)
 	_state = _load_state()
+	var result := GameState.last_battle_result
+	if result.get("source") == "dungeon":
+		_current = String(result.get("meta", {}).get("dungeon_id", _current))
+		GameState.last_battle_result = {}
 	_build_ui()
 	_refresh()
 	# 真实战斗由 GameState.apply_battle_result 结算后回到本场景（重新 _ready），
@@ -193,11 +199,9 @@ func _save() -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = COLOR_BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-
+	UI.scene_bg(self, "catacombs")
+	UI.dim(self, 0.54)
+	UI.stage_lighting(self)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 24)
@@ -211,8 +215,8 @@ func _build_ui() -> void:
 	margin.add_child(root)
 
 	var title := Label.new()
-	title.text = "地下城 · 帝国七大遗迹 D1-D7（DLC-1 魔幻神罗）" if not _dlc.is_empty() \
-		else "地下城 · DUNGEONS 1-7（移动版独占 · DLC-0）"
+	title.text = "地下城 · 帝国七大遗迹" if not _dlc.is_empty() \
+		else "地下城 · DUNGEONS"
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", COLOR_GOLD)
 	root.add_child(title)
@@ -225,64 +229,62 @@ func _build_ui() -> void:
 	# ---- 左：7 层列表 ----
 	var left := _panel(body)
 	left.custom_minimum_size = Vector2(300, 0)
-	left.add_child(_caption("层列表（DungeonMap.MapType 0-6）"))
+	left.add_child(_caption("选择探险地点"))
 	for id: String in DungeonSystem.dungeon_ids(_data):
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 40)
+		b.custom_minimum_size = Vector2(0, 52)
+		b.clip_text = true
 		var did: String = id
 		b.pressed.connect(func() -> void: _select(did))
 		left.add_child(b)
 		_list_buttons[id] = b
 
 	# ---- 中：详情（ScrollContainer：DLC 长文案可滚动，不撑破布局）----
-	var mid_scroll := ScrollContainer.new()
-	mid_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid_scroll.custom_minimum_size = Vector2(540, 0)
-	body.add_child(mid_scroll)
-	var mid := _panel(mid_scroll)
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.custom_minimum_size = Vector2(540, 0)
+	body.add_child(_scroll)
+	var mid := _panel(_scroll)
+	mid.get_parent().get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.get_parent().get_parent().size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 14)
 	for key in ["title", "boss", "difficulty", "progress", "match", "speech", "gate", "achievement", "desc", "rule"]:
 		var l := _line(mid)
 		_labels[key] = l
 
 	# ---- 右：素材 ----
+	_labels.title.add_theme_font_size_override("font_size", 23)
+	_labels.title.add_theme_color_override("font_color", UI.GOLD_HI)
+	_labels.match.add_theme_color_override("font_color", Color("#b2e6ed"))
 	var right := _panel(body)
-	right.custom_minimum_size = Vector2(300, 0)
-	_atlas_rect = TextureRect.new()
-	_atlas_rect.custom_minimum_size = Vector2(280, 120)
-	_atlas_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_atlas_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if ResourceLoader.exists("res://assets/ui/DungeonAtlas.png"):
-		_atlas_rect.texture = load("res://assets/ui/DungeonAtlas.png")
-	right.add_child(_atlas_rect)
-	_layer_rect = TextureRect.new()
-	_layer_rect.custom_minimum_size = Vector2(280, 240)
-	_layer_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_layer_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	right.add_child(_layer_rect)
+	right.custom_minimum_size = Vector2(294, 0)
+	right.add_child(_caption("探索区域"))
 	_scene_rect = TextureRect.new()
-	_scene_rect.custom_minimum_size = Vector2(280, 130)
+	_scene_rect.custom_minimum_size = Vector2(280, 200)
 	_scene_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_scene_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_scene_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	right.add_child(_scene_rect)
-	right.add_child(_caption("DungeonAtlas（面板） / Dungeon{N}Atlas（本层） / 场景图（按 battleSceneBackground 选）"))
-
-	# ---- 底部 ----
+	for key in ["difficulty", "progress", "gate", "achievement", "rule"]:
+		_labels[key].reparent(right)
+	right.add_theme_constant_override("separation", 16)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	root.add_child(row)
-	_add_button(row, "解锁本层（进度 0）", _on_unlock)
-	_add_button(row, "进入战斗", _on_battle).name = "BattleButton"
-	_add_button(row, "解锁全部 7 层", _on_unlock_all)
-	_add_button(row, "回到初始档", _on_reset)
-	_add_button(row, "返回主菜单", _on_back)
-
-	_status = Label.new()
-	_status.add_theme_font_size_override("font_size", 15)
-	_status.add_theme_color_override("font_color", COLOR_MUTED)
-	root.add_child(_status)
-	_status.text = "进度：-1 未解锁 / 0 已解锁 / 1..N 房间进度 / == roomNumber 通关；「进入战斗」胜负由战斗决定（F1/F2 调试快速结算）"
+	_unlock = _add_button(row, "解锁本层", _on_unlock)
+	_battle = _add_button(row, "进入战斗", _on_battle)
+	_battle.name = "BattleButton"
+	UI.style_button(_battle, "action", 18)
+	if UI.debug_enabled():
+		_add_button(row, "解锁全部 7 层", _on_unlock_all)
+		_add_button(row, "回到初始档", _on_reset)
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(space)
+	_add_button(row, "返回王座厅", _on_back)
+	_status = _line(root)
+	_status.text = "选择地点并解锁，逐间挑战守卫。击败最后一间的首领即可通关。"
 
 
 func _panel(parent: Node) -> VBoxContainer:
@@ -325,6 +327,8 @@ func _line(parent: Node) -> Label:
 
 func _add_button(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
+	UI.style_button(b, "royal", 16)
+	b.custom_minimum_size = Vector2(172, 44)
 	b.text = text
 	b.pressed.connect(cb)
 	parent.add_child(b)
@@ -341,6 +345,7 @@ func _show_fatal(msg: String) -> void:
 
 func _select(id: String) -> void:
 	_current = id
+	_scroll.scroll_vertical = 0
 	_refresh()
 
 
@@ -366,16 +371,18 @@ func _refresh() -> void:
 			st = "房间 %d/%d" % [p, DungeonSystem.room_number(_data, id)]
 		var b: Button = _list_buttons[id]
 		b.text = "%d. %s  [%s]" % [idx, String(d.get("title", "")), st]
-		b.modulate = Color.WHITE if id == _current else Color(1, 1, 1, 0.6)
-
-	_labels["title"].text = "%s   （map_type %d）" % [String(info.get("title", "")), int(info.get("map_type", 0))]
-	_labels["boss"].text = "BOSS：%s  图标 %s" % [String(info.get("boss_desc", "")), String(info.get("boss_icon_sprite", ""))]
+		b.tooltip_text = b.text
+		UI.style_button(b, "action" if id == _current else "plain", 15)
+	_unlock.disabled = prog >= 0 or _story_locked(info)
+	_battle.disabled = not DungeonSystem.is_available(_state, _current, _data) or _story_locked(info)
+	_labels["title"].text = String(info.get("title", ""))
+	_labels["boss"].text = "守关首领  ·  %s" % String(info.get("boss_desc", ""))
 	var dif := int(info.get("difficulty", 0))
 	_labels["difficulty"].text = "难度：%s（%d）" % ["★".repeat(dif) + "☆".repeat(maxi(0, 5 - dif)), dif]
 	_labels["progress"].text = "房间进度：%d / %d%s" % [maxi(0, prog), rooms,
 		"（已通关）" if DungeonSystem.is_completed(_state, _current, _data) else ""]
-	_labels["match"].text = "本场文案：%s" % DungeonSystem.match_desc(_data, _current, maxi(1, prog + 1))
-	_labels["speech"].text = "BOSS 战败台词：%s" % String(info.get("boss_defeat_speech", ""))
+	_labels["match"].text = "当前房间  ·  %s" % DungeonSystem.match_desc(_data, _current, maxi(1, prog + 1))
+	_labels["speech"].text = "首领的遗言  ·  %s" % String(info.get("boss_defeat_speech", ""))
 	var req: Dictionary = info.get("quest_requirement", {})
 	var req_names: Dictionary = info.get("quest_requirement_names", {})
 	var gate_parts: PackedStringArray = []
@@ -385,7 +392,7 @@ func _refresh() -> void:
 			gate_parts.append("%s ≥ %s" % [line, String(req_names.get(line, str(need)))])
 	var story_lock := String(info.get("dlc_story_lock_zh", ""))
 	if story_lock.is_empty():
-		_labels["gate"].text = "声望门槛：%s" % ("无（全 Null）" if gate_parts.is_empty() else " · ".join(gate_parts))
+		_labels["gate"].text = "声望门槛：%s" % ("无" if gate_parts.is_empty() else " · ".join(gate_parts))
 	else:
 		_labels["gate"].text = "声望门槛：剧情锁 —— %s（%s）· 声望 %s" % [
 			story_lock, "未达成：需先赢下加冕决战" if _story_locked(info) else "已达成：加冕大选帝侯",
@@ -393,23 +400,15 @@ func _refresh() -> void:
 	var ach = info.get("achievement_code", null)
 	var ach_display := String(info.get("achievement_display_zh", ""))
 	if ach_display.is_empty():
-		ach_display = String(ach) if ach != null else "无（原版该层无成就）"
+		ach_display = String(ach) if ach != null else "无"
 	_labels["achievement"].text = "关联成就：%s" % ach_display
 	_labels["desc"].text = String(info.get("dungeon_desc", ""))
-	var reward_note := "奖励：原版地下城无独立奖励（只写 PlayerExploreDungeon 标志）→ 结算不发数值"
-	var era := String(info.get("era_zh", ""))
-	var era_note := "" if era.is_empty() else "　时代：%s" % era
-	_labels["rule"].text = "战斗背景：%s；%s%s" % [
-		String(info.get("battle_scene_background_name", "")), reward_note, era_note]
-
-	# 素材
-	var layer_path := "res://assets/ui/Dungeon%dAtlas.png" % (int(info.get("map_type", 0)) + 1)
-	if ResourceLoader.exists(layer_path):
-		_layer_rect.texture = load(layer_path)
+	_labels["speech"].visible = DungeonSystem.is_completed(_state, _current, _data)
+	_labels["rule"].text = "探险会记录通关进度，不额外发放金币。"
 	var bg_name := String(info.get("battle_scene_background_name", ""))
-	var scene_path := String(BACKGROUND_IMAGE.get(bg_name, ""))
+	var scene_path := String(BACKGROUND_IMAGE.get(bg_name, BACKGROUND_IMAGE.Catacombs))
 	if scene_path != "" and ResourceLoader.exists(scene_path):
-		_scene_rect.texture = load(scene_path)
+		_scene_rect.texture = UI.region(scene_path, UI.SCENE_RECT)
 
 
 func _set_status(text: String) -> void:
@@ -429,7 +428,7 @@ func _on_unlock() -> void:
 	_state = r["state"]
 	_save()
 	_refresh()
-	_set_status("%s 已解锁（进度 0）" % String(info.get("title", "")))
+	_set_status("%s 已解锁" % String(info.get("title", "")))
 
 
 ## 进入真实战斗（A1）：敌方编成按层难度 + 房间序生成（BOSS 房 5 体），
@@ -520,13 +519,13 @@ func _on_reset() -> void:
 
 
 func _on_back() -> void:
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		GameState.goto_menu()
-	elif event is InputEventKey and event.pressed:
+		GameState.goto_hub()
+	elif UI.debug_enabled() and event is InputEventKey and event.pressed and not event.echo:
 		# 调试快捷：F1 快速胜 / F2 快速负（不走战斗场景）
 		if event.keycode == KEY_F1:
 			_resolve(true)

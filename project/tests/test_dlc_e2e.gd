@@ -131,7 +131,7 @@ func _e1_boot() -> void:
 		_fail("缺主菜单节点 DlcToggle")
 	var hint = mm.find_child("DlcHint", true, false)
 	if hint is Label:
-		_has(String((hint as Label).text), "覆盖层已启用", "主菜单提示行 = 覆盖层已启用")
+		_has(String((hint as Label).text), "七选帝侯角逐", "扩展提示应说明新游戏将开启的内容")
 	else:
 		_fail("缺主菜单节点 DlcHint")
 	mm.call("set_dlc_enabled", false)

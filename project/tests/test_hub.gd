@@ -161,8 +161,8 @@ func _check_navbar(inst: Node) -> void:
 		var days: Label = nm.find_child("BadgeDays", true, false) as Label
 		if days == null:
 			_fail("下一场比赛徽章缺少 BadgeDays 文案")
-		elif not days.text.contains("DAYS"):
-			_fail("下一场比赛徽章文案应含 DAYS，实际 %s" % days.text)
+		elif not days.text.contains("天"):
+			_fail("下一场比赛徽章文案应含天数，实际 %s" % days.text)
 		var caption: Label = nm.find_child("BadgeCaption", true, false) as Label
 		if caption == null or caption.text != "下一场比赛":
 			_fail("下一场比赛徽章标题应为「下一场比赛」")
@@ -198,8 +198,8 @@ func _check_party(inst: Node) -> void:
 		_fail("第 1 孔应读存档单位 knight，slot_unit 为空")
 	elif name_label == null:
 		_fail("第 1 孔缺少 UnitName 文案")
-	elif not name_label.text.to_lower().contains("knight"):
-		_fail("第 1 孔名字应来自 units.json（Knight），实际 %s" % name_label.text)
+	elif name_label.text != "骑士":
+		_fail("第 1 孔名字应来自 units.json（骑士），实际 %s" % name_label.text)
 	if s1.find_child("HpFill", true, false) == null:
 		_fail("单位孔缺少 HP 条")
 	if s1.find_child("Level", true, false) == null:

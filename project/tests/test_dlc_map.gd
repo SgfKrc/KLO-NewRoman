@@ -246,11 +246,11 @@ func _test_world_map(ss: Node, cdb: Node) -> void:
 		_has((card as Button).text, "海尔布隆骑士领", "DLC 开启时世界地图卡片应显示全名")
 		_has((card as Button).tooltip_text, "海尔布隆", "tooltip 应含短名")
 		_has((card as Button).tooltip_text, "Heilbronn", "tooltip 应含西文名")
-		_has((card as Button).text, "100 Gold", "价格仍取原版 base_price")
+		_has((card as Button).text, "100 金币", "价格仍取原版 base_price")
 	var cap = inst.find_child("Card_capital_01", true, false)
 	if cap is Button:
 		_has((cap as Button).text, "慕尼黑-雷根斯堡双城", "首都卡片应显示 §5.1 全名")
-		_has((cap as Button).text, "1500 Gold", "首都价格仍是 1500")
+		_has((cap as Button).text, "1500 金币", "首都价格仍是 1500")
 	inst.queue_free()
 	await create_timer(0.15).timeout
 

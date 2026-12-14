@@ -148,6 +148,8 @@ func _ready() -> void:
 	_build_ui()
 	_refresh()
 	_show_tab(0)
+	if int(_ms.get("achieved", 0)) > 0:
+		UI.guide(self, "achievement", "新的成就", "细节列表中可以查看解锁条件。积累成就点可以提升奖章等级和月收入。", Rect2(642, 548, 530, 36))
 
 
 ## DLC-1 覆盖层：ContentDB 按存档 SaveSystem.data.dlc_enabled 判定是否生效。
@@ -298,8 +300,8 @@ func _build_window() -> void:
 	var close := UI.royal_button(self, "✕", Rect2(1130, 38, 40, 32), "ghost", 17)
 	close.name = "Close"
 	close.z_index = 6
-	close.tooltip_text = "关闭（返回主菜单）"
-	close.pressed.connect(GameState.goto_menu)
+	close.tooltip_text = "关闭（返回王座厅）"
+	close.pressed.connect(GameState.goto_hub)
 
 	# 帮助（原版内容区右上角有 ? 按钮）：等级/收入公式的说明入口
 	var help := UI.royal_button(self, "?", Rect2(1084, 38, 38, 32), "ghost", 17)
@@ -311,19 +313,12 @@ func _build_window() -> void:
 	for v in AchievementSystem.rank_thresholds(mp):
 		th_parts.append(str(int(v)))
 	var dlc_note := "（DLC-1 成就 M 组已计入）" if _dlc_on() else ""
-	help.tooltip_text = ("大徽章六档 A0-A5 = 原版 RankingReqAry 阈值：50/200/500/900 点（满点升 A5），\n"
-		+ "按本作 %d 点总量等比换算为 %s 点%s。\n"
-		+ "奖章等级 = 已得成就点 / %d × 50（%.1f 点/级，最高 Lv.50）。\n"
-		+ "月收入 = 每 1 点 +2 金、每 40 点 +1 晶。\n"
-		+ "等级/收入是重制推断值；徽章档位是原版还原值，见 docs/medal-threshold.md。") % [
-			mp, "/".join(th_parts), dlc_note, mp, float(mp) / 50.0]
+	help.tooltip_text = "收集成就点可提升奖章等级和每月收入。\n徽章升级所需点数为 %s%s。" % [" / ".join(th_parts), dlc_note]
 	help.pressed.connect(_on_help)
 
 
 func _on_help() -> void:
-	var mp := AchievementSystem.max_points(_data)
-	_status.text = (("大徽章 = 原版六档 rank（成就点阈值 50/200/500/900/满点，按 %d 点总量等比换算）；"
-		+ "等级/收入为推断值：") % mp) + AchievementSystem.income_formula()
+	_status.text = "完成成就即可积累点数。" + AchievementSystem.income_formula()
 
 
 # ── 总结页（实拍主体）──────────────────────────────────────────
@@ -415,7 +410,7 @@ func _build_summary_page() -> void:
 		(_chips[k] as Label).name = "Chip_" + k
 
 	_formula_label = UI.label(_page_summary,
-		"等级与收入由已得成就点推出：%s（%d 点 / 50 级，推断值，见 docs/achievement-ui.md）"
+		"等级与收入由已得成就点推出：%s（%d 点 / 50 级）"
 			% [AchievementSystem.income_formula(), AchievementSystem.max_points(_data)],
 		Vector2(140, 500), 1000.0, 13, Color(0.72, 0.68, 0.80, 0.85),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
@@ -592,7 +587,7 @@ func _style_tabs() -> void:
 		b.add_theme_stylebox_override("normal", _tab_box(base, i == 0, i == n - 1))
 		b.add_theme_stylebox_override("hover", _tab_box(base.lightened(0.10), i == 0, i == n - 1))
 		b.add_theme_stylebox_override("pressed", _tab_box(base.darkened(0.10), i == 0, i == n - 1))
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		b.add_theme_stylebox_override("focus", UI.focus_box())
 		b.add_theme_font_size_override("font_size", 20)
 		b.add_theme_color_override("font_color", Color("#FFFFFF"))
 		b.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
@@ -624,7 +619,7 @@ func _build_bottom() -> void:
 	st.z_index = 4
 	st.add_theme_stylebox_override("panel", UI.window_box(Color(0.13, 0.07, 0.21, 0.90), 7, 14))
 	add_child(st)
-	_status = UI.label(st, "事件钩子：点下方按钮模拟一次玩法事件（on_event → AddAchievementCount 语义）。",
+	_status = UI.label(st, "在「细节列表」中查看每项成就的条件和当前进度。",
 		Vector2(18, 0), STATUS_RECT.size.x - 36, 14, Color(0.96, 0.93, 0.99),
 		HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_status.size = Vector2(STATUS_RECT.size.x - 36, STATUS_RECT.size.y)
@@ -633,6 +628,7 @@ func _build_bottom() -> void:
 
 	var bar := HBoxContainer.new()
 	bar.name = "EventBar"
+	bar.visible = UI.debug_enabled()
 	bar.position = Vector2(PANEL_RECT.position.x, DEBUG_Y)
 	bar.size = Vector2(908, 36)
 	bar.add_theme_constant_override("separation", 4)
@@ -648,14 +644,11 @@ func _build_bottom() -> void:
 		b.tooltip_text = "模拟事件 %s（正式触发点在对应玩法场景）" % String(e["event"])
 		b.pressed.connect(_on_event.bind(String(e["event"]), e["ctx"]))
 
-	var back := UI.royal_button(self, "返回主菜单", Rect2(1020, DEBUG_Y, 160, 36), "ghost", 15)
+	var back := UI.royal_button(self, "返回王座厅", Rect2(1020, DEBUG_Y, 160, 36), "ghost", 15)
 	back.name = "Back"
 	back.z_index = 6
-	back.pressed.connect(GameState.goto_menu)
+	back.pressed.connect(GameState.goto_hub)
 
-	UI.label(self, "KLO REMAKE · 成就模块（数据 data/achievements.json；等级/收入为推断推导值）",
-		Vector2(100, 676), 900.0, 12, Color(0.82, 0.76, 0.92, 0.55),
-		HORIZONTAL_ALIGNMENT_LEFT, 2).name = "Footer"
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -732,7 +725,7 @@ func _detail_stats_text(ms: Dictionary, rows: Array) -> String:
 		var g := AchievementSystem.dlc_group_summary(_data, _state)
 		return "魔幻神罗 M 组（DLC-1 §5.3）· 已解锁 %d / %d · 成就点 %d / %d · 原版 54 条保持原样" % [
 			int(g["achieved"]), int(g["count"]), int(g["points"]), int(g["max_points"])]
-	return "已解锁 %d / %d · 成就点 %d / %d · One_time %d · Accumulative %d · 奖章等级 Lv.%d / %d" % [
+	return "已解锁 %d / %d · 成就点 %d / %d · 一次性 %d · 累计 %d · 奖章等级 Lv.%d / %d" % [
 		int(_num_of(ms.get("achieved", 0))), int(_num_of(ms.get("total", rows.size()))),
 		int(_num_of(ms.get("points", 0))), int(_num_of(ms.get("max_points", 0))),
 		_count_type("One_time"), _count_type("Accumulative"),
@@ -892,6 +885,7 @@ func _make_row(item: Dictionary, index: int) -> Control:
 
 	var b := UI.royal_button(box, "+1", Rect2(912, 3, 52, 24),
 		"primary" if not done else "royal", 13)
+	b.visible = UI.debug_enabled()
 	b.tooltip_text = "调试：手动 +1（正式流程由事件钩子 on_event 触发）"
 	b.pressed.connect(_on_add.bind(String(item["code"])))
 	return panel
@@ -954,4 +948,4 @@ func _show_fatal(msg: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		GameState.goto_menu()
+		GameState.goto_hub()

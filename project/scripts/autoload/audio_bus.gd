@@ -57,3 +57,18 @@ func play_sfx(stream: AudioStream, volume_db := 0.0) -> void:
 	p.stream = stream
 	p.volume_db = volume_db
 	p.play()
+
+
+func apply_settings(settings: Dictionary) -> void:
+	for key in ["bgm", "sfx"]:
+		var bus := "Music" if key == "bgm" else "SFX"
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+		var index := AudioServer.get_bus_index(bus)
+		var volume := clampf(float(settings.get(key + "_volume", 1.0)), 0.0, 1.0)
+		AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume, 0.001)))
+		AudioServer.set_bus_mute(index, not settings.get(key, true) or volume <= 0.0)
+	_bgm.bus = "Music"
+	for player in _sfx_pool:
+		player.bus = "SFX"

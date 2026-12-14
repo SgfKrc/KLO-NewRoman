@@ -780,7 +780,9 @@ static func recruit(state: Dictionary, candidate_index: int, roster_size: int = 
 	var cost := int(c.get("salary", 0))
 	if gold >= 0 and gold < cost:
 		return {"ok": false, "reason": "no_gold", "state": s, "unit": {}, "cost": cost, "gold": gold}
-	var stats := candidate_stats(c, rng)
+	var stats: Dictionary = c.get("preview_stats", {})
+	if stats.is_empty():
+		stats = candidate_stats(c, rng)
 	var unit := {
 		"unit_id": _s(c.get("class_key")),
 		"unit_enum": int(c.get("unit_enum", c.get("class_id", -1))),
@@ -834,6 +836,7 @@ static func to_save_dict(state: Dictionary, year: int = 1) -> Dictionary:
 		"RecIsSearching": 1 if bool(state.get("searching", false)) else 0,
 		"RecUniCharacterFound": 1 if bool(state.get("unique_found", false)) else 0,
 		"RecUnitsFound": found,
+		"_candidates": state.get("candidates", []).duplicate(true),
 		"TotalRecruitedUnits": int(state.get("total_recruited", 0)),
 	}
 	for pid: String in place_ids():
@@ -852,6 +855,11 @@ static func from_save_dict(d: Dictionary, year: int = -1, month: int = -1) -> Di
 	s["days_total"] = int(float(d.get("RecBaseRecruitmentDays", 0.0)))
 	s["unique_found"] = int(d.get("RecUniCharacterFound", 0)) != 0
 	s["total_recruited"] = int(d.get("TotalRecruitedUnits", 0))
+	var snapshots = d.get("_candidates")
+	if snapshots is Array and not snapshots.is_empty():
+		s["candidates"] = snapshots.duplicate(true)
+		s["window_days"] = int(d.get("_window_days", search_window_days()))
+		return s
 	var raw := String(d.get("RecUnitsFound", ""))
 	if not raw.is_empty():
 		var cands: Array = []

@@ -88,7 +88,26 @@ func _ready() -> void:
 	_points = _load_points()
 	_build_ui()
 	_refresh()
-	_auto_open()
+	if not _open_new_month():
+		_auto_open()
+	if not _dialog_open():
+		for pid in _points:
+			if _points[pid].state == "AVAILABLE":
+				UI.guide(self, "siege", "围城机会", "选择绿色标记的地点查看成本与守军。支付费用后还需等待数天才能出战。", get_node("Card_" + pid).get_global_rect())
+				break
+
+
+func _open_new_month() -> bool:
+	var month := floori((_current_day() - 1) / 28.0)
+	if int(SaveSystem.data.get("siege_event_month", -1)) == month:
+		return false
+	SaveSystem.data["siege_event_month"] = month
+	for point in _points.values():
+		if point.get("state") == "AVAILABLE" and month == 0:
+			_save()
+			return false
+	_on_monthly_event()
+	return true
 
 
 func _load_json(path: String) -> Dictionary:
@@ -153,13 +172,13 @@ func _build_ui() -> void:
 	UI.stage_lighting(self)
 
 	var head := UI.header_bar(self, "围城 · SIEGE",
-		"点选领地从列表打开单领地弹窗；门槛 = TklEvent 状态 AVAILABLE + 金币 ≥ 攻城开销（无战力门槛）",
+		"选择领地查看守军与收益。每月有新的围城机会。",
 		Color("#8E3B2E"), 68.0)
 	head.name = "Header"
 	_chips["stats"] = UI.stat_chip(self, Rect2(40, 78, 380, 50),
-		"我方战力  %d（战斗强度，非门槛）" % _player_stats(), Color("#FFD24A"), 17)
+		"我方战力  %d" % _player_stats(), Color("#FFD24A"), 17)
 	_chips["day"] = UI.stat_chip(self, Rect2(434, 78, 380, 50),
-		"当前天数  Day %d" % _current_day(), Color("#6EC1E4"), 19)
+		"第 %d 天" % _current_day(), Color("#6EC1E4"), 19)
 	_chips["cap"] = UI.stat_chip(self, Rect2(828, 78, 412, 50),
 		"领地 %d 处 · 已攻占 %d 处" % [_points.size(), _captured_count()],
 		Color("#7FD3A0"), 17)
@@ -167,25 +186,22 @@ func _build_ui() -> void:
 	_build_cards()
 	_build_dialog()
 
-	_status = UI.status_bar(self, "点选领地打开弹窗；「遭遇」= 开始围攻，到第 N 天后「出战」进入真实战斗。",
+	_status = UI.status_bar(self, "选择开放的领地，支付费用开始围攻。准备完毕后即可出战。",
 		Rect2(40, 636, 1200, 40))
 	_status.name = "Status"
 
-	UI.label(self, "F1 快速胜 / F2 快速负（调试结算）", Vector2(40, 684), 420.0, 13,
-		Color(0.82, 0.76, 0.92, 0.55), HORIZONTAL_ALIGNMENT_LEFT, 2)
-	# 月度事件：原版 TklEventsManager.OnMonthPassed 把部分领地的 TklEvent 置为 AVAILABLE。
-	# 开放数量未导出 → 演示里一次开放 3 处并显式标注。
 	var btn_event := UI.royal_button(self, "刷新围城事件（演示 3 处）", Rect2(560, 678, 236, 36), "royal", 14)
 	btn_event.name = "EventButton"
+	btn_event.visible = UI.debug_enabled()
 	btn_event.tooltip_text = "原版由 TklEventsManager 月度事件开放（开放数量/概率未导出）；本按钮演示开放 3 处"
 	btn_event.pressed.connect(_on_monthly_event)
 	# 推进一天：走统一日循环入口（日历 +1 天，围城 siege_end_day 按绝对天数判定就绪）
 	var btn_day := UI.royal_button(self, "推进一天", Rect2(810, 678, 150, 36), "royal", 16)
 	btn_day.name = "DayButton"
 	btn_day.pressed.connect(_on_day)
-	var back := UI.royal_button(self, "返回主菜单", Rect2(1030, 678, 210, 36), "ghost", 16)
+	var back := UI.royal_button(self, "返回王座厅", Rect2(1030, 678, 210, 36), "ghost", 16)
 	back.name = "Back"
-	back.pressed.connect(GameState.goto_menu)
+	back.pressed.connect(GameState.goto_hub)
 
 
 ## 14 张领地卡：状态色条 + 城堡插图（类型×状态）+ 名称/类型 + 费用与状态；点击 → 弹窗。
@@ -202,11 +218,11 @@ func _build_cards() -> void:
 		card.name = "Card_%s" % pid
 		card.position = pos
 		card.size = Vector2(CARD_W, CARD_H)
-		card.focus_mode = Control.FOCUS_NONE
+		card.focus_mode = Control.FOCUS_ALL
 		card.add_theme_stylebox_override("normal", UI.plate_box(Color(0.155, 0.10, 0.235, 0.94), 5, 8))
 		card.add_theme_stylebox_override("hover", UI.plate_box(Color(0.245, 0.17, 0.355, 0.97), 5, 8))
 		card.add_theme_stylebox_override("pressed", UI.plate_box(Color(0.30, 0.21, 0.44, 0.99), 5, 8))
-		card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		card.add_theme_stylebox_override("focus", UI.focus_box())
 		card.pressed.connect(_open_dialog.bind(pid))
 		add_child(card)
 
@@ -345,13 +361,25 @@ func _auto_open() -> void:
 func _open_dialog(pid: String) -> void:
 	if not (_data.get("siege_points", {}) as Dictionary).has(pid):
 		return
+	if has_node("Guide"):
+		$Guide.queue_free()
 	_selected = pid
 	_scrim.visible = true
 	_dialog.visible = true
+	for control in get_children():
+		if control is BaseButton:
+			control.focus_mode = Control.FOCUS_NONE
+	_dlg_back.grab_focus()
 	_rebuild_dialog()
 
 
 func _close_dialog() -> void:
+	for control in get_children():
+		if control is BaseButton:
+			control.focus_mode = Control.FOCUS_ALL
+	var origin := get_node_or_null("Card_" + _selected) as Button
+	if origin != null:
+		origin.grab_focus()
 	_selected = ""
 	_scrim.visible = false
 	_dialog.visible = false
@@ -538,7 +566,7 @@ func _rebuild_dialog() -> void:
 	# 月产出为推断时显式标注（不把回退值当还原值）
 	if bool(yld.get("inferred", false)):
 		var note := UI.label(_dlg_body,
-			"月产出：原版产出表未导出，此值按原版实拍推断（非还原值）",
+			"月产出为估算值，实际收入可能不同。",
 			Vector2(286, 340), 486.0, 12, Color(0.56, 0.50, 0.64), HORIZONTAL_ALIGNMENT_LEFT, 2)
 		note.size = Vector2(486, 20)
 		note.z_index = 2
@@ -652,9 +680,9 @@ func _on_dialog_action() -> void:
 # ════════════════════════════════════════════════════════════════
 func _refresh() -> void:
 	if _chips.has("stats"):
-		(_chips["stats"] as Label).text = "我方战力  %d（战斗强度，非门槛）" % _player_stats()
+		(_chips["stats"] as Label).text = "我方战力  %d" % _player_stats()
 	if _chips.has("day"):
-		(_chips["day"] as Label).text = "当前天数  Day %d" % _current_day()
+		(_chips["day"] as Label).text = "第 %d 天" % _current_day()
 	if _chips.has("cap"):
 		(_chips["cap"] as Label).text = "领地 %d 处 · 已攻占 %d 处" % [
 			_points.size(), _captured_count()]
@@ -767,7 +795,7 @@ func _on_monthly_event() -> void:
 	if opened.is_empty():
 		_status.text = "没有可开放的领地（都已开放/围攻中/已占领）"
 		return
-	_status.text = "月度围城事件：开放 %s（原版开放数量未导出，此处演示 3 处）" % ", ".join(opened)
+	_status.text = "本月开放的领地  ·  %s" % "、".join(opened.map(_loc_title))
 
 
 func _rng() -> RandomNumberGenerator:
@@ -785,33 +813,38 @@ func _on_day() -> void:
 		return
 	_save()
 	_refresh()
+	if day.month_passed and _open_new_month():
+		return
 	var ready: Array = (day.get("siege", {}) as Dictionary).get("ready", [])
 	var extra := ""
 	if not ready.is_empty():
-		extra = "　可结算：" + ", ".join(ready)
+		extra = "　可以出战：" + "、".join(ready.map(_loc_title))
 	_status.text = "推进 1 天 → %s（Day %d）%s" % [
 		String(day.get("date", "")), _current_day(), extra]
 
 
-func _on_siege(pid: String) -> void:
+func _on_siege(pid: String, confirmed := false) -> void:
 	var day := _current_day()
 	var gold := int(SaveSystem.data.get("gold", 0))
 	var r := SiegeSystem.start_siege(pid, _points[pid], _data, day, _player_units(), gold, true)
 	if not bool(r["ok"]):
 		match String(r.get("reason", "")):
 			"not_available":
-				_status.text = "%s 还没开放：原版由 TklEventsManager 月度事件把 TklEvent 置为 AVAILABLE（开放数量未导出）" % pid
+				_status.text = "这处领地暂未开放，请留意下月的围城机会。"
 			"no_gold":
-				_status.text = "金币不足：需要 %d（现有 %d）" % [int(r.get("required_gold", 0)), gold]
+				_status.text = UI.insufficient(int(r.get("required_gold", 0)), gold)
 			_:
 				_status.text = "无法围城：" + String(r.get("reason", ""))
 		return
-	_points[pid] = r["state"]
 	var cost: int = int(r["cost"])
+	if cost >= 1000 and not confirmed:
+		UI.confirm(self, "开始围攻", "围攻%s需要 %d 金币，支付后剩余 %d 金币。" % [_loc_title(pid), cost, gold - cost], "确认围攻", _on_siege.bind(pid, true))
+		return
+	_points[pid] = r["state"]
 	SaveSystem.data["gold"] = gold - cost
 	_save()
 	_refresh()
-	_status.text = "开始围攻 %s，费用 %d 金，第 %d 天可结算" % [pid, cost, int(r["end_day"])]
+	_status.text = "开始围攻 %s，费用 %d 金，第 %d 天可出战" % [_loc_title(pid), cost, int(r["end_day"])]
 
 
 ## 进入真实战斗（A1）：敌方编成取自 siege.json 的 enemy.unit_count/formation/total_stats，
@@ -886,8 +919,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _dialog_open():
 			_close_dialog()
 		else:
-			GameState.goto_menu()
-	elif event is InputEventKey and event.pressed:
+			GameState.goto_hub()
+	elif UI.debug_enabled() and event is InputEventKey and event.pressed and not event.echo:
 		# 调试快捷：F1 快速胜 / F2 快速负（不走战斗场景）
 		if event.keycode == KEY_F1:
 			_quick_resolve(true)

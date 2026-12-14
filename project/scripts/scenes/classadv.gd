@@ -10,7 +10,7 @@ extends Control
 ## 数据：data/classadv.json（47 节点权威链 + 规则 + display_chain 实拍链 + 图集 rect）、
 ##       data/tiers.json（5 线 × 5 级 A/B 中文标题/描述与价格 10/20/40/80/100）
 ## 存档：SaveSystem.data.player_unit（与训练场同一个单位）、SaveSystem.data["classadv"]（技能进度）
-## 调试键：F1 Kurestal +100 · F2 金币 +1000（仅演示场景）
+## 调试键：F1 水晶 +100 · F2 金币 +1000（仅演示场景）
 
 const ClassAdvSystem := preload("res://scripts/systems/classadv_system.gd")
 const ClassDBSystem := preload("res://scripts/systems/classdb_system.gd")
@@ -92,9 +92,13 @@ func _ready() -> void:
 	_build_chain()
 	_build_bottom()
 	_refresh()
-	_set_status("选页签切职业线 · 点卡片买技能（A/B 二选一）· 点右栏金色节点进阶（需 Lv.%d，20/50 Kurestal）" % ClassAdvSystem.level_requirement())
+	_set_status("选页签切职业线 · 点卡片买技能（A/B 二选一）· 点右栏金色节点进阶（需 Lv.%d，20/50 水晶）" % ClassAdvSystem.level_requirement())
 	# 已满级的职业线补发成就事件（幂等：已解锁的会被 on_event 跳过）
 	_fire_achievements()
+	if _demo_unit:
+		_set_status("当前仅预览职业。请先到训练场培养一名队员。")
+	else:
+		UI.guide(self, "advancement", "选择技能与职业", "同一级技能只能选择一个分支，购买后不能更改。右侧职业链会显示进阶条件。", Rect2(62, 184, 144, 150))
 
 
 # ────────────────────────────── 状态 ──────────────────────────────
@@ -128,6 +132,8 @@ func _load_state() -> void:
 
 
 func _save_state() -> void:
+	if _demo_unit:
+		return
 	var lines: Dictionary = SaveSystem.data.get("classadv", {})
 	if not (lines is Dictionary):
 		lines = {}
@@ -217,7 +223,7 @@ func _build_window() -> void:
 	close.position = close_rect.position
 	close.size = close_rect.size
 	close.custom_minimum_size = close_rect.size
-	close.focus_mode = Control.FOCUS_NONE
+	close.focus_mode = Control.FOCUS_ALL
 	close.add_theme_font_size_override("font_size", 22)
 	close.add_theme_color_override("font_color", Color("#B49BD6"))
 	close.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
@@ -248,7 +254,7 @@ func _build_tabs() -> void:
 		b.position = rect.position
 		b.size = rect.size
 		b.custom_minimum_size = rect.size
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -287,8 +293,7 @@ func _on_tab(line_key: String) -> void:
 			ClassAdvSystem.line_progress_string((store as Dictionary).get(line_key,
 				ClassAdvSystem.new_line_progress())))
 	AudioBus.play_sfx(load("res://assets/audio/Clicked.wav"))
-	_set_status("已切到「%s」页签（存档键 %s）" % [
-		ClassAdvSystem.line_name(_line), ClassAdvSystem.line_save_key(_line)])
+	_set_status("已选择%s技能。每级只能选择一个分支。" % ClassAdvSystem.line_name(_line))
 	_refresh()
 
 
@@ -358,13 +363,22 @@ func _make_skill_card(lv: int, branch: String, side: Dictionary, x: float, y: fl
 	b.size = rect.size
 	b.custom_minimum_size = rect.size
 	b.text = ""
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var accent := C_CARD
 	if picked:
 		accent = Color("#6B4A9E")
 	elif open:
 		accent = C_CARD_HI
+	var cost := ClassAdvSystem.skill_cost(lv)
+	b.disabled = _demo_unit or not open or cost > _gold()
+	b.tooltip_text = title
+	if _demo_unit:
+		b.tooltip_text += " · 请先到训练场安排训练"
+	elif not open:
+		b.tooltip_text += " · 已选择" if picked else " · 需按顺序选择，每级限一个分支"
+	elif b.disabled:
+		b.tooltip_text += " · " + UI.insufficient(cost, _gold())
 	b.pressed.connect(func() -> void: _on_skill(lv, branch))
 	UI.style_button(b, "plain", 12, accent)
 	if not open and not picked:
@@ -384,6 +398,8 @@ func _make_skill_card(lv: int, branch: String, side: Dictionary, x: float, y: fl
 		Color("#EDE7F6") if open or picked else C_DIM, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	nm.size = Vector2(_card_w - 8, 40)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.max_lines_visible = 2
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	# 已选角标
 	if picked:
 		var ok := UI.label(b, "已选", Vector2(0, 6), _card_w - 9, 12,
@@ -407,7 +423,7 @@ func _make_cost_badge(lv: int, x: float, y: float, pick: int, open: bool, cost: 
 	b.size = rect.size
 	b.custom_minimum_size = rect.size
 	b.text = ""
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func() -> void: _on_cost_hint(lv))
 	UI.style_button(b, "plain", 12, accent)
@@ -509,10 +525,16 @@ func _refresh_chain() -> void:
 		b.size = Vector2(w, row_h - 4)
 		b.custom_minimum_size = b.size
 		b.text = ""
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		b.add_theme_stylebox_override("focus", UI.focus_box())
+		if target_index >= 0:
+			b.disabled = _demo_unit or not opts[target_index].ok
+			if b.disabled:
+				b.tooltip_text = "需要达到 %d 级并拥有 %d 水晶" % [ClassAdvSystem.level_requirement(), opts[target_index].cost]
+				b.modulate = Color(0.72, 0.68, 0.79)
 		var nid_c := nid
 		b.pressed.connect(func() -> void: _on_chain_row(nid_c))
 		_chain_root.add_child(b)
@@ -561,12 +583,6 @@ func _refresh_chain() -> void:
 		Vector2(CHAIN_RECT.position.x + 16, y0 + (chain.size() + extra) * row_h + 16),
 		CHAIN_RECT.size.x - 32, 13, Color(0.82, 0.78, 0.90, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 2)
 	_labels["chain_paid"].size = Vector2(CHAIN_RECT.size.x - 32, 18)
-	# 链尾补充：数据来源一行（没有实拍文案的线说明是推导链）
-	_labels["chain_src"] = UI.label(self, "",
-		Vector2(CHAIN_RECT.position.x + 16, CHAIN_RECT.position.y + CHAIN_RECT.size.y - 26),
-		CHAIN_RECT.size.x - 32, 11, Color(0.84, 0.79, 0.92, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 2)
-	_labels["chain_src"].size = Vector2(CHAIN_RECT.size.x - 32, 16)
-	_labels["chain_src"].text = "实拍链" if paid != "" else "advClasses 推导链（无实拍）"
 
 
 func _on_chain_row(node_id: String) -> void:
@@ -576,9 +592,9 @@ func _on_chain_row(node_id: String) -> void:
 			return
 	var stage_name := ClassAdvSystem.node_name(node_id)
 	_selected_node = node_id
-	_set_status("%s · %s（%s）· 技能线 %s" % [
+	_set_status("%s · %s（%s）" % [
 		stage_name, ClassDBSystem.tier_label(ClassAdvSystem.tier_of(node_id)),
-		ClassAdvSystem.line_name(_line), ClassAdvSystem.line_save_key(_line)])
+		ClassAdvSystem.line_name(_line)])
 
 
 ## DLC 十杰：链尾「专属觉醒」行（金色 tint + ★ 独有职业名 + 代价 / 缺口注记）
@@ -595,7 +611,7 @@ func _paint_sig_row(opt: Dictionary, index: int, y: float, row_h: float, w: floa
 	b.size = Vector2(w, row_h - 4)
 	b.custom_minimum_size = b.size
 	b.text = ""
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -603,6 +619,8 @@ func _paint_sig_row(opt: Dictionary, index: int, y: float, row_h: float, w: floa
 	b.pressed.connect(func() -> void: _on_advance(idx))
 	_chain_root.add_child(b)
 	var ok := bool(opt.get("ok", false))
+	b.disabled = _demo_unit or not ok
+	b.add_theme_stylebox_override("focus", UI.focus_box())
 	var col := UI.GOLD_HI if ok else Color(1.0, 0.86, 0.55, 0.72)
 	var nm := UI.label(b, "★ " + String(opt.get("name_zh", "")), Vector2(0, 0), w, 17, col,
 		HORIZONTAL_ALIGNMENT_CENTER, 3)
@@ -640,19 +658,17 @@ func _build_bottom() -> void:
 	_labels["unit"] = UI.label(self, "", Vector2(752, BOTTOM_Y), 320.0, 13,
 		UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 2)
 	_labels["unit"].size = Vector2(320, 46)
-	var btn_back := UI.button(self, "返回大厅", Rect2(WIN.position.x + WIN.size.x - 152, BOTTOM_Y + 2, 132, 40),
+	var btn_back := UI.button(self, "返回王座厅", Rect2(WIN.position.x + WIN.size.x - 152, BOTTOM_Y + 2, 132, 40),
 		"plain", 15)
 	btn_back.name = "BtnBack"
 	btn_back.pressed.connect(_on_back)
-	var dbg := UI.label(self, "F1 Kurestal +100 · F2 金币 +1000 · Esc 返回（演示）",
-		Vector2(LEFT_X, BOTTOM_Y + 30), 690.0, 10,
-		Color(0.80, 0.74, 0.90, 0.38), HORIZONTAL_ALIGNMENT_LEFT, 1)
-	dbg.size = Vector2(690, 16)
 
 
 # ────────────────────────────── 技能购买 ──────────────────────────────
 
 func _on_skill(level_index: int, branch: String) -> void:
+	if _demo_unit:
+		return
 	var r := ClassAdvSystem.choose_skill(_progress, _line, level_index, branch, _gold())
 	if not bool(r["ok"]):
 		match String(r["reason"]):
@@ -661,7 +677,7 @@ func _on_skill(level_index: int, branch: String) -> void:
 			"already_chosen":
 				_set_status("Lv.%d 已经选过了（原版不可改选）" % (level_index + 1))
 			"no_gold":
-				_set_status("金币不足：需要 %d" % int(r["cost"]))
+				_set_status(UI.insufficient(int(r["cost"]), _gold()))
 			_:
 				_set_status("无法选择该技能")
 		return
@@ -703,6 +719,8 @@ func _advance_unit_dict() -> Dictionary:
 
 
 func _on_advance(index: int) -> void:
+	if _demo_unit:
+		return
 	var opts := ClassAdvSystem.advance_options(_advance_unit_dict(), _dlc)
 	if index < 0 or index >= opts.size():
 		return
@@ -713,7 +731,7 @@ func _on_advance(index: int) -> void:
 			"level":
 				_set_status("需要等级 %d 才能进阶" % ClassAdvSystem.level_requirement())
 			"kurestal":
-				_set_status("Kurestal 不足：需要 %d" % int(r["cost"]))
+				_set_status(UI.insufficient(int(r["cost"]), _kurestal(), "水晶"))
 			"skill":
 				_set_status("专属觉醒需要该线技能 ≥%d 级" % int((opts[index] as Dictionary).get("required_skill_level", 3)))
 			"gate":
@@ -756,7 +774,7 @@ func _on_advance(index: int) -> void:
 			int(gift.get("sta", 0)),
 			"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
 	else:
-		_set_status("进阶成功：%s（- %d Kurestal，等级保留）%s" % [
+		_set_status("进阶成功：%s（- %d 水晶，等级保留）%s" % [
 			ClassAdvSystem.node_name(String(u["unit_id"])), int(r["cost"]),
 			"" if unlocked.is_empty() else "　成就解锁：%s" % ", ".join(unlocked)])
 	_refresh()
@@ -822,7 +840,7 @@ func _saved_line_progress() -> Dictionary:
 
 func _refresh() -> void:
 	if _labels.has("res_kur"):
-		_labels["res_kur"].text = "%d Kurestal" % _kurestal()
+		_labels["res_kur"].text = "%d 水晶" % _kurestal()
 	if _labels.has("res_gold"):
 		_labels["res_gold"].text = "%d 金币" % _gold()
 	# 页签高亮（实拍：选中橙底 #FFC300）
@@ -837,7 +855,7 @@ func _refresh() -> void:
 	if _labels.has("unit"):
 		_labels["unit"].text = "当前单位：%s　Lv.%d%s" % [
 			ClassAdvSystem.node_name(String(_unit.get("unit_id", ""))),
-			int(_unit.get("level", 1)), "　·　演示占位" if _demo_unit else ""]
+			int(_unit.get("level", 1)), "　·　示例角色" if _demo_unit else ""]
 	_refresh_grid()
 	_refresh_chain()
 
@@ -864,10 +882,15 @@ func _make_res_icon(pos: Vector2, sprite: String) -> void:
 
 func _on_back() -> void:
 	_save_state()
-	GameState.goto_menu()
+	GameState.leave_advancement()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back()
+		return
+	if not UI.debug_enabled():
+		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed:
 		return
@@ -880,8 +903,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			SaveSystem.data["gold"] = _gold() + 1000
 			SaveSystem.save_game()
 			_refresh()
-		KEY_ESCAPE:
-			_on_back()
 
 
 func _load_json(path: String) -> Dictionary:

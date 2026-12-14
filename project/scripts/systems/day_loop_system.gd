@@ -494,7 +494,7 @@ static func advance_days(days: int, ctx: Dictionary = {}) -> Dictionary:
 	var before := _resource_snapshot(save)
 	var acc := {
 		"training": {"days": 0, "skipped": 0, "xp_gained": 0, "tp_spent": 0,
-			"level_ups": 0, "completed": [], "mode": ""},
+			"level_ups": 0, "completed": [], "mode": "", "milestones": []},
 		"quest": {"advanced": 0},
 		"quest_ready": [],
 		"recruitment": {"advanced": 0, "completed": 0, "window_closed": 0, "candidates": 0},
@@ -729,6 +729,9 @@ static func _hook_training(save: Dictionary, ctx: Dictionary, acc: Dictionary) -
 	var unit: Dictionary = raw
 	var tp := int(save.get("tp", 0))
 	var total := int(unit.get("training_days_total", 0))
+	if total == 0 and unit.has("training_type") and not unit.get("is_in_training", false):
+		acc.training.skipped += 1
+		return {"ok": false, "reason": "rest", "tp": tp}
 	if total > 0:
 		if not bool(unit.get("is_in_training", false)):
 			acc["training"]["skipped"] = int(acc["training"]["skipped"]) + 1
@@ -738,6 +741,11 @@ static func _hook_training(save: Dictionary, ctx: Dictionary, acc: Dictionary) -
 		var r := advance_training([unit], 1)
 		var u: Dictionary = r["units"][0]
 		u = TRAINING_SYSTEM.gain_xp(u, gain)
+		if u.has("training_type"):
+			var multiplier := float(facility_effects(save, ctx).get("training_effectiveness_multiplier", 1.0))
+			var outcome := TRAINING_SYSTEM.settle_day(u, int(u.training_type), int(u.days_trained), multiplier)
+			u = outcome.unit
+			acc.training.milestones.append_array(outcome.events)
 		save["player_unit"] = u
 		acc["training"]["days"] = int(acc["training"]["days"]) + 1
 		acc["training"]["mode"] = "bought_days"
@@ -786,6 +794,8 @@ static func _hook_league(save: Dictionary, ctx: Dictionary, day_ctx: Dictionary)
 	var left := days_before_match(cal, base)
 	var raw = save.get(SAVE_LEAGUE_KEY, null)
 	var season_day := 0
+	if raw == null and save.has("_slot"):
+		raw = LEAGUE_SYSTEM.new_season(0, _league_data(ctx))
 	var own_left := left
 	var first_days := base
 	if raw is Dictionary and not (raw as Dictionary).is_empty():
@@ -829,21 +839,30 @@ static func _hook_recruitment(save: Dictionary, ctx: Dictionary, acc: Dictionary
 	var rng_arg: RandomNumberGenerator = null
 	if rng is RandomNumberGenerator:
 		rng_arg = rng
-	var r := RECRUIT_SYSTEM.advance_days(st, 1, rng_arg)
-	var next: Dictionary = r["state"]
+	var special: Dictionary = save.get("recruitment_unique", {})
+	st.unique_enabled = special.get("enabled", [])
+	st.unique_owned = special.get("owned", [])
+	st.unique_day_counts = special.get("day_counts", {})
+	var options := {"unique_enabled": st.unique_enabled, "unique_owned": st.unique_owned}
+	var result := RECRUIT_SYSTEM.advance_days(st, 1, rng_arg, -1, -1, options)
+	var next: Dictionary = result.state
+	special.enabled = next.unique_enabled
+	special.owned = next.unique_owned
+	special.day_counts = next.unique_day_counts
+	save["recruitment_unique"] = special
 	var candidates := (next.get("candidates", []) as Array).size()
 	var out := RECRUIT_SYSTEM.to_save_dict(next)
 	if int(next.get("window_days", 0)) > 0 or candidates > 0:
 		out["_window_days"] = int(next.get("window_days", 0))
 	save[SAVE_RECRUIT_KEY] = out
 	acc["recruitment"]["advanced"] = int(acc["recruitment"]["advanced"]) + 1
-	if bool(r.get("completed", false)):
+	if bool(result.get("completed", false)):
 		acc["recruitment"]["completed"] = int(acc["recruitment"]["completed"]) + 1
 		acc["recruitment"]["candidates"] = candidates
 	elif candidates == 0 and int(next.get("days_total", 0)) > 0 \
 			and int(next.get("window_days", 0)) == 0 and before_window > 0:
 		acc["recruitment"]["window_closed"] = int(acc["recruitment"]["window_closed"]) + 1
-	return {"ok": true, "completed": bool(r.get("completed", false)),
+	return {"ok": true, "completed": bool(result.get("completed", false)),
 		"candidates": candidates, "window_days": int(next.get("window_days", 0))}
 
 

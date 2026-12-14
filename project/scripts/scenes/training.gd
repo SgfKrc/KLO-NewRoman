@@ -107,6 +107,7 @@ func _ready() -> void:
 	_load_state()
 	_build_ui()
 	_refresh()
+	UI.guide(self, "training", "安排训练", "选择项目查看属性收益，训练点数按月恢复。确认后可回王座厅推进多天，结业时自动暂停。", Rect2(510, 112, 730, 42))
 
 
 func _load_state() -> void:
@@ -471,6 +472,7 @@ func _build_card(item: Dictionary, rect: Rect2) -> void:
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.pressed.connect(func() -> void: _on_select_type(idx))
 	btn.z_index = 1
+	btn.add_theme_stylebox_override("focus", UI.focus_box())
 	panel.add_child(btn)
 	_card_buttons[idx] = btn
 	_card_nodes[idx] = [nm, ms_line, icon, sub]
@@ -517,11 +519,11 @@ func _build_footer() -> void:
 	btn_day.name = "DayButton"
 	btn_day.pressed.connect(_on_day)
 
-	var btn_battle := UI.royal_button(self, "进入战斗", Rect2(194, FOOTER_Y, 130, 40), "royal", 16)
+	var btn_battle := UI.royal_button(self, "编队切磋", Rect2(194, FOOTER_Y, 130, 40), "royal", 16)
 	btn_battle.name = "BattleButton"
 	btn_battle.pressed.connect(GameState.goto_battle)
 
-	var btn_back := UI.royal_button(self, "保存并返回", Rect2(1080, FOOTER_Y, 164, 40), "ghost", 16)
+	var btn_back := UI.royal_button(self, "返回王座厅", Rect2(1080, FOOTER_Y, 164, 40), "ghost", 16)
 	btn_back.name = "Back"
 	btn_back.pressed.connect(_on_back)
 
@@ -532,7 +534,7 @@ func _build_footer() -> void:
 	_promote_box.add_theme_constant_override("separation", 8)
 	add_child(_promote_box)
 
-	_labels["status"] = UI.label(self, "选择训练项目 →「进行训练」扣 TP，再「推进 1 天」逐日训练。",
+	_labels["status"] = UI.label(self, "Q / E 切换训练类别，数字键 1–6 选择项目。完成训练需要推进日期。",
 		Vector2(36, FOOTER_Y + 44), 1208.0, 13, COLOR_STATUS, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_labels["status"].name = "Status"
 
@@ -562,11 +564,9 @@ func _on_select_type(index: int) -> void:
 func _on_help() -> void:
 	_help_open = not _help_open
 	if _help_open:
-		_set_status("训练点数：每个训练项有固定天数与 TP 消耗（基础 6~9 天，强化 12~15 天）；"
-			+ "训练中每推进 1 天 DaysTrained+1，只有命中该项里程碑（如健身第 2/4 天）才涨四维经验。"
-			+ "训练设施全升级时经验 ×2（不减免消耗）。来源见 data/training.json。")
+		_set_status("基础训练需 6 至 9 天，强化训练需 12 至 15 天。训练点数按月恢复，在标注日期获得对应属性经验。")
 	else:
-		_set_status("选择训练项目 →「进行训练」扣 TP，再「推进 1 天」逐日训练。")
+		_set_status("Q / E 切换训练类别，数字键 1–6 选择项目。完成训练需要推进日期。")
 
 
 ## 主操作：选中项 → 买训练天数（休息 = 0 天，不安排）；训练中点它 = 推进一天。
@@ -617,18 +617,14 @@ func _on_day() -> void:
 	if not bool(day.get("ok", false)):
 		_set_status("推进失败：" + String(day.get("reason", "")))
 		return
-	var was_training := bool(_unit_state.get("is_in_training", false))
 	_load_state()
-	# 训练项的四维经验：按新的 DaysTrained 结算「第 N 天」里程碑
-	var events: Array = []
-	if was_training:
-		var mult := float(_current_plan().get("effectiveness_multiplier", 1.0))
-		var res := TrainingSystem.settle_day(_unit_state, _selected_type,
-			int(_unit_state.get("days_trained", 0)), mult)
-		_unit_state = res["unit"]
-		events = res["events"] as Array
+	var events: Array = day.training.get("milestones", [])
 	_save()
 	_refresh()
+	if int(_unit_state.level) >= TrainingSystem.PROMOTE_LEVEL:
+		UI.guide(self, "promotion", "可以进阶了", "选择进阶职业并支付水晶。灰色按钮表示暂时不满足要求。", Rect2(336, 636, 490, 40))
+	elif int(SaveSystem.data.get("tp", 0)) < 3:
+		UI.guide(self, "low_tp", "训练点数不足", "训练点数每月恢复。升级训练设施可以提高上限。", Rect2(52, 68, 286, 32))
 	var tr: Dictionary = day.get("training", {})
 	var msg := "推进 1 天 → %s" % String(day.get("date", ""))
 	if String(tr.get("mode", "")) == "bought_days":
@@ -673,13 +669,13 @@ func _on_promote(branch_id: String) -> void:
 	_info = branch_info
 	_save()
 	_refresh()
-	_set_status("进阶成功：%s（- %d Kurestal）" % [_display_name(), cost])
+	_set_status("进阶成功：%s（- %d 水晶）" % [_display_name(), cost])
 	AudioBus.play_sfx(load(SFX_PROMOTE))
 
 
 func _on_back() -> void:
 	_save()
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 # ── 刷新 ──────────────────────────────────────────────────
@@ -700,7 +696,7 @@ func _refresh() -> void:
 		trained = 0
 
 	# 顶部
-	_labels["tp"].text = "训练点数　%s　　Gold %d　·　Kurestal %d" % [
+	_labels["tp"].text = "训练点数　%s　　金币 %d　·　水晶 %d" % [
 		_tp_text(), int(SaveSystem.data.get("gold", 0)), int(SaveSystem.data.get("kurestal", 0))]
 	# 左：等级 / 名字 / 四维 / 进度
 	_labels["level"].text = "LV %d" % int(_unit_state.get("level", 1))
@@ -717,7 +713,7 @@ func _refresh() -> void:
 		if arrow != null:
 			# 选中训练项会涨的属性亮橙（原版四项都有浅色箭头）
 			arrow.modulate = UI.ACCENT_ORANGE if up_stats.has(key) else Color(0.90, 0.88, 0.96, 0.55)
-	_labels["progress"].text = "%d/%d" % [trained, total]
+	_labels["progress"].text = "%d / %d 天" % [trained, total] if total > 0 else "未安排训练"
 	if _progress_fill != null:
 		var ratio := 0.0 if total <= 0 else float(trained) / float(total)
 		_progress_fill.size = Vector2(maxf(0.0, PROGRESS_RECT.size.x * clampf(ratio, 0.0, 1.0) - 2),
@@ -761,12 +757,13 @@ func _refresh() -> void:
 
 	# 进行训练按钮 + 说明行
 	if _btn_train != null:
+		_btn_train.disabled = not in_training and int(plan.get("days", 0)) <= 0
 		if in_training:
 			_btn_train.text = "进行训练（%s 训练中 %d / %d 天 → 推进一天）" % [
 				TrainingSystem.item_name_zh(int(_unit_state.get("training_type", _selected_type))),
 				trained, total]
 		elif int(plan.get("days", 0)) <= 0:
-			_btn_train.text = "休息（0 天 / 0 TP）不安排训练"
+			_btn_train.text = "请选择一项训练"
 		else:
 			_btn_train.text = "进行训练（%s %d 天 / %d TP）" % [
 				TrainingSystem.item_name_zh(_selected_type), int(plan.get("days", 0)),
@@ -823,19 +820,22 @@ func _rebuild_promote_buttons() -> void:
 	for branch_id: String in adv:
 		var btn := Button.new()
 		btn.name = "Promote_%s" % branch_id
-		btn.text = "进阶 %s（Lv.%d / %d K）" % [
+		btn.text = "进阶 %s（Lv.%d / %d 水晶）" % [
 			_display_name_of(branch_id), TrainingSystem.PROMOTE_LEVEL, cost]
 		btn.custom_minimum_size = Vector2(240, 40)
 		btn.size = Vector2(240, 40)
 		btn.add_theme_stylebox_override("normal", UI.solid_box(UI.ROYAL_PLATE, 9, 14))
 		btn.add_theme_stylebox_override("hover", UI.solid_box(UI.ROYAL_PLATE_HI, 9, 14))
 		btn.add_theme_stylebox_override("pressed", UI.solid_box(UI.ROYAL_PLATE_LO, 9, 14))
-		btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		btn.add_theme_stylebox_override("focus", UI.focus_box())
 		btn.add_theme_font_size_override("font_size", 15)
 		btn.add_theme_color_override("font_color", UI.ROYAL_TEXT)
 		btn.add_theme_color_override("font_outline_color", Color(0.09, 0.04, 0.14, 0.85))
 		btn.add_theme_constant_override("outline_size", 2)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.disabled = not TrainingSystem.can_promote(_unit_state) or int(SaveSystem.data.get("kurestal", 0)) < cost
+		btn.tooltip_text = "达到 %d 级并持有 %d 水晶后可进阶" % [TrainingSystem.PROMOTE_LEVEL, cost]
+		btn.add_theme_stylebox_override("disabled", UI.surface(Color("#30263b"), Color("#54445f")))
 		btn.pressed.connect(func() -> void: _on_promote(branch_id))
 		_promote_box.add_child(btn)
 
@@ -847,15 +847,11 @@ func _save() -> void:
 
 
 func _display_name() -> String:
-	return String(_info.get("displayName_zh", _info.get("displayName",
-		_info.get("name", _unit_state.get("unit_id", "?")))))
+	return UI.unit_name(_info, String(_unit_state.get("unit_id", "?")))
 
 
 func _display_name_of(unit_id: String) -> String:
-	var info := ContentDB.get_unit(unit_id)
-	if info.is_empty():
-		return unit_id
-	return String(info.get("displayName_zh", info.get("displayName", info.get("name", unit_id))))
+	return UI.unit_name(ContentDB.get_unit(unit_id), unit_id)
 
 
 func _set_status(text: String) -> void:
@@ -864,18 +860,17 @@ func _set_status(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# 调试快捷键：F2 进行训练（训练中 = 推进一天），F3 进入战斗，F4 推进一天，
+	if event.is_action_pressed("ui_cancel"):
+		if _help_open:
+			_on_help()
+		else:
+			_on_back()
+		return
 	# 数字 1..6 = 选当前页签第 N 项，Q/E 切页签
 	if not (event is InputEventKey and event.pressed):
 		return
 	var key := (event as InputEventKey).keycode
-	if key == KEY_F2:
-		_on_train()
-	elif key == KEY_F3:
-		GameState.goto_battle()
-	elif key == KEY_F4:
-		_on_day()
-	elif key == KEY_Q:
+	if key == KEY_Q:
 		_on_tab("basic")
 	elif key == KEY_E:
 		_on_tab("adv")

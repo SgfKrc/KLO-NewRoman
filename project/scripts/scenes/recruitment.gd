@@ -110,13 +110,6 @@ func _save_unique_state() -> void:
 	}
 
 
-func _unique_opts() -> Dictionary:
-	return {
-		"unique_enabled": Array(_state.get("unique_enabled", [])),
-		"unique_owned": Array(_state.get("unique_owned", [])),
-	}
-
-
 func _save_state() -> void:
 	var d := RecruitmentSystem.to_save_dict(_state)
 	# 原版 Rec* 存档键里没有"候选窗口剩余天数"；日循环统一入口用扩展键 _window_days 延续窗口。
@@ -232,7 +225,11 @@ func _on_place(place_id: String) -> void:
 	if bool(_state.get("searching", false)):
 		_set_status("正在招募中，先等结果（当前地点：%s）" % RecruitmentSystem.place_name(_place_id))
 		return
+	if int(_state.get("window_days", 0)) > 0:
+		_set_status("请先处理当前名单，或等待保留期结束。")
+		return
 	_place_id = place_id
+	_set_status("已选择%s，花费 %d 金币，耗时 %d 天。" % [RecruitmentSystem.place_name(place_id), RecruitmentSystem.gold_of(place_id), RecruitmentSystem.days_of(place_id)])
 	_state["place"] = RecruitmentSystem.place_index(place_id)
 	_selected = -1
 	_candidate_stats = {}
@@ -252,6 +249,14 @@ func _build_grid() -> void:
 	_labels["unique"] = UI.label(self, "", Vector2(GRID_X, 566), 600.0, 13,
 		UI.GOLD_HI, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	_labels["unique"].name = "UniqueStatus"
+	var empty := UI.panel(self, Rect2(GRID_X, 162, 584, 330))
+	empty.name = "EmptyList"
+	empty.add_theme_stylebox_override("panel", UI.surface(Color("#241b32dc"), Color("#5d486d"), 14))
+	for index in 3:
+		UI.avatar(empty, ["knight", "archer", "magician"][index], Rect2(142 + index * 100, 46, 88, 102))
+	_labels["empty_title"] = UI.label(empty, "", Vector2(12, 168), 560, 23, UI.GOLD_HI, HORIZONTAL_ALIGNMENT_CENTER)
+	_labels["empty_body"] = UI.label(empty, "", Vector2(12, 222), 560, 16, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	_labels.empty_body.size.y = 64
 
 
 func _rebuild_slots() -> void:
@@ -268,8 +273,9 @@ func _rebuild_slots() -> void:
 		b.position = Vector2(GRID_X + col * (SLOT_W + SLOT_GAP), GRID_Y + row * (SLOT_H + SLOT_GAP))
 		b.size = Vector2(SLOT_W, SLOT_H)
 		b.custom_minimum_size = b.size
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL
 		UI.style_button(b, "plain", 12)
+		b.disabled = bool(c.get("empty", false))
 		b.pressed.connect(func() -> void: _on_slot(i))
 		add_child(b)
 		_slots.append(b)
@@ -318,6 +324,8 @@ func _rebuild_slots() -> void:
 		l.text = txt
 		l.position = Vector2(48, 8)
 		l.size = Vector2(SLOT_W - 52, SLOT_H - 16)
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text = txt
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 13)
 		l.add_theme_color_override("font_color", UI.MUTED if bool(c.get("empty", false)) else (UI.GOLD_HI if is_uniq else UI.TEXT))
@@ -341,6 +349,12 @@ func _highlight_slot(b: Button) -> void:
 	UI.style_button(b, "primary", 12)
 
 
+func _preview_stats(candidate: Dictionary) -> Dictionary:
+	if not candidate.has("preview_stats"):
+		candidate.preview_stats = RecruitmentSystem.candidate_stats(candidate, _rng)
+	return candidate.preview_stats
+
+
 func _on_slot(index: int) -> void:
 	var cands: Array = _state.get("candidates", [])
 	if index < 0 or index >= cands.size():
@@ -349,7 +363,7 @@ func _on_slot(index: int) -> void:
 	_candidate_stats = {}
 	var c: Dictionary = cands[index]
 	if not bool(c.get("empty", false)):
-		_candidate_stats = RecruitmentSystem.candidate_stats(c, _rng)
+		_candidate_stats = _preview_stats(c)
 	AudioBus.play_sfx(load("res://assets/audio/Clicked.wav"))
 	_refresh()
 
@@ -408,17 +422,27 @@ func _build_detail() -> void:
 func _build_bottom() -> void:
 	_labels["status"] = UI.label(self, "", Vector2(272, 634), 620.0, 15,
 		Color(1, 0.86, 0.55), HORIZONTAL_ALIGNMENT_LEFT, 3)
-	var btn_start := UI.button(self, "开始招募", Rect2(GRID_X, 664, 150, 40), "primary", 16)
+	var btn_start := UI.button(self, "开始招募", Rect2(GRID_X, 664, 150, 40), "action", 16)
 	btn_start.name = "BtnStart"
-	btn_start.pressed.connect(_on_start)
+	btn_start.pressed.connect(_request_search)
 	var btn_day := UI.button(self, "推进一天", Rect2(GRID_X + 162, 664, 120, 40), "plain", 16)
 	btn_day.name = "BtnDay"
 	btn_day.pressed.connect(_on_day)
-	var btn_back := UI.button(self, "保存并返回", Rect2(1120, 664, 140, 40), "plain", 16)
+	var btn_back := UI.button(self, "返回王座厅", Rect2(1120, 664, 140, 40), "plain", 16)
 	btn_back.name = "BtnBack"
 	btn_back.pressed.connect(_on_back)
-	UI.label(self, "F1 设施等级 · F2 +1000 金 · F3 推进一天 · F4 激活独特角色（演示）", Vector2(GRID_X + 300, 676),
-		560.0, 12, Color(0.80, 0.74, 0.90, 0.45), HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_labels.status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_labels.status.position.y = 608
+	_labels.status.size = Vector2(620, 50)
+
+
+func _request_search() -> void:
+	if not _place_id.is_empty():
+		var cost := RecruitmentSystem.gold_of(_place_id)
+		if cost >= 1000 and cost <= _gold():
+			UI.confirm(self, "派出招募队", "前往%s招募，花费 %d 金币。" % [RecruitmentSystem.place_name(_place_id), cost], "开始招募", _on_start)
+			return
+	_on_start()
 
 
 func _on_start() -> void:
@@ -434,7 +458,7 @@ func _on_start() -> void:
 			"locked":
 				_set_status("%s 未解锁：%s" % [RecruitmentSystem.place_name(_place_id), RecruitmentSystem.unlock_text(_place_id)])
 			"no_gold":
-				_set_status("金币不足：需要 %d" % int(r.get("cost", 0)))
+				_set_status(UI.insufficient(RecruitmentSystem.gold_of(_place_id), _gold()))
 			"already_searching":
 				_set_status("已经在招募中")
 			_:
@@ -461,18 +485,10 @@ func _on_day() -> void:
 		return
 	var rc: Dictionary = day.get("recruitment", {})
 	_load_state()
-	# unique 天数（原版 EventUniqueCharManager.OnDayPassed）：日循环钩子不带 opts，
-	# 这里补一次累加；activation_days 未导出时不会自动激活（明示缺口，不编造阈值）。
-	var ua := RecruitmentSystem.advance_unique_days(_state, 1)
-	_state = ua["state"]
 	if bool(rc.get("completed", false)):
-		# 结果到达 → 按原版顺序把已激活的 unique 插到候选首位（AddUniqueCharacter → UnitRandomrizer）
-		var at := RecruitmentSystem.attach_unique_to_candidates(
-			_state, RecruitmentSystem.place_of_state(_state), _rng, -1, -1, _unique_opts())
-		_state = at["state"]
 		var uniq_note := ""
-		if bool(at.get("attached", false)):
-			uniq_note = "　★ 出现独特角色：%s" % String((at["unique"] as Dictionary).get("display", ""))
+		if _state.get("unique_found", false) and not _state.candidates.is_empty():
+			uniq_note = "　★ 出现独特角色：%s" % _state.candidates[0].unique.display
 		_set_status("招募结果已到：%d 个候选，%d 天内挑选%s" % [
 			Array(_state.get("candidates", [])).size(), RecruitmentSystem.search_window_days(), uniq_note])
 		AudioBus.play_sfx(load("res://assets/audio/ClassAdvanced.wav"))
@@ -488,18 +504,18 @@ func _on_recruit() -> void:
 	if _selected < 0:
 		_set_status("先点一个候选")
 		return
-	var r := RecruitmentSystem.recruit(_state, _selected)
+	var roster: Array = SaveSystem.data.get("recruitment_roster", [])
+	var r := RecruitmentSystem.recruit(_state, _selected, roster.size(), GameState.party_capacity(), _rng)
 	if not bool(r["ok"]):
 		match String(r["reason"]):
 			"empty_slot":
 				_set_status("空槽不能招募")
 			"roster_full":
-				_set_status("编队已满（上限资料未导出）")
+				_set_status("编队已满，请先在王座厅扩充编队。" if roster.size() < 5 else "编队已满，最多上阵 5 位伙伴。")
 			_:
 				_set_status("招募失败")
 		return
 	_state = r["state"]
-	var roster: Array = SaveSystem.data.get("recruitment_roster", [])
 	roster.append(r["unit"])
 	SaveSystem.data["recruitment_roster"] = roster
 	_selected = -1
@@ -551,7 +567,7 @@ func _json(path: String) -> Dictionary:
 
 func _on_back() -> void:
 	_save_state()
-	GameState.goto_menu()
+	GameState.goto_hub()
 
 
 # ────────────────────────────── 刷新 ──────────────────────────────
@@ -563,9 +579,9 @@ func _refresh() -> void:
 		for i in cands_now.size():
 			if not bool(cands_now[i].get("empty", false)):
 				_selected = i
-				_candidate_stats = RecruitmentSystem.candidate_stats(cands_now[i], _rng)
+				_candidate_stats = _preview_stats(cands_now[i])
 				break
-	_labels["resource"].text = "金币 %d   ·   Kurestal %d   ·   设施 %d" % [
+	_labels["resource"].text = "金币 %d   ·   水晶 %d   ·   设施 %d" % [
 		_gold(), int(SaveSystem.data.get("kurestal", 0)), RecruitmentSystem.facility_level(_facilities())]
 	# 地点卡状态
 	for pid: String in RecruitmentSystem.place_ids():
@@ -585,11 +601,11 @@ func _refresh() -> void:
 	# unique 状态（原版 EventUniqueCharManager 的 isUni*Enable 开关；eventDurationDay 未导出 → 明示）
 	if _labels.has("unique"):
 		if _place_id.is_empty():
-			_labels["unique"].text = "独特角色：先选地点（13 个 unique 按地点登记）"
+			_labels["unique"].text = "每个地点都可能遇见不同的独特伙伴。"
 		else:
 			var ustat := RecruitmentSystem.unique_status(_place_id, _state)
 			var ad = ustat.get("activation_days")
-			var ad_txt := "未导出（等原版事件）" if ad == null else "%d 天" % int(ad)
+			var ad_txt := "等待事件" if ad == null else "%d 天" % int(ad)
 			_labels["unique"].text = "独特角色 %s：激活 %d · 待投放 %d · 已招募 %d ／ 共 %d（激活门槛 %s）" % [
 				RecruitmentSystem.place_name(_place_id),
 				Array(ustat.get("active", [])).size(),
@@ -605,6 +621,16 @@ func _refresh() -> void:
 		_labels["window"].text = "结果保留 %d 天" % window
 	else:
 		_labels["window"].text = ""
+	$EmptyList.visible = cands_now.is_empty()
+	_labels.empty_title.text = "招募队正在寻找伙伴" if searching else "从哪里招募伙伴？"
+	_labels.empty_body.text = "还需等待 %d 天。可以先安排训练。" % int(_state.days_left) if searching else "选择左侧地点，再派出招募队。\n结果送达后，候选名单会保留 7 天。"
+	$BtnStart.disabled = searching or window > 0 or _place_id.is_empty()
+	if searching:
+		UI.guide(self, "recruit_wait", "等待招募队", "可以先回王座厅安排训练，或在这里推进日期。名单送达后请及时挑选。", Rect2(442, 662, 128, 42))
+	elif window > 0:
+		UI.guide(self, "recruit_list", "招募名单已到", "选择头像查看候选人的能力，确认后加入编队。请留意名单保留时间。", Rect2(284, 114, 112, 86))
+	else:
+		UI.guide(self, "recruit", "派出招募队", "选择左侧地点，再点击下方的开始招募。乡镇招募需要 500 金币，资金不足可先做任务。", Rect2(20, 104, 240, 122))
 	if _labels["status"].text.is_empty():
 		if searching:
 			_set_status("招募队前往 %s，还剩 %d 天" % [RecruitmentSystem.place_name(_place_id), int(_state.get("days_left", 0))])
@@ -631,7 +657,7 @@ func _refresh_detail() -> void:
 			_labels["stat_" + key].text = "%s —" % STAT_NAME[key]
 		_labels["salary"].text = "工资 —"
 		_btn_recruit.disabled = true
-		_labels["hint"].text = "选择候选后显示四维（原版 GetStats 等级路径）"
+		_labels["hint"].text = "选择候选人查看属性和每日工资。"
 		if _detail_avatar != null:
 			_detail_avatar.visible = false
 		return
@@ -650,11 +676,12 @@ func _refresh_detail() -> void:
 	_labels["class"].text = "%s · Lv.%d" % [String(CLASS_NAME_ZH.get(ck, ck)), int(c.get("level", 0))]
 	var rar = c.get("rarity")
 	if uq != null:
-		_labels["rarity"].text = "稀有度 3（Unique）· 独一无二 · 招募后不再出现"
+		_labels["rarity"].text = "唯一  ·  招募后不再出现"
 		_labels["rarity"].add_theme_color_override("font_color", UI.GOLD_HI)
 	else:
-		_labels["rarity"].text = "稀有度 未导出" if rar == null else "稀有度 #%d（名称未导出）" % int(rar)
-		_labels["rarity"].add_theme_color_override("font_color", UI.MUTED)
+		var rank := clampi(int(rar), 0, 3) if rar != null else 0
+		_labels.rarity.text = ["常见", "罕见", "稀有", "唯一"][rank] if rar != null else ""
+		_labels.rarity.add_theme_color_override("font_color", [UI.TEXT, UI.OK_GREEN, Color("#9ecfff"), UI.GOLD_HI][rank])
 	var st := _candidate_stats
 	var vals := {
 		"str": st.get("str", "—"), "vit": st.get("sta", "—"),
@@ -667,7 +694,7 @@ func _refresh_detail() -> void:
 	var rng := RecruitmentSystem.salary_range_for(enum_id, int(c.get("level", 1)), rar_id)
 	_labels["salary"].text = "工资 %d~%d 金/天" % [int(rng[0]), int(rng[1])]
 	_btn_recruit.disabled = false
-	_labels["hint"].text = "四维按 GetStats 等级路径生成（原版每级重掷权重档）"
+	_labels["hint"].text = "招募后将自动加入出战编队。"
 
 
 func _set_status(text: String) -> void:
@@ -710,6 +737,11 @@ func _icon_rect(key: String) -> Array:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back()
+		return
+	if not UI.debug_enabled():
+		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed:
 		return
